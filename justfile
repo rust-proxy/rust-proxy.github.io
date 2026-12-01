@@ -4,7 +4,9 @@
 set windows-shell := ["bash", "-c"]
 
 # Pinned Zensical version, run on demand with `uvx`.
-zensical := 'zensical==0.0.65'
+zensical := 'zensical==0.1.4'
+# Wind RSS needs IANA time zones, which Python does not get from Windows.
+wind-zensical-args := if os() == 'windows' { '--with tzdata' } else { '' }
 
 # Show the available repository tasks.
 default:
@@ -33,7 +35,7 @@ docs:
 
 # Start the Wind documentation development server.
 docs-wind:
-    uvx '{{zensical}}' serve -f wind/zensical.toml
+    uvx {{wind-zensical-args}} '{{zensical}}' serve -f wind/zensical.toml
 
 # Run formatting, native/WASM Rust checks, tests, and Svelte checks.
 check:
@@ -50,7 +52,7 @@ build-docs-tuic:
 
 # Build the Wind documentation site into wind/site/.
 build-docs-wind:
-    uvx '{{zensical}}' build --clean -f wind/zensical.toml
+    uvx {{wind-zensical-args}} '{{zensical}}' build --clean -f wind/zensical.toml
 
 # Build the standalone configuration editor for the /config-editor/ prefix.
 build-editor:
