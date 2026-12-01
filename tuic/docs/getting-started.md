@@ -1,8 +1,6 @@
 # 快速入门
 
-本页面提供了让 `tuic-server` 和 `tuic-client` 组合快速投入运行的最简步骤。
-
-本页只覆盖最小可用步骤；完整的服务端与客户端配置见[服务端](server.md)与[客户端](client.md)。
+用 `tuic-server` 和 `tuic-client` 建立一条代理链路，再通过本地 SOCKS5 发起请求。完整配置见[服务端](server.md)和[客户端](client.md)。
 
 ## 先决条件
 
@@ -12,9 +10,11 @@
 
 ## 获取软件
 
-从 [GitHub Releases](https://github.com/Itsusinn/tuic/releases/tag/v2.0.0) 下载与你的系统和架构匹配的服务端与客户端。
+下载与你的操作系统和 CPU 架构匹配的服务端、客户端二进制文件。Windows 文件带 `.exe` 后缀。在 Linux 和 macOS 上，可用 `chmod +x` 为下载的文件添加执行权限。[GitHub Releases](https://github.com/Itsusinn/tuic/releases/tag/v2.0.0)
 
-从源码构建需要当前稳定版 Rust、Git，以及目标平台的原生构建工具。Cargo 会按锁文件拉取 Wind 等 Git 依赖，无需初始化子模块：
+以下示例假设 `tuic-server` 和 `tuic-client` 已安装到 `PATH`。也可以把示例中的程序名替换为下载文件的实际路径。
+
+从源码构建需要当前稳定版 Rust、Git 及目标平台的原生构建工具。Cargo 会按锁文件拉取 Wind 等 Git 依赖，无需初始化子模块。
 
 ```console
 git clone --branch v2.0.0 https://github.com/Itsusinn/tuic.git
@@ -32,7 +32,7 @@ cargo build --locked --release --package tuic-server --package tuic-client
 tuic-server --init
 ```
 
-此命令会在当前目录中生成包含 5 组随机账户的 `config.toml`。如果文件已存在，命令会报错退出。生成后请检查证书和监听配置，再启动服务端。
+此命令会在当前目录生成包含 5 组随机账户的 `config.toml`。如果文件已存在，命令将报错退出。启动服务端前请检查证书与监听配置。
 
 ### 最小配置
 
@@ -61,7 +61,7 @@ tuic-server -c /etc/tuic/config.toml
 tuic-server -d /etc/tuic
 ```
 
-如果未提供 `-c` 或 `-d` 选项，服务器将报告错误并退出。配置文件的格式根据文件扩展名推断：`.toml`、`.json`、`.json5`、`.yaml` 或 `.yml`。
+若未提供 `-c` 或 `-d`，服务端会报错退出。配置格式根据文件扩展名推断，支持 `.toml`、`.json`、`.json5`、`.yaml` 和 `.yml`。
 
 ### 防火墙
 
@@ -97,11 +97,11 @@ server = "127.0.0.1:1080"
 tuic-client -c /etc/tuic/client.toml
 ```
 
-默认情况下，客户端按需连接（`lazy = true`）：仅在收到第一个代理请求时才建立 QUIC 连接。连接中断后，默认会自动重新连接。
+客户端默认按需连接（`lazy = true`），收到第一个代理请求时才建立 QUIC 连接。连接中断后会自动重连。
 
 ### 配置应用程序以使用代理
 
-客户端在 `local.server` 暴露一个 SOCKS5 服务。只需将应用程序或系统的 SOCKS5 代理指向 `127.0.0.1:1080` 即可。例如：
+`local.server` 指定客户端的 SOCKS5 监听地址。启动客户端后，将应用的 SOCKS5 代理设为 `127.0.0.1:1080`。
 
 ```console
 curl --socks5-hostname 127.0.0.1:1080 https://example.com
@@ -111,7 +111,7 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ### 端口转发
 
-除了 SOCKS5 之外，客户端还可以将本地端口直接转发到远程目标：
+除了 SOCKS5，客户端还可以将本地端口直接转发至远程目标。
 
 ```toml
 [local]
@@ -133,7 +133,7 @@ timeout = "60s"
 
 [打开配置编辑器](/config-editor/){ .md-button .md-button--primary }
 
-该编辑器在您的浏览器中本地运行，通过顶部的配置方案选择器分别生成服务端与客户端配置。它支持多用户、TLS、SOCKS5 身份验证、出站与路由以及端口转发，并输出 TOML、JSON 或 YAML 格式。左侧“选择配置区”用于填写参数，右侧“预览区”实时显示生成结果，逐行悬浮或聚焦即可查看字段说明。
+配置编辑器在浏览器中本地运行。用顶部的方案选择器切换服务端和客户端配置，在左侧填写多用户、TLS、SOCKS5 认证、出站路由或端口转发等设置。右侧实时预览 TOML、JSON 或 YAML，悬停或聚焦某一行可查看字段说明。
 
 ## 验证
 
@@ -141,5 +141,5 @@ timeout = "60s"
 2. 启动客户端后，从本地机器向外部地址发送一个 SOCKS5 请求。
 3. 如果请求失败，请按以下顺序检查：UDP 端口是否已打开、`tls.sni` 是否与证书匹配、双方的 `uuid` 和 `password` 是否一致，以及 `tls.alpn` 是否匹配。
 
-通过配置验证仅表示字段有效；并不意味着 DNS、证书、防火墙或实际网络连接已通过验证。
+配置校验通过后，请通过实际代理请求检查 DNS 解析、TLS 证书、防火墙和代理链路。
 

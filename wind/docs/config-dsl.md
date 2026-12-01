@@ -383,7 +383,7 @@ IPv6 时产生 `[host]:port`，否则产生 `host:port`。`select` 在调用者�
 
 ## 11. 输出 `outputs`
 
-`outputs` 无属性，其子元素是顶层输出；通常为具名 `object`，对应一个导出文件。
+`<outputs>` 无属性。其子元素定义顶层输出，通常用具名 `<object>` 定义一个导出文件。
 
 | 输出元素 | 作用 |
 | --- | --- |
@@ -484,7 +484,7 @@ IPv6 时产生 `[host]:port`，否则产生 `host:port`。`select` 在调用者�
 
 ## 14. 完整示例
 
-此示例使用空敏感值，不是可部署的 TUIC 配置。
+此示例的敏感字段留空，仅用于展示格式，无法直接部署。
 
 ```xml
 <config-dsl version="6" target-version="example">

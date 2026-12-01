@@ -10,7 +10,7 @@
 
 ## 镜像
 
-镜像由 CI 从 `.github/Dockerfile` 构建并发布到 GitHub Container Registry：
+镜像由 CI 从 `.github/Dockerfile` 构建并发布至 GitHub Container Registry。
 
 ```console
 docker pull ghcr.io/itsusinn/tuic-server:2.0.0
@@ -24,14 +24,14 @@ docker pull ghcr.io/itsusinn/tuic-server:2.0.0
 
 ## 准备配置
 
-容器不包含配置文件，需要先在宿主机上生成。可以借助一次性容器调用 `--init`；该命令会把 `config.toml` 写入进程的当前工作目录，因此必须用 `-w` 指定到挂载目录：
+先生成宿主机上的配置文件。一次性容器可通过 `--init` 生成 `config.toml`，并用 `-w` 将当前工作目录设为配置挂载目录。
 
 ```console
 mkdir -p /etc/tuic
 docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server:2.0.0 --init
 ```
 
-该命令会在 `/etc/tuic` 中生成一个包含 5 个随机用户的 `config.toml`；若当前目录已存在 `config.toml`，命令会报错退出，不会覆盖已有文件。你也可以从[快速入门](getting-started.md)中的最小配置开始，或使用[配置编辑器](/config-editor/?schema=tuic-server)在浏览器本地生成服务端配置。
+该命令在 `/etc/tuic` 下生成 `config.toml`，内含 5 个随机用户。若目录中已有 `config.toml`，命令会报错退出。也可从[快速入门](getting-started.md)的最小配置开始，或用[配置编辑器](/config-editor/?schema=tuic-server)在浏览器本地生成配置。
 
 请确认 `config.toml` 中的 `server` 监听地址允许来自容器的连接，例如 `[::]:8443`。
 
@@ -73,7 +73,7 @@ services:
 
 若服务器使用 ACME 自动申请证书，HTTP-01 验证还需要开放 **TCP 端口 80**。此时可在 `ports` 中追加 `"80:80/tcp"`，或改用 `network_mode: host` 让容器直接使用宿主机网络。
 
-ACME 证书会写入 `data_dir`。默认情况下 `data_dir` 为空并解析为容器内 `/var/lib/tuic`，属于容器可写层，容器重建后会丢失并触发重新申请。如需持久化，把宿主机目录挂载到容器内的 `/var/lib/tuic` 即可，无需修改 `data_dir`，配置目录也仍可保持 `:ro`。挂载示例见上文的 `docker run` 与 Docker Compose。
+服务端将 ACME 证书写入 `data_dir`。默认留空时，`data_dir` 指向容器工作目录 `/var/lib/tuic`。容器重建会清空未挂载的目录并触发重新申请。将宿主机目录挂载到 `/var/lib/tuic` 即可持久化证书，`data_dir` 可保持默认，配置目录也可保持 `:ro`。挂载方法见上文的 `docker run` 和 Docker Compose 示例。
 
 ## 验证
 
@@ -91,4 +91,4 @@ docker logs tuic-server
 - **无法进入容器排查**：镜像基于 Distroless，不含 shell，`docker exec ... sh` 不可用；请使用 `docker logs` 查看日志，并通过挂载的配置目录定位问题。
 - **提示证书或数据文件不存在**：相对路径基于 `data_dir`（默认容器工作目录 `/var/lib/tuic`）解析，而非配置文件所在目录；请改用绝对路径或设置 `data_dir`。
 
-通过配置验证仅表示字段有效；并不意味着 DNS、证书、防火墙或实际网络连接已通过验证。
+配置校验通过后，请通过客户端发起实际代理请求，检查 DNS 解析、TLS 证书、防火墙和网络连接。

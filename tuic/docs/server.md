@@ -21,7 +21,7 @@ tuic-server -d /etc/tuic
 tuic-server --init
 ```
 
-同时提供 `-c` 和 `-d` 时，优先使用 `-c`。`-d` 会按文件名排序，选取目录中首个扩展名可识别的配置文件。`TUIC_CONFIG_FORMAT` 只覆盖解析格式；需要读取扩展名不在列表中的文件时，请用 `-c` 指定文件。
+同时提供 `-c` 和 `-d` 时，优先使用 `-c`。`-d` 按文件名排序，选取目录中首个扩展名可识别的配置文件。若文件扩展名无法识别，请用 `TUIC_CONFIG_FORMAT` 指定解析格式，并用 `-c` 指定文件。
 
 ## 配置
 
@@ -31,7 +31,7 @@ tuic-server --init
 - **JSON5**：`.json`、`.json5`（兼容旧配置）
 - **YAML**：`.yaml`、`.yml`
 
-扩展名无法识别时服务器会报错退出；可用环境变量 `TUIC_CONFIG_FORMAT`（`toml`、`json`、`json5`、`yaml`、`yml`）显式指定格式。`[quic]`、`[camouflage]` 等旧写法会在解析时自动迁移，但新配置应使用下文的当前写法。
+若文件扩展名无法识别，请用环境变量 `TUIC_CONFIG_FORMAT` 指定格式，支持 `toml`、`json`、`json5`、`yaml` 和 `yml`。服务端会自动迁移 `[quic]`、`[camouflage]` 等旧字段。编写新配置时请使用下文的字段名。
 
 ### 配置编辑器
 
@@ -78,7 +78,7 @@ TLS 是必需项，可通过以下方式之一提供证书。
 
 ### 内置 ACME
 
-服务端内置 ACME，可通过 Let's Encrypt 自动申请并续期证书：
+服务端内置 ACME，可通过 Let's Encrypt 自动申请并续期证书。
 
 ```toml
 [tls]
@@ -99,7 +99,7 @@ acme_email = "admin@your.domain.com"
 
 ### 手动签发
 
-也可以使用 [acme.sh](https://github.com/acmesh-official/acme.sh) 等工具手动获取证书：
+也可以使用 [acme.sh](https://github.com/acmesh-official/acme.sh) 等工具手动获取证书。
 
 ```sh
 acme.sh --issue -d www.yourdomain.org --standalone

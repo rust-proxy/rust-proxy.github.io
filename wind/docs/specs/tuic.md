@@ -8,7 +8,7 @@ Date: April 2026
 
 ## Status of This Memo
 
-This document specifies the TUIC Protocol version 0x05 for the Internet community. This specification defines a multiplexed, TLS-encrypted streaming protocol designed for efficient network relaying over QUIC transport.
+This document specifies version 0x05 of the TUIC protocol. TUIC uses multiplexed, TLS-encrypted streams over QUIC for efficient network relaying.
 
 ## Abstract
 
@@ -44,7 +44,7 @@ This document describes TUIC protocol version 0x05.
 
 ### 1.3. Relation to Other Protocols
 
-TUIC is designed to operate over QUIC [RFC9000] as the primary transport layer but maintains transport-agnostic design principles. The protocol can be integrated into existing services, including HTTP/3 [RFC9114].
+TUIC uses QUIC [RFC9000] as its primary transport while following transport-agnostic design principles. It can be integrated into existing services, including HTTP/3 [RFC9114].
 
 ## 2. Conventions and Terminology
 
@@ -592,7 +592,7 @@ Implementations MUST:
 
 #### 9.1.1. 0-RTT and Authentication
 
-Session resumption may let a client send early data in its first flight (0-RTT). The Authenticate TOKEN, however, is derived from the TLS Keying Material Exporter, which is only defined once the TLS handshake completes (RFC 8446). A client therefore cannot compute the token before the handshake and cannot send the Authenticate command as early data.
+Session resumption may let a client send early data in its first flight (0-RTT). However, the client derives the Authenticate TOKEN from the TLS Keying Material Exporter, which becomes available only after the TLS handshake completes (RFC 8446). Consequently, the client cannot compute the token before the handshake and cannot send the Authenticate command as early data.
 
 Implementations that enable 0-RTT (`zero_rtt_handshake` / `reduce-rtt`):
 - MAY establish the connection via 0-RTT resumption, but MUST wait for the handshake to complete before sending Authenticate.

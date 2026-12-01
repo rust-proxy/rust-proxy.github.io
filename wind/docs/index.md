@@ -6,7 +6,7 @@ hide:
 
 # Wind
 
-Wind 是共享的代理框架与协议实现集合，为 TUIC、AnyTLS、NaïveProxy、Hysteria 2 等实现提供共用的传输、路由与配置基础设施。
+Wind 是一个代理框架，为 TUIC、AnyTLS、NaïveProxy、Hysteria 2 等协议实现提供共用的传输、路由和配置组件。
 
 本手册收录 Wind 的中文协议规范与设计文档，并同时提供 [English specifications](specs/index.md)。
 
@@ -21,6 +21,6 @@ Wind 是共享的代理框架与协议实现集合，为 TUIC、AnyTLS、NaïveP
 
 - [入站固定出口与链式代理](chain-proxy.md)：Tunnel、SOCKS5 UDP 出站与 TUIC 上游代理。
 - [Config DSL](config-dsl.md)：静态配置描述语言。
-- [ACL 中间表示](acl-ir.md)：nftables 形状的路由中间表示。
+- [ACL 中间表示](acl-ir.md)：借鉴 nftables 规则模型的路由中间表示。
 
 [源码仓库](https://github.com/rust-proxy/wind) · [文档仓库](https://github.com/rust-proxy/rust-proxy.github.io)

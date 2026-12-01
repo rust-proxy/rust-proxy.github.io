@@ -14,7 +14,7 @@
 tuic-client -c /etc/tuic/client.toml
 ```
 
-默认按需连接（`lazy = true`）：仅在收到第一个代理请求时才建立 QUIC 连接；连接中断后默认自动重连。客户端在 `local.server` 暴露 SOCKS5 服务，将应用指向该地址即可，例如：
+客户端默认按需连接（`lazy = true`），收到第一个代理请求时才建立 QUIC 连接。连接中断后会自动重连。将应用的 SOCKS5 代理设为 `local.server` 指定的地址。
 
 ```console
 curl --socks5-hostname 127.0.0.1:1080 https://example.com
@@ -28,9 +28,9 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 - **JSON5**：`.json`、`.json5`（兼容旧配置）
 - **YAML**：`.yaml`、`.yml`
 
-扩展名无法识别时客户端会报错退出；可用环境变量 `TUIC_CONFIG_FORMAT`（`toml`、`json`、`json5`、`yaml`、`yml`）显式指定格式。旧的 `[relay]` 段会在解析时自动迁移到顶层连接字段与 `[tls]`，但新配置应使用下文的当前写法。
+若文件扩展名无法识别，请用环境变量 `TUIC_CONFIG_FORMAT` 指定格式，支持 `toml`、`json`、`json5`、`yaml` 和 `yml`。客户端会把旧 `[relay]` 段中的配置迁移到顶层连接字段和 `[tls]`。编写新配置时请使用下文的字段名。
 
-其中旧 `[relay]` 的传输调优字段按 `[backend] mode` 迁移：`congestion_control`、`send_window`、`receive_window` 会写入实际选中的后端（`[backend.quinn]` 或 `[backend.quiche]`）；`initial_mtu`、`min_mtu`、`gso`、`pmtu` 在 quiche 后端下没有对应字段，仍保留在 `[backend.quinn]`，并会输出一条点名这些键的警告。
+旧 `[relay]` 的传输调优字段按 `[backend] mode` 迁移。`congestion_control`、`send_window` 和 `receive_window` 写入所选后端（`[backend.quinn]` 或 `[backend.quiche]`）。使用 Quiche 时，`initial_mtu`、`min_mtu`、`gso` 和 `pmtu` 仍保留在 `[backend.quinn]`，客户端会在警告中列出这些没有对应字段的键。
 
 客户端的 `log_level` 默认为 `"info"`，可设为 `"trace"`、`"debug"`、`"info"`、`"warn"` 或 `"error"`。
 
@@ -86,15 +86,15 @@ udp_buffer_size = 2048
 # 需要认证时，同时填写 username 和 password。
 ```
 
-示例是配置片段，需保留原配置中的 TUIC 身份凭据与 TLS 设置。代理用户名和密码必须同时设置，各包含 1–255 字节；省略时使用无认证方式。`udp_buffer_size` 是有界分配提示，较小的值不会截断 QUIC 报文。
+将示例片段加入现有配置，保留 TUIC 身份凭据和 TLS 设置。上游的用户名和密码须同时填写，长度各为 1–255 字节。同时省略时采用无认证方式。`udp_buffer_size` 为有界分配提示，较小的值不会截断 QUIC 报文。
 
 代理模式下，TUIC 服务器域名交给 SOCKS5 上游解析。若顶层显式设置 `ip`，则上游直接连接该 IP。客户端解析 SOCKS5 服务器自身的域名。TLS 验证名称与 TUIC 凭据仍取自原服务器配置。
 
-`lazy = true` 时首次业务流量才连接上游；`lazy = false` 时启动期间完成握手，失败会使启动失败。`timeout` 限制上游会话建立和代理模式下的初次 TUIC 握手。代理控制连接断开后按重连参数恢复；关闭重连时对应链路停止。任何代理故障都不会回退到直连 TUIC 服务器。
+设为 `lazy = true` 时，客户端收到首个业务请求才连接上游。设为 `lazy = false` 时，客户端在启动期间握手，握手失败则退出。`timeout` 限制上游会话建立和代理模式下的初次 TUIC 握手。代理控制连接断开后，客户端按重连参数恢复，禁用重连时链路停止。代理故障时客户端不会回退到直连 TUIC 服务端。
 
 ## 端口转发
 
-除 SOCKS5 外，客户端还可以把本地端口直接转发到远端目标：
+除 SOCKS5 外，客户端还可以将本地端口直接转发至远端目标。
 
 ```toml
 [local]

@@ -4,7 +4,7 @@ ECH（Encrypted Client Hello）用于加密 TLS ClientHello 中的内部服务�
 
 ## 生成配置和密钥
 
-用带 `generate-ech` 命令的 BoringSSL `bssl` 工具生成文件。将 `public.example` 换成要公开发送的外层名称。
+使用带 `generate-ech` 命令的 BoringSSL `bssl` 工具生成文件，并将 `public.example` 替换为要公开发送的外层名称。
 
 ```console
 bssl generate-ech -public-name public.example -config-id 1 -out-ech-config ech.config -out-ech-config-list ech.list -out-private-key ech.key

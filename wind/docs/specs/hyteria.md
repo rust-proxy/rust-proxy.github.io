@@ -12,7 +12,7 @@ Hysteria is a TCP and UDP proxy protocol based on QUIC, designed for speed, secu
 
 ## 1. Introduction
 
-The Hysteria protocol leverages QUIC to provide a secure and multiplexed proxy connection. By masquerading its initial authentication as standard HTTP/3 traffic, it aims to thwart active probing and Deep Packet Inspection (DPI) heuristics. Once authenticated, the protocol multiplexes TCP streams and datagrams (UDP) over the established QUIC connection.
+Hysteria uses QUIC to provide a secure, multiplexed proxy connection. It disguises the initial authentication as standard HTTP/3 traffic to resist active probing and Deep Packet Inspection (DPI) heuristics. After authentication, Hysteria multiplexes TCP streams and UDP datagrams over the existing QUIC connection.
 
 ## 2. Conventions and Terminology
 

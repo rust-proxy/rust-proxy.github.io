@@ -554,7 +554,7 @@ TLS, or connectivity.
 
 ## 14. Example
 
-This example uses empty secret data and is not a deployable TUIC configuration.
+This example illustrates the format. Its secret fields are empty, so it cannot be deployed as-is.
 
 ```xml
 <config-dsl version="6" target-version="example">

@@ -8,7 +8,7 @@ Date: April 2026
 
 ## Abstract
 
-This document specifies the NaïveProxy protocol, a censorship-resistant transport protocol that utilizes standard HTTP/2 and HTTP/3 to tunnel network traffic. By adopting the exact network behavior of mainstream web browsers and using standard web server camouflage to respond to unauthorized probes, NaïveProxy effectively mitigates passive traffic analysis and active probing attacks.
+This document specifies the NaïveProxy protocol, a censorship-resistant transport protocol that uses standard HTTP/2 and HTTP/3 to tunnel network traffic. By adopting the exact network behavior of mainstream web browsers and using standard web server camouflage to respond to unauthorized probes, NaïveProxy mitigates passive traffic analysis and active probing attacks.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ This document specifies the NaïveProxy protocol, a censorship-resistant transpo
 
 ## 1. Introduction
 
-Deep Packet Inspection (DPI) systems frequently identify and block proxy traffic by analyzing TLS fingerprints, payload lengths, and server responses to active probes. The NaïveProxy protocol counters these techniques by strictly adhering to HTTP/2 and HTTP/3 standards and utilizing traffic padding to obfuscate frame sizes.
+Deep Packet Inspection (DPI) systems frequently identify and block proxy traffic by analyzing TLS fingerprints, payload lengths, and server responses to active probes. The NaïveProxy protocol counters these techniques by strictly adhering to HTTP/2 and HTTP/3 standards and using traffic padding to obfuscate frame sizes.
 
 This document outlines the wire format and server behavior required to implement a compliant NaïveProxy server (such as `naive-rs`).
 

@@ -8,7 +8,7 @@ Date: April 2026
 
 ## 备忘录状态 (Status of This Memo)
 
-本文档为互联网社区指定了 TUIC 协议版本 0x05。本规范定义了一种多路复用、经 TLS 加密的流式协议，旨在基于 QUIC 传输层实现高效的网络中继。
+本文档描述 TUIC 协议版本 0x05。该协议通过 QUIC 传输经 TLS 加密的多路复用流，以实现高效的网络中继。
 
 ## 摘要 (Abstract)
 
@@ -44,7 +44,7 @@ TUIC 协议旨在通过 QUIC 传输层提供安全、多路复用的 TCP 和 UDP
 
 ### 1.3. 与其他协议的关系 (Relation to Other Protocols)
 
-TUIC 被设计为将 QUIC [RFC9000] 作为主要传输层运行，但保持了传输无关的设计原则。该协议可以集成到现有服务中，包括 HTTP/3 [RFC9114]。
+TUIC 以 QUIC [RFC9000] 为主要传输层，同时遵循传输无关的设计原则。TUIC 可集成到 HTTP/3 [RFC9114] 等现有服务中。
 
 ## 2. 约定和术语 (Conventions and Terminology)
 
@@ -592,7 +592,7 @@ Size       (2 字节)
 
 #### 9.1.1. 0-RTT 与身份验证
 
-会话恢复可能允许客户端在首个飞行中发送早期数据 (0-RTT)。然而 Authenticate 的 TOKEN 派生自 TLS 密钥材料导出器，而该导出器只有在 TLS 握手完成后才可用 (RFC 8446)。因此客户端无法在握手前计算令牌，也就无法将 Authenticate 命令作为早期数据发送。
+会话恢复时，客户端可能随首批握手消息发送早期数据 (0-RTT)。Authenticate 的 TOKEN 派生自 TLS 密钥材料导出器，而该导出器在 TLS 握手完成后才可用 (RFC 8446)。因此，客户端无法在握手前计算令牌，也无法把 Authenticate 命令放入早期数据。
 
 启用 0-RTT (`zero_rtt_handshake` / `reduce-rtt`) 的实现：
 - 可以 (MAY) 通过 0-RTT 恢复建立连接，但必须 (MUST) 等待握手完成后再发送 Authenticate。

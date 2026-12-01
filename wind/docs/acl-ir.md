@@ -243,7 +243,7 @@ struct Ruleset {
 v1 中，verdict map 只以源端口或目标端口范围为键。优化器只会创建范围两两不相交的
 map。
 
-`entry` 是 `chains` 的索引；求值总是从这里开始。
+`entry` 是 `chains` 的索引，求值总是从这里开始。
 
 ## 5. 求值语义
 
@@ -313,7 +313,7 @@ Ruleset {
 | `Network` | `Proto` |
 | `Match` | `Always` |
 
-所有其它规则类型都会嵌入为 `Predicate(Arc<Rule>)`。
+所有其他规则类型都会嵌入为 `Predicate(Arc<Rule>)`。
 
 目标字符串映射如下：
 
@@ -448,7 +448,7 @@ apernet 方言是真正的 Hysteria 2 ACL——一种**函数调用**形式
 有序链是事实来源。集合和 verdict map 是无序查找结构，因此优化器可以仅在不会改变
 first-match-wins 行为时引入它们。
 
-当前优化器只运行在入口链上。其它链原样保留。
+当前优化器只运行在入口链上，其他链保持原样。
 
 ### 8.1. Pass 1：连续同 verdict 分桶
 

@@ -5,7 +5,7 @@ hide:
 
 # Wind Protocol Specifications
 
-Wind is a shared proxy framework and a collection of protocol implementations. It provides common transport, routing, and configuration infrastructure for TUIC, AnyTLS, NaïveProxy, Hysteria 2, and other implementations.
+Wind is a proxy framework that provides shared transport, routing, and configuration components for implementations of TUIC, AnyTLS, NaïveProxy, Hysteria 2, and other protocols.
 
 This section contains the English editions of the Wind protocol specifications and design documents.
 
@@ -19,7 +19,7 @@ This section contains the English editions of the Wind protocol specifications a
 ## Configuration and Routing
 
 - [Config DSL](config-dsl.md): A static configuration description language.
-- [ACL Intermediate Representation](acl-ir.md): An nftables-shaped routing intermediate representation.
+- [ACL Intermediate Representation](acl-ir.md): A routing intermediate representation modeled on nftables rules.
 
 ## Template
 

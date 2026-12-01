@@ -271,7 +271,7 @@ struct Ruleset {
 In v1, verdict maps key only on source or destination port ranges. The
 optimizer only creates maps whose ranges are pairwise disjoint.
 
-`entry` is an index into `chains`; evaluation always starts there.
+`entry` is an index into `chains`, and evaluation always starts there.
 
 ## 5. Evaluation Semantics
 

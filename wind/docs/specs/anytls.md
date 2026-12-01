@@ -8,11 +8,11 @@ Date: April 2026
 
 ## Abstract
 
-This document describes the Anytls protocol, a secure, multiplexed proxy protocol that operates over Transport Layer Security (TLS). The protocol is designed to provide robust obfuscation against traffic analysis through dynamic padding schemes, multiplex multiple logical streams over a single session, and protect against active probing by falling back to standard protocols.
+This document describes Anytls, a secure, multiplexed proxy protocol that runs over Transport Layer Security (TLS). It uses dynamic padding to mitigate traffic analysis, multiplexes logical streams within a session, and falls back to standard protocols to resist active probing.
 
 ## 1. Introduction
 
-Anytls is a proxy protocol that establishes a secure session over a standard TLS connection. It consists of an initial authentication phase followed by a session layer that multiplexes multiple logical streams. To counter advanced Deep Packet Inspection (DPI) heuristics, Anytls utilizes a dynamic `paddingScheme` to alter traffic fingerprints actively.
+Anytls is a proxy protocol that establishes a secure session over a standard TLS connection. It consists of an initial authentication phase followed by a session layer that multiplexes multiple logical streams. To counter advanced Deep Packet Inspection (DPI) heuristics, Anytls actively alters traffic fingerprints using a dynamic `paddingScheme`.
 
 ## 2. Conventions and Terminology
 
