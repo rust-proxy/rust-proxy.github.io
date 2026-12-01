@@ -13,13 +13,13 @@
 镜像由 CI 从 `.github/Dockerfile` 构建并发布到 GitHub Container Registry：
 
 ```console
-docker pull ghcr.io/itsusinn/tuic-server:latest
+docker pull ghcr.io/itsusinn/tuic-server:2.0.0
 ```
 
 - 同时提供 `linux/amd64` 与 `linux/arm64` 两种架构。
-- `latest` 指向最近一次发布；也可以使用对应的版本标签（例如 `ghcr.io/itsusinn/tuic-server:1.2.3`）。镜像仅在推送 `v*` 版本标签时发布，普通分支或 PR 构建不会推送。
+- 部署示例固定为 `2.0.0`。发布流水线在推送 `v*` 标签时同时更新版本标签（省略 `v`）和可变标签 `latest`。
 - 镜像入口为 `/usr/bin/tuic-server`，默认命令为 `-d /etc/tuic`，因此会读取挂载到 `/etc/tuic` 的配置目录。
-- 容器的工作目录为 `/var/lib/tuic`；服务器按配置文件扩展名判断格式，未识别的扩展名需要显式设置 `TUIC_CONFIG_FORMAT`。
+- 容器的工作目录为 `/var/lib/tuic`。默认 `-d` 只查找扩展名受支持的文件。若需读取其他扩展名，请同时用 `-c` 指定路径、用 `TUIC_CONFIG_FORMAT` 指定解析格式。
 - 最终阶段基于 `gcr.io/distroless/cc`：包含 glibc 运行时与 CA 证书（可用于 ACME 申请），但不含 shell、包管理器及 `curl`/`wget` 等工具，因此无法 `docker exec` 进入容器调试。
 
 ## 准备配置
@@ -28,7 +28,7 @@ docker pull ghcr.io/itsusinn/tuic-server:latest
 
 ```console
 mkdir -p /etc/tuic
-docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server --init
+docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server:2.0.0 --init
 ```
 
 该命令会在 `/etc/tuic` 中生成一个包含 5 个随机用户的 `config.toml`；若当前目录已存在 `config.toml`，命令会报错退出，不会覆盖已有文件。你也可以从[快速入门](getting-started.md)中的最小配置开始，或使用[配置编辑器](/config-editor/?schema=tuic-server)在浏览器本地生成服务端配置。
@@ -46,13 +46,13 @@ docker run -d \
   -p 8443:8443/udp \
   -v /etc/tuic:/etc/tuic:ro \
   -v /var/lib/tuic:/var/lib/tuic \
-  ghcr.io/itsusinn/tuic-server:latest
+  ghcr.io/itsusinn/tuic-server:2.0.0
 ```
 
 - `-p 8443:8443/udp` 必须显式指定 `/udp`；TUIC 不使用 TCP 监听端口。
 - `-v /etc/tuic:/etc/tuic:ro` 以只读方式挂载配置目录，与默认命令 `-d /etc/tuic` 对应。
 - `-v /var/lib/tuic:/var/lib/tuic` 以可写方式挂载数据目录，用于持久化 `data_dir`（ACME 证书等）；如不需要持久化可省略。
-- 如需使用不同的目录，请覆盖命令，例如 `ghcr.io/itsusinn/tuic-server -d /config`。
+- 如需使用不同的目录，请覆盖命令，例如 `ghcr.io/itsusinn/tuic-server:2.0.0 -d /config`，并把配置挂载到相应路径。
 
 容器的工作目录是 `/var/lib/tuic`。配置中的 `data_dir` 默认为空，会解析为该工作目录；TLS 证书与私钥的**相对路径**也基于 `data_dir` 解析，而不是配置文件所在目录。因此配置里应使用**绝对路径**，或显式设置 `data_dir`，否则相对路径会指向容器内临时的 `/var/lib/tuic`。如需持久化 ACME 等数据，请把宿主机目录挂载到该路径。
 
@@ -61,7 +61,7 @@ docker run -d \
 ```yaml
 services:
   tuic-server:
-    image: ghcr.io/itsusinn/tuic-server:latest
+    image: ghcr.io/itsusinn/tuic-server:2.0.0
     container_name: tuic-server
     restart: unless-stopped
     ports:
@@ -81,7 +81,7 @@ ACME 证书会写入 `data_dir`。默认情况下 `data_dir` 为空并解析为�
 docker logs tuic-server
 ```
 
-日志应显示服务器正在监听并已准备好进行 TLS 连接。随后从本地机器向服务器发送一个 SOCKS5 请求进行验证。
+确认容器内的服务端已经监听，然后启动 `tuic-client`。通过客户端的本地 SOCKS5 端口发送请求，验证整条代理链。步骤见[快速入门](getting-started.md)。
 
 ## 排错
 

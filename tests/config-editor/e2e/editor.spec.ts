@@ -15,6 +15,7 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   await waitReady(page);
   await expect(scheme(page)).toHaveValue('tuic-client');
   await expect(field(page, 'host')).toHaveCount(1, { timeout: 10000 });
+  await expect(field(page, 'logLevel').locator('option')).toHaveText(['trace', 'debug', 'info', 'warn', 'error']);
 
   await field(page, 'host').fill('tuic.example.com');
   await expect(previewLines(page).filter({ hasText: 'skip_cert_verify' }).first()).toBeVisible();

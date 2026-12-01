@@ -1,8 +1,8 @@
-<config-dsl version="6" target-version="2.0.0-dev7" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.0.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="服务端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0-dev7 · QUINN" />
+			<entry name="ui.eyebrow" text="TUIC 2.0.0" />
 			<entry name="ui.description" text="填写监听、认证与路由信息，生成 TUIC 服务端配置。" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
@@ -18,7 +18,7 @@
 			<entry name="section.management.detail" text="RESTful · 伪装 · 实验性" />
 			<entry name="notice.acme" text="域名需指向服务器，ACME HTTP-01 验证使用 TCP 80；同时开放 TUIC 的 UDP 监听端口。" />
 			<entry name="notice.self" text="自签名仅用于受控测试。" />
-			<entry name="notice.transport" text="预留字段（udp_relay_ipv6、dual_stack、task_negotiation_timeout、ipstack_prefer、timeout、proxy 等）当前未接入运行逻辑，本编辑器不输出。" />
+			<entry name="notice.transport" text="LoongArch64 只支持 Quinn。ECH、dual_stack 和关闭管理 API 时的每用户连接上限可按服务端文档手动配置。" />
 			<entry name="notice.backend" text="bbr 与 bbr3 当前共用同一实现，行为相同。" />
 			<entry name="notice.routing.loopback" text="服务端默认拦截回环与私有目标地址。具名出站与 ACL 需要自行确认引用关系。" />
 			<entry name="notice.routing.default" text="请至少保留一个名为 default 的出站，供未匹配的流量使用。" />
@@ -28,7 +28,7 @@
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Server configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0-dev7 · QUINN" />
+			<entry name="ui.eyebrow" text="TUIC 2.0.0" />
 			<entry name="ui.description" text="Fill in listening, authentication, and routing to generate a TUIC server configuration." />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
@@ -44,7 +44,7 @@
 			<entry name="section.management.detail" text="RESTful · masquerade · experimental" />
 			<entry name="notice.acme" text="The domain must point at the server; ACME HTTP-01 uses TCP 80, and the TUIC UDP port must be open too." />
 			<entry name="notice.self" text="Self-signed certificates are for controlled testing only." />
-			<entry name="notice.transport" text="Reserved fields (udp_relay_ipv6, dual_stack, task_negotiation_timeout, ipstack_prefer, timeout, proxy, ...) are not wired into runtime logic yet; this editor does not output them." />
+			<entry name="notice.transport" text="LoongArch64 supports Quinn only. See the server guide to configure ECH, dual_stack, or connection limits with the management API disabled." />
 			<entry name="notice.backend" text="bbr and bbr3 currently share one implementation and behave identically." />
 			<entry name="notice.routing.loopback" text="The server blocks loopback and private destinations by default. Verify named outbound and ACL references yourself." />
 			<entry name="notice.routing.default" text="Keep at least one outbound named default for unmatched traffic." />
@@ -150,7 +150,7 @@
 		<field name="serverStreamTimeout" type="string" default="60" section="transport" label="流超时（秒）" placeholder="60" hint="TCP/UDP I/O 任务的保留时间。" widget="number" rule="seconds" />
 		<field name="backendMode" type="enum" default="quinn" section="backend" label="服务端 QUIC 后端">
 			<option value="quinn" label="Quinn（默认）" description="选择 Quinn 作为 QUIC 后端。" />
-			<option value="quiche" label="quiche（实验性）" description="选择 quiche 作为 QUIC 后端；实验性，所有目标均内置，无需额外构建 feature。" />
+			<option value="quiche" label="Quiche（实验性）" description="选择 Quiche 作为 QUIC 后端。v2.0.0 的 LoongArch64 构建只支持 Quinn。" />
 		</field>
 		<field name="controller" type="enum" default="bbr" section="backend" label="服务端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
@@ -197,12 +197,12 @@
 		<field name="geodataEnabled" type="boolean" default="false" section="routing" label="配置 GeoData" hint="GEOIP/GEOSITE 规则需要数据库。" />
 		<field name="geosite" type="string" default="" section="routing" label="geosite.dat 路径" placeholder="/var/lib/tuic/geosite.dat" hint="v2ray 域名分类数据库。" when="geodataEnabled" />
 		<field name="geoip" type="string" default="" section="routing" label="geoip.dat 路径" placeholder="/var/lib/tuic/geoip.dat" hint="v2ray IP 国家数据库。" when="geodataEnabled" />
-		<field name="dropLoopback" type="boolean" default="true" section="management" label="拦截回环目标" hint="拒绝解析到回环地址的目标。" />
-		<field name="dropPrivate" type="boolean" default="true" section="management" label="拦截私有目标" hint="拒绝私有、链路本地与 ULA 地址。" />
+		<field name="dropLoopback" type="boolean" default="true" section="management" label="拦截回环目标" hint="拒绝回环与未指定地址。" />
+		<field name="dropPrivate" type="boolean" default="true" section="management" label="拦截私有目标" hint="拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。" />
 		<field name="restfulEnabled" type="boolean" default="false" section="management" label="启用管理 API" hint="默认关闭。" />
 		<field name="restfulAddr" type="string" default="127.0.0.1:13471" section="management" label="管理 API 监听地址" placeholder="127.0.0.1:13471" hint="建议只监听本机。" when="restfulEnabled" rule="socket" />
 		<field name="restfulSecret" type="string" default="" section="management" label="管理 API 令牌" placeholder="留空表示不鉴权" hint="Bearer 令牌；留空表示不鉴权。" widget="password" when="restfulEnabled" />
-		<field name="restfulMaxClients" type="integer" default="0" section="management" label="每用户最大并发" hint="0 表示不限；当前版本未强制生效。" when="restfulEnabled" />
+		<field name="restfulMaxClients" type="integer" default="0" section="management" label="每用户最大并发" hint="0 表示不限。" when="restfulEnabled" />
 		<field name="masqueradeEnabled" type="boolean" default="false" section="management" label="启用 HTTP/3 伪装" hint="把非 TUIC 连接反向代理到真实网站。" />
 		<field name="masqueradeUpstream" type="string" default="https://example.com" section="management" label="伪装上游地址" placeholder="https://example.com" hint="反向代理的目标站点。" when="masqueradeEnabled" />
 		<collection name="users" initial-items="1" min-items="1" label="用户" section="authentication" add-label="＋ 添加用户" generate-label="生成凭据" hint="服务端用户凭据。">
@@ -230,7 +230,7 @@
 			<field name="socksAddr" type="string" default="" label="SOCKS5 地址" placeholder="127.0.0.1:1080" hint="上游 SOCKS5 服务器。" when="socks5" rule="socket" />
 			<field name="socksUsername" type="string" default="" label="SOCKS5 用户名" hint="可选。" when="socks5" />
 			<field name="socksPassword" type="string" default="" label="SOCKS5 密码" widget="password" hint="可选。" when="socks5" />
-			<field name="allowUdp" type="boolean" default="false" label="允许 UDP" hint="UDP 仍直连，不经 SOCKS5。" when="socks5" />
+			<field name="allowUdp" type="boolean" default="false" label="允许 UDP" hint="启用后通过上游 SOCKS5 的 UDP ASSOCIATE 转发。" when="socks5" />
 		</collection>
 		<collection name="acls" initial-items="0" label="ACL 规则" section="routing" add-label="＋ 添加 ACL" hint="在 Metacubex 规则之前求值；地址支持 IP、CIDR、域名、localhost、private、*。">
 			<field name="addr" type="string" default="" label="地址" placeholder="private" hint="IP、CIDR、域名、localhost、private 或 *。" rule="required" />
@@ -339,7 +339,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- TUIC fd7e521 / Wind dee0317: literal output names, no executable code. -->
+	<!-- Output fields follow the TUIC v2.0.0 server configuration. -->
 	<outputs>
 		<object name="server" label="服务端" filename="server" command="tuic-server -c {filename}">
 			<string name="server" from="/listen" transform="trim" description="TUIC 服务端监听的 UDP 地址。IPv6 监听地址需要方括号；防火墙也必须放行对应 UDP 端口。" />
@@ -408,7 +408,7 @@
 					<string name="addr" from="socksAddr" transform="trim" when="socks5" description="上游 SOCKS5 服务器地址。" />
 					<string name="username" from="socksUsername" when="socks5" description="可选：上游 SOCKS5 用户名。" />
 					<string name="password" from="socksPassword" secret="true" when="socks5" description="可选：上游 SOCKS5 密码，属于敏感信息。" />
-					<boolean name="allow_udp" from="allowUdp" when="socks5" description="是否允许该出站承载 UDP；当前 UDP 仍直连，尚未实现 SOCKS5 UDP 转发。" />
+					<boolean name="allow_udp" from="allowUdp" when="socks5" description="启用后通过上游 SOCKS5 的 UDP ASSOCIATE 转发；默认拒绝 UDP。" />
 				</object>
 			</record>
 			<list name="acl" from="/acls" omit-empty="true" description="旧式 ACL 规则，在 Metacubex 规则之前求值。">
@@ -437,13 +437,13 @@
 			</object>
 			<object name="experimental" description="安全防护开关。">
 				<boolean name="drop_loopback" from="/dropLoopback" description="拒绝解析到回环地址的目标。" />
-				<boolean name="drop_private" from="/dropPrivate" description="拒绝私有、链路本地与 ULA 地址。" />
+				<boolean name="drop_private" from="/dropPrivate" description="拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。" />
 			</object>
 			<object name="restful" when="restfulEnabled" description="RESTful 管理 API。">
 				<boolean name="enabled" value="true" description="启用管理 API。" />
 				<string name="addr" from="/restfulAddr" transform="trim" description="管理 API 监听地址；建议只监听本机。" />
 				<string name="secret" from="/restfulSecret" secret="true" when="restfulSecretSet" description="Bearer 令牌；留空表示不校验，不建议在公网暴露。" />
-				<integer name="maximum_clients_per_user" from="/restfulMaxClients" description="每用户最大并发连接数；0 表示不限，当前版本未强制生效。" />
+				<integer name="maximum_clients_per_user" from="/restfulMaxClients" description="每用户最大并发 TUIC 连接数，0 表示不限。此限制独立于管理 API 开关。" />
 			</object>
 			<object name="masquerade" when="masqueradeEnabled" description="把非 TUIC 的 HTTP/3 探测流量反向代理到真实网站。">
 				<boolean name="enabled" value="true" description="启用 HTTP/3 伪装。" />

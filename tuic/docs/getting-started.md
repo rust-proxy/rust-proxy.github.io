@@ -12,22 +12,17 @@
 
 ## 获取软件
 
-预编译的二进制文件可在 [GitHub Releases](https://github.com/Itsusinn/tuic/releases) 上获取。您也可以使用 Cargo 进行安装：
+从 [GitHub Releases](https://github.com/Itsusinn/tuic/releases/tag/v2.0.0) 下载与你的系统和架构匹配的服务端与客户端。
+
+从源码构建需要当前稳定版 Rust、Git，以及目标平台的原生构建工具。Cargo 会按锁文件拉取 Wind 等 Git 依赖，无需初始化子模块：
 
 ```console
-cargo install --git https://github.com/Itsusinn/tuic.git tuic-server
-cargo install --git https://github.com/Itsusinn/tuic.git tuic-client
-```
-
-从源代码构建需要 Rust `1.85.0` 或更高版本以及 Git。该代码库包含子模块，这些子模块会在克隆过程中自动初始化：
-
-```console
-git clone --recurse-submodules https://github.com/Itsusinn/tuic.git
+git clone --branch v2.0.0 https://github.com/Itsusinn/tuic.git
 cd tuic
-cargo build --release --package tuic-server --package tuic-client
+cargo build --locked --release --package tuic-server --package tuic-client
 ```
 
-构建生成的文件位于 `target/release/tuic-server` 和 `target/release/tuic-client` 目录中。
+可执行文件位于 `target/release/`，Windows 上带有 `.exe` 后缀。
 
 ## 服务器
 
@@ -37,9 +32,11 @@ cargo build --release --package tuic-server --package tuic-client
 tuic-server --init
 ```
 
-此命令会在当前目录中生成一个包含 5 个随机用户的 `config.toml` 文件；如果该文件已存在，则不会覆盖它。您也可以从下面的最小配置开始。
+此命令会在当前目录中生成包含 5 组随机账户的 `config.toml`。如果文件已存在，命令会报错退出。生成后请检查证书和监听配置，再启动服务端。
 
 ### 最小配置
+
+以下示例使用自签名证书，供连通性测试。将 `tuic.example.com` 换成自己的服务端域名，并用 `--init` 生成的凭据或自行生成的随机凭据替换示例 UUID 和密码。客户端使用同一组凭据。
 
 ```toml
 log_level = "info"
@@ -68,12 +65,12 @@ tuic-server -d /etc/tuic
 
 ### 防火墙
 
-至少需允许 UDP 监听端口（例如 `8443`）上的流量通过。ACME 自动证书还要求 **TCP 端口 80** 处于开放状态，以供 HTTP-01 验证使用。
+至少需允许 UDP 监听端口（例如 `8443`）上的流量通过。切换到内置 ACME 后，还需从公网开放 **TCP 80** 以完成 HTTP-01 验证。证书配置见[服务端](server.md#tls)。
 
 
 ## 客户端
 
-### 最低配置
+### 最小配置
 
 ```toml
 log_level = "info"
@@ -84,14 +81,15 @@ password = "change-this-password"
 [tls]
 sni = "tuic.example.com"
 alpn = ["h3"]
+skip_cert_verify = true # 仅用于上面的自签名测试
 
 [local]
 server = "127.0.0.1:1080"
 ```
 
 - `server` 是客户端可访问的 `主机:端口` 地址；对于 IPv6，必须写为 `[地址]:端口`。
-- 通过 IP 连接时，仍应在 `tls.sni` 中指定证书域名；否则，TLS 验证将失败。
-- 如果服务器使用自签名证书，在测试期间请添加 `skip_cert_verify = true`（生产环境中不应使用此设置）。
+- `tls.sni` 应填写证书覆盖的域名。通过 IP 连接时也应显式填写。
+- 部署时请改用受信任的证书，并删除 `skip_cert_verify` 或设为 `false`。Quinn 客户端也可以用 `tls.certificates` 加载自建 CA 的 PEM 文件。见[客户端 TLS 配置](client.md#tls)。
 
 ### 启动客户端
 
@@ -109,7 +107,7 @@ tuic-client -c /etc/tuic/client.toml
 curl --socks5-hostname 127.0.0.1:1080 https://example.com
 ```
 
-`--socks5-hostname` 选项会在服务器端解析域名，这适用于需要远程 DNS 的场景。
+`--socks5-hostname` 会把目标域名交给 SOCKS5 代理，使目标解析按服务端的路由和出站配置进行。
 
 ### 端口转发
 
@@ -129,7 +127,7 @@ remote = "8.8.8.8:53"
 timeout = "60s"
 ```
 
-默认情况下，服务器会阻止回环地址和私有目标地址（`experimental.drop_loopback`、`experimental.drop_private`）。若要访问内部网络目标，您必须单独配置服务器的路由和访问控制。
+服务端默认拒绝回环和私有目标。访问内网时请参阅[目标地址限制](server.md#destination-restrictions)。
 
 ## 开始使用配置编辑器
 

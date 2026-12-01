@@ -1,18 +1,12 @@
 # 服务端
 
-`tuic-server` 是一个积极维护的 TUIC 协议服务端实现。它 fork 自原始 TUIC 项目，在保持协议简洁、低握手开销的同时，增加了 Docker 支持、自签证书、ACME 自动签发、证书热重载、ACL/路由、出站与管理 API 等生产可用能力。
+`tuic-server` 是 TUIC v5 服务端，支持自签证书、ACME 自动签发和续期、ACL 路由、直连与 SOCKS5 出站、管理 API 及 HTTP/3 伪装。
 
-本页介绍服务端的安装、启动与配置。客户端请见[客户端](client.md)；Docker 部署请见 [Docker](docker.md)；完整示例与字段说明见[配置编辑器](/config-editor/?schema=tuic-server)。
+本页介绍服务端的安装、启动与配置。容器部署见 [Docker 部署](docker.md)。
 
 ## 安装
 
-预编译的二进制文件可在 [GitHub Releases](https://github.com/Itsusinn/tuic/releases) 获取，也可以使用 Cargo 安装：
-
-```console
-cargo install --git https://github.com/Itsusinn/tuic.git tuic-server
-```
-
-从源码构建需要 Rust `1.85.0` 或更高版本以及 Git，详见[快速入门](getting-started.md)。
+预编译二进制文件和源码构建步骤见[快速入门](getting-started.md)。
 
 ## 启动
 
@@ -27,7 +21,7 @@ tuic-server -d /etc/tuic
 tuic-server --init
 ```
 
-`-d/--dir` 会在目录中查找首个可识别的配置文件（`.toml`、`.json`、`.json5`、`.yaml`、`.yml`），并按文件名排序。若未提供 `-c` 或 `-d`，服务器会报错退出。
+同时提供 `-c` 和 `-d` 时，优先使用 `-c`。`-d` 会按文件名排序，选取目录中首个扩展名可识别的配置文件。`TUIC_CONFIG_FORMAT` 只覆盖解析格式；需要读取扩展名不在列表中的文件时，请用 `-c` 指定文件。
 
 ## 配置
 
@@ -39,9 +33,9 @@ tuic-server --init
 
 扩展名无法识别时服务器会报错退出；可用环境变量 `TUIC_CONFIG_FORMAT`（`toml`、`json`、`json5`、`yaml`、`yml`）显式指定格式。`[quic]`、`[camouflage]` 等旧写法会在解析时自动迁移，但新配置应使用下文的当前写法。
 
-### 完整示例
+### 配置编辑器
 
-完整且带注释的服务端配置由[配置编辑器](/config-editor/?schema=tuic-server)的预览区维护：在左侧表单填写参数，右侧实时生成配置，逐行悬浮或聚焦可查看字段说明，并同步显示校验结果与复制、下载入口。
+在编辑器表单填写常用配置项，预览区会实时生成配置。逐行悬浮或聚焦可查看字段说明。
 
 [打开服务端配置编辑器](/config-editor/?schema=tuic-server){ .md-button .md-button--primary }
 
@@ -49,16 +43,36 @@ tuic-server --init
 
 !!! note "预留字段"
 
-    `udp_relay_ipv6`、`dual_stack`、`task_negotiation_timeout` 等预留字段尚未接入运行逻辑，编辑器不会输出。
+    `udp_relay_ipv6` 和 `task_negotiation_timeout` 保留用于兼容旧配置。`dual_stack` 已接入两个后端，可手动在顶层设置，控制 IPv6 监听套接字是否接受 IPv4 流量，默认开启。
+
+### QUIC 后端 {#quic-backends}
+
+默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.0.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
+
+两种后端均可启用 `[masquerade]`，把收到的非 TUIC HTTP/3 请求反向代理到 `upstream`。用作 HTTP/3 入口时，应在 `tls.alpn` 中包含 `h3`。
+
+0-RTT 默认关闭，可通过顶层 `zero_rtt_handshake` 启用。Quiche 也接受 `backend.quiche.zero_rtt`。客户端仍需启用 0-RTT 且会话可恢复，早期数据可能被重放。
 
 ### 出站与 ACL
 
-- `[outbound.default]` 是默认出站；`[outbound.<name>]` 定义可在 ACL 中按名引用的出站。
+- `[outbound.default]` 是默认出站，省略时直连。`[outbound.<name>]` 定义 ACL 或 `rules` 可引用的具名出站。
 - `direct` 出站支持 `bind_ipv4`/`bind_ipv6`（单个或多个地址，多个时按轮询负载均衡）、`bind_device`、`tfo`、`routing_mark`。
-- ACL 规则按顺序匹配；未匹配的流量使用默认出站。
-- 默认会丢弃回环与私有目标（`experimental.drop_loopback`、`experimental.drop_private`）；如需访问内网，请显式配置。
+- `socks5` 出站通过 `addr` 指定上游，认证需要同时设置 `username` 和 `password`。默认拒绝 UDP。设置 `allow_udp = true` 后，UDP 通过上游 SOCKS5 的 UDP ASSOCIATE 转发。上游需要支持该命令。
+- 服务端先匹配旧式 `acl`，再匹配 `rules`，使用首条命中的规则。未匹配的流量使用默认出站。旧 ACL 的 `hijack` 字段会被忽略，原规则的匹配条件和出站仍然生效。使用 `GEOIP` 或 `GEOSITE` 时，需要同时提供 `[geodata]` 的 `geoip` 和 `geosite` 文件。
 
-## TLS 与证书
+#### 目标地址限制 {#destination-restrictions}
+
+`experimental.drop_loopback` 和 `experimental.drop_private` 默认均为 `true`。前者拒绝回环与未指定地址（如 `127.0.0.1`、`::1`、`0.0.0.0`、`::`），后者拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。限制覆盖 TCP 与 UDP，包括域名解析得到的目标，允许出站的路由规则无法覆盖这些检查。
+
+需要访问内网时，只关闭对应限制，再用认证和路由规则约束可访问的目标。只要有一项目标限制开启，服务端就会解析 SOCKS5 出站的目标域名，并把检查后的 IP 交给 SOCKS5 上游。
+
+### 管理 API 与连接上限 {#management}
+
+`restful.enabled` 默认为 `false`，管理 API 的默认监听地址为 `127.0.0.1:13471`。设置 `restful.secret` 后，请求须携带 `Authorization: Bearer <令牌>`。留空会关闭鉴权，建议保持回环监听。
+
+`restful.maximum_clients_per_user` 按用户限制并发 TUIC 连接数，默认为 `0`（不限）。此限制独立于管理 API，`restful.enabled = false` 时也会执行。
+
+## TLS 与证书 {#tls}
 
 TLS 是必需项，可通过以下方式之一提供证书。
 
@@ -80,7 +94,8 @@ acme_email = "admin@your.domain.com"
   ```sh
   setcap CAP_NET_BIND_SERVICE=+eip <tuic-server 可执行文件路径>
   ```
-- 若 ACME 申请失败，会在配置了自签证书时回退到自签。
+- `data_dir` 用于持久化 ACME 状态，需可写。缺省时使用工作目录。可用 `tls.acme_staging = true` 测试签发流程，测试证书通常不受客户端信任。
+- 签发失败时请检查日志、域名解析和 80/TCP 连通性。若同时启用 `self_sign`，服务端会直接选择自签证书，跳过 ACME。
 
 ### 手动签发
 
@@ -93,7 +108,13 @@ acme.sh --install-cert -d www.yourdomain.org \
   --fullchain-file /CERT_PATH/cert.crt
 ```
 
-随后在 `[tls]` 中填写 `certificate` 与 `private_key`，或改用 `self_sign = true` 生成自签证书（仅建议测试使用）。
+将 PEM 格式的完整证书链和私钥分别填入 `[tls]` 的 `certificate`、`private_key`。相对路径按 `data_dir` 解析；`data_dir` 的相对路径按进程工作目录解析。切换到手动证书时，保持 `self_sign` 和 `auto_ssl` 关闭。更新手动证书文件后应重启服务端以加载新证书。
+
+### 自签名证书
+
+测试时可设 `tls.self_sign = true`，并用 `tls.hostname` 指定生成证书的名称。该方式在服务端启动时生成证书。客户端示例见[快速入门](getting-started.md)。
+
+如需加密客户端发送的内部服务名，可参阅 [ECH 配置](ech.md)。ECH 服务端使用 Quiche。
 
 ## Docker
 

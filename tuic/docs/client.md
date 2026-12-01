@@ -2,17 +2,11 @@
 
 `tuic-client` 是 TUIC 协议的客户端实现，提供本地 SOCKS5 服务与 TCP/UDP 端口转发。它保持精简，只包含一个可用 TUIC 客户端所需的核心能力；如需 HTTP 入站、负载均衡等功能，可自行实现或选用其它实现。
 
-本页介绍客户端的安装、启动与配置。服务端请见[服务端](server.md)；最小配置与验证步骤见[快速入门](getting-started.md)；完整示例与字段说明见[配置编辑器](/config-editor/?schema=tuic-client)。
+本页介绍客户端的安装、启动与配置。最小配置与验证步骤见[快速入门](getting-started.md)。
 
 ## 安装
 
-预编译的二进制文件可在 [GitHub Releases](https://github.com/Itsusinn/tuic/releases) 获取，也可以使用 Cargo 安装：
-
-```console
-cargo install --git https://github.com/Itsusinn/tuic.git tuic-client
-```
-
-从源码构建需要 Rust `1.85.0` 或更高版本以及 Git，详见[快速入门](getting-started.md)。
+预编译二进制文件和源码构建步骤见[快速入门](getting-started.md)。
 
 ## 启动
 
@@ -38,25 +32,41 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 其中旧 `[relay]` 的传输调优字段按 `[backend] mode` 迁移：`congestion_control`、`send_window`、`receive_window` 会写入实际选中的后端（`[backend.quinn]` 或 `[backend.quiche]`）；`initial_mtu`、`min_mtu`、`gso`、`pmtu` 在 quiche 后端下没有对应字段，仍保留在 `[backend.quinn]`，并会输出一条点名这些键的警告。
 
-### TLS 证书与 SNI
+客户端的 `log_level` 默认为 `"info"`，可设为 `"trace"`、`"debug"`、`"info"`、`"warn"` 或 `"error"`。
 
-`[tls]` 下的三个开关由 quinn 后端（默认后端）实现，作用如下：
+### QUIC 后端 {#quic-backends}
 
-- `disable_sni = true`：不在 ClientHello 中发送 SNI 扩展，主机名不再泄露给中间人；证书仍按 `sni`（未设置时按 `server` 的主机名）校验。若 `server` 是 IP 字面量且未设置 `sni`，请改用 `sni` 指定证书中的名称。
-- `disable_native_certs = true`：不使用平台信任库，改用内置的 Mozilla 根证书集合；配合 `certificates` 可只信任自建 CA。
-- `certificates = ["/path/to/ca.pem"]`：追加信任的 CA 证书文件（PEM，可含多个证书），用于校验自签或私有 CA 签发的服务端证书。文件不存在或解析不出证书时客户端会在启动时直接报错。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.0.0 客户端仅支持 Quinn。
 
-`skip_cert_verify = true` 仍然优先于上述配置：它完全不校验证书，仅供测试或明确可信的环境使用。
+顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
 
-`[backend] mode = "quiche"` 时这三个 TLS 开关暂无对应实现：设置它们会输出一条警告说明其在 quiche 后端不生效，而不是静默忽略。
+### TLS 证书与 SNI {#tls}
 
-## 完整示例
+`tls.sni` 默认取 `server` 中的域名。通过 IP 连接时，显式填写证书覆盖的域名。`tls.alpn` 应与服务端配置有交集，例如两端都使用 `["h3"]`。
 
-完整且带注释的客户端配置由[配置编辑器](/config-editor/?schema=tuic-client)的预览区维护：在左侧表单填写参数，右侧实时生成配置，逐行悬浮或聚焦可查看字段说明，并同步显示校验结果与复制、下载入口。
+以下设置仅支持 Quinn。Quiche 模式下启用任一项（或填写非空 `certificates`）会在读取配置时返回错误。
+
+| `[tls]` 设置 | 行为 |
+| --- | --- |
+| `disable_sni = true` | 省略 ClientHello 中的 SNI 扩展。证书仍按 `tls.sni` 或 `server` 的域名校验。 |
+| `disable_native_certs = true` | 改用内置 Mozilla 根证书集合。 |
+| `certificates = ["/path/to/ca.pem"]` | 在当前根证书集合上追加 PEM 信任证书，一个文件可含多张证书。相对路径以客户端工作目录为基准。启用证书验证时，无法读取文件或没有可用证书会导致启动失败。 |
+
+`skip_cert_verify = true` 会关闭服务端证书链及名称验证，仅用于受控测试。ECH 的客户端配置见 [ECH 配置](ech.md)。
+
+## 配置编辑器
+
+在编辑器表单填写常用配置项，预览区会实时生成配置。逐行悬浮或聚焦可查看字段说明。
 
 [打开客户端配置编辑器](/config-editor/?schema=tuic-client){ .md-button .md-button--primary }
 
-编辑器默认输出 TOML，也可切换为 JSON 或 YAML，并可直接复制或下载。编辑器暂不生成 `ipstack_prefer`、`timeout`、`[proxy]`、`dual_stack`；上游代理可以按下节说明手动加入配置。
+编辑器默认输出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。Quiche、ECH、自定义信任证书、上游代理以及下表中的连接选项可手动加入配置。
+
+| 配置项 | v2.0.0 行为 |
+| --- | --- |
+| 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
+| 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |
+| `local.dual_stack` | 控制本地 SOCKS5 的 IPv6 监听套接字是否也接收 IPv4 连接，默认沿用系统行为。 |
 
 ## SOCKS5 上游代理 {#socks5-upstream}
 
@@ -64,23 +74,21 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ```toml
 # 以下字段位于配置顶层，放在其他 [section] 之前。
-server = "tuic.example:124"
+server = "tuic.example.com:8443"
 timeout = "8s"
 reconnect = true
 reconnect_initial_backoff = "500ms"
 reconnect_max_backoff = "30s"
 
 [proxy]
-server = "socks.example:123"
+server = "socks.example.com:1080"
 udp_buffer_size = 2048
 # 需要认证时，同时填写 username 和 password。
 ```
 
 示例是配置片段，需保留原配置中的 TUIC 身份凭据与 TLS 设置。代理用户名和密码必须同时设置，各包含 1–255 字节；省略时使用无认证方式。`udp_buffer_size` 是有界分配提示，较小的值不会截断 QUIC 报文。
 
-代理模式下，TUIC 服务器域名交给 SOCKS 上游解析，不会在客户端解析；若顶层显式设置 `ip`，则上游直接连接该 IP。SOCKS 服务器自身的域名仍由客户端解析。未配置代理时，服务器解析行为保持不变。
-
-客户端自动创建名为 `__GENERATED_CHAINPROXY__tuic` 的本地 UDP Tunnel，绑定系统分配的回环端口，固定转发到 `SOCKS_UPSTREAM`。TUIC 后端连接此 Tunnel，但 SNI、证书校验名称和认证信息仍来自原服务器配置。内部端口和名称不会写回配置文件。
+代理模式下，TUIC 服务器域名交给 SOCKS5 上游解析。若顶层显式设置 `ip`，则上游直接连接该 IP。客户端解析 SOCKS5 服务器自身的域名。TLS 验证名称与 TUIC 凭据仍取自原服务器配置。
 
 `lazy = true` 时首次业务流量才连接上游；`lazy = false` 时启动期间完成握手，失败会使启动失败。`timeout` 限制上游会话建立和代理模式下的初次 TUIC 握手。代理控制连接断开后按重连参数恢复；关闭重连时对应链路停止。任何代理故障都不会回退到直连 TUIC 服务器。
 
@@ -102,7 +110,7 @@ remote = "8.8.8.8:53"
 timeout = "60s"
 ```
 
-默认情况下，服务端会阻止回环与私有目标；如需访问内网，需在服务端配置路由与访问控制。
+`local.tcp_forward` 和 `local.udp_forward` 分别监听本地 TCP、UDP 端口，并通过 TUIC 服务端访问 `remote`。UDP 转发的空闲超时默认为 `"60s"`。访问内网时请参阅[服务端目标地址限制](server.md#destination-restrictions)。
 
 ## 许可证
 

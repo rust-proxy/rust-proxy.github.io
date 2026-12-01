@@ -1,8 +1,8 @@
-<config-dsl version="6" target-version="2.0.0-dev7" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.0.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0-dev7 · QUINN" />
+			<entry name="ui.eyebrow" text="TUIC 2.0.0 · QUINN" />
 			<entry name="ui.description" text="填写服务器与本地代理信息，生成 TUIC 客户端配置。" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
@@ -13,7 +13,7 @@
 			<entry name="section.transport.detail" text="日志 · 连接 · 端口转发" />
 			<entry name="section.backend" text="QUIC 后端" />
 			<entry name="section.backend.detail" text="拥塞控制 · 传输参数" />
-			<entry name="notice.transport" text="预留字段（udp_relay_ipv6、dual_stack、task_negotiation_timeout、ipstack_prefer、timeout、proxy 等）当前未接入运行逻辑，本编辑器不输出。" />
+			<entry name="notice.transport" text="客户端模板使用 Quinn。Quiche、ECH、自定义信任证书和上游 SOCKS5 请按客户端文档手动配置。" />
 			<entry name="notice.backend" text="bbr 与 bbr3 当前共用同一实现，行为相同。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
 			<entry name="notice.exposedLocal" text="SOCKS5 正在监听非回环地址且未启用认证，请确认访问范围。" />
@@ -22,7 +22,7 @@
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0-dev7 · QUINN" />
+			<entry name="ui.eyebrow" text="TUIC 2.0.0 · QUINN" />
 			<entry name="ui.description" text="Fill in the server and local proxy to generate a TUIC client configuration." />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
@@ -33,7 +33,7 @@
 			<entry name="section.transport.detail" text="Logging · connections · port forwarding" />
 			<entry name="section.backend" text="QUIC backend" />
 			<entry name="section.backend.detail" text="Congestion control · transport parameters" />
-			<entry name="notice.transport" text="Reserved fields (udp_relay_ipv6, dual_stack, task_negotiation_timeout, ipstack_prefer, timeout, proxy, ...) are not wired into runtime logic yet; this editor does not output them." />
+			<entry name="notice.transport" text="The client template uses Quinn. See the client guide to configure Quiche, ECH, custom CA certificates, or an upstream SOCKS5 proxy manually." />
 			<entry name="notice.backend" text="bbr and bbr3 currently share one implementation and behave identically." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
 			<entry name="notice.exposedLocal" text="SOCKS5 is listening on a non-loopback address without authentication; confirm the exposure scope." />
@@ -119,7 +119,6 @@
 			<option value="info" label="info" />
 			<option value="warn" label="warn" />
 			<option value="error" label="error" />
-			<option value="off" label="off" />
 		</field>
 		<field name="zeroRtt" type="boolean" default="false" section="transport" label="启用 0-RTT" hint="默认关闭；早期数据可能被重放。配对模式会同时设置两端。" />
 		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="默认开启，首次代理请求时才连接服务端。" />
@@ -220,7 +219,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- TUIC fd7e521 / Wind dee0317: literal output names, no executable code. -->
+	<!-- Output fields follow the TUIC v2.0.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">
@@ -229,7 +228,6 @@
 					<source from="/port" transform="integer" />
 				</endpoint>
 			</string>
-			<!-- Explicit IP also avoids the baseline client's IPv6 DNS formatting issue. -->
 			<string name="ip" ref="host" when="ip" description="显式指定服务端 IP，可绕过域名解析；使用域名连接时通常不需要此字段。" />
 			<string name="uuid" description="必须与服务端 users 映射中存在的用户 UUID 一致。">
 				<select from="/users" index="/activeUser">
@@ -259,7 +257,7 @@
 				<boolean name="skip_cert_verify" from="/insecure" description="是否跳过证书链和主机名验证。生产环境必须保持 false；设为 true 会失去服务端身份保证，只能用于受控测试。" />
 			</object>
 			<object name="backend" description="客户端 QUIC 传输参数。">
-				<object name="quinn" description="客户端仅支持 Quinn 后端。">
+				<object name="quinn" description="客户端模板使用默认的 Quinn 后端。">
 					<object name="congestion_control" description="拥塞控制算法。">
 						<enum name="controller" from="/clientController" options="clientController" />
 					</object>
