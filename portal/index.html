@@ -48,25 +48,41 @@
 </head>
 <body>
   <header>
-    <h1>rust-proxy 文档</h1>
-    <p>各项目的独立文档站点。</p>
+    <h1 data-en="rust-proxy Docs">rust-proxy 文档</h1>
+    <p data-en="Documentation for each project.">各项目的独立文档站点。</p>
   </header>
   <main class="projects">
     <a class="card" href="/tuic/">
       <strong>TUIC</strong>
-      <span>用户手册</span>
+      <span data-en="User Guide (Simplified Chinese only)">用户手册</span>
     </a>
     <a class="card" href="/config-editor/">
-      <strong>配置编辑器</strong>
-      <span>浏览器本地生成配置文件</span>
+      <strong data-en="Config Editor">配置编辑器</strong>
+      <span data-en="Generate config files locally in your browser">浏览器本地生成配置文件</span>
     </a>
-    <a class="card" href="/wind/">
+    <a class="card" href="/wind/zh/" data-en-href="/wind/en/">
       <strong>Wind</strong>
-      <span>代理框架使用指南、架构文档与协议规范</span>
+      <span data-en="Usage guides, architecture docs, and protocol specs for the proxy framework">代理框架使用指南、架构文档与协议规范</span>
     </a>
   </main>
   <footer>
     <a href="https://github.com/rust-proxy">github.com/rust-proxy</a>
   </footer>
+  <script>
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const preferred = languages
+      .map(language => language?.split("-")[0].toLowerCase())
+      .find(language => language === "zh" || language === "en");
+    if (preferred === "en") {
+      document.documentElement.lang = "en";
+      for (const element of document.querySelectorAll("[data-en]")) {
+        element.textContent = element.dataset.en;
+      }
+      for (const link of document.querySelectorAll("[data-en-href]")) {
+        link.href = link.dataset.enHref;
+      }
+      document.title = document.querySelector("h1").textContent;
+    }
+  </script>
 </body>
 </html>

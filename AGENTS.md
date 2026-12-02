@@ -1,6 +1,6 @@
 # rust-proxy Documentation Sites
 
-This repository is the organization Pages repository `rust-proxy.github.io`, whose Pages site root is `https://rust-proxy.github.io/`. Each project is an independent static site under its own subpath; the root provides a portal page.
+This repository is the organization Pages repository `rust-proxy.github.io`, whose Pages site root is `https://rust-proxy.github.io/`. Each project is an independent static site under its own subpath. The root portal uses the first supported language in the browser’s preference list (Chinese or English), defaulting to Simplified Chinese.
 
 - TUIC documentation: [rust-proxy.github.io/tuic](https://rust-proxy.github.io/tuic/).
 - Configuration editor (renders TUIC configuration by default): [rust-proxy.github.io/config-editor/](https://rust-proxy.github.io/config-editor/). It has its own HTML, CSS, WebAssembly, and theme, and runs standalone on any static server without depending on a documentation site or backend.
