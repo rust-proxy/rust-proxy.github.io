@@ -2,7 +2,7 @@
 
 - **Document**: Wind ACL Intermediate Representation (`acl-ir`)
 - **Category**: Informational
-- **Chinese edition**: [简体中文](/wind/design/acl-ir/)
+- **Chinese edition**: [简体中文](/wind/zh/design/acl-ir/)
 
 ## Status of This Memo
 

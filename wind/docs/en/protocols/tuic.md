@@ -2,7 +2,7 @@
 
 - **Document**: TUIC Protocol Specification Version `0x05`
 - **Category**: Informational
-- **Chinese edition**: [简体中文](/wind/protocols/tuic/)
+- **Chinese edition**: [简体中文](/wind/zh/protocols/tuic/)
 
 ## Status of This Memo
 

@@ -2,7 +2,7 @@
 
 - **Document**: NaïveProxy Protocol Specification
 - **Category**: Informational
-- **Chinese edition**: [简体中文](/wind/protocols/naive/)
+- **Chinese edition**: [简体中文](/wind/zh/protocols/naive/)
 
 ## Status of This Memo
 

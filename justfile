@@ -52,12 +52,12 @@ check:
 build-docs-tuic:
     uvx '{{zensical}}' build --clean -f tuic/zensical.toml
 
-# Build the bilingual Wind documentation sites into wind/site/ (zh) and wind/site/en/ (en).
+# Build the bilingual Wind documentation sites into wind/site/zh/ and wind/site/en/.
 build-docs-wind:
+    rm -rf wind/site
     uvx '{{zensical}}' build --clean -f wind/zensical.toml
     uvx '{{zensical}}' build --clean -f wind/zensical.en.toml
-    rm -rf wind/site/en
-    cp -r wind/.cache/site-en wind/site/en
+    cp wind/index.html wind/site/index.html
 
 # Build the standalone configuration editor for the /config-editor/ prefix.
 build-editor:

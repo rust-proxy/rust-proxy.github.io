@@ -1,9 +1,9 @@
 [project]
 site_name = "Wind 文档"
 site_description = "Wind 代理框架使用指南、架构文档与协议规范。"
-site_url = "https://rust-proxy.github.io/wind/"
+site_url = "https://rust-proxy.github.io/wind/zh/"
 docs_dir = "docs/zh"
-site_dir = "site"
+site_dir = "site/zh"
 repo_url = "https://github.com/rust-proxy/wind"
 repo_name = "rust-proxy/wind"
 edit_uri = "https://github.com/rust-proxy/rust-proxy.github.io/edit/main/wind/docs/zh/"
@@ -87,7 +87,7 @@ toc = { permalink = true, slugify = { object = "pymdownx.slugs.slugify", kwds = 
 
 [[project.extra.alternate]]
 name = "简体中文"
-link = "/wind/"
+link = "/wind/zh/"
 lang = "zh"
 
 [[project.extra.alternate]]

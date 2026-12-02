@@ -2,7 +2,7 @@
 
 - **Document**: The Hysteria 2 Protocol Specification
 - **Category**: Informational
-- **Chinese edition**: [简体中文](/wind/protocols/hysteria2/)
+- **Chinese edition**: [简体中文](/wind/zh/protocols/hysteria2/)
 
 ## Status of This Memo
 

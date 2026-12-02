@@ -33,7 +33,7 @@ Svelte 通过 WASM `Engine` 提交 `set`、`set-row`、`add`、`remove`、`gener
 
 描述文件为 `config-dsl version="6"`。顶层区块：`ui`、`strings`、`validators`、`inputs`（必需）、`conditions`、`values`、`outputs`（必需）、`rules`、`effects`；每个区块至多一个，顺序无关。逐行预览说明直接声明在 `outputs` 节点和枚举 `option` 的 `description` 上，是展示元数据，不参与投影、校验、脱敏或导出。
 
-完整的元素、属性、默认值、约束与示例见 [`../wind/docs/zh/design/config-dsl.md`](../wind/docs/zh/design/config-dsl.md)（英文版 [`../wind/docs/en/design/config-dsl.md`](../wind/docs/en/design/config-dsl.md)，发布地址 <https://rust-proxy.github.io/wind/design/config-dsl/> 与 <https://rust-proxy.github.io/wind/en/design/config-dsl/>）。
+完整的元素、属性、默认值、约束与示例见 [`../wind/docs/zh/design/config-dsl.md`](../wind/docs/zh/design/config-dsl.md)（英文版 [`../wind/docs/en/design/config-dsl.md`](../wind/docs/en/design/config-dsl.md)，发布地址 <https://rust-proxy.github.io/wind/zh/design/config-dsl/> 与 <https://rust-proxy.github.io/wind/en/design/config-dsl/>）。
 
 维护规则：
 

@@ -3,7 +3,7 @@ site_name = "Wind Documentation"
 site_description = "User guides, architecture documentation, and protocol specifications for the Wind proxy framework."
 site_url = "https://rust-proxy.github.io/wind/en/"
 docs_dir = "docs/en"
-site_dir = ".cache/site-en"
+site_dir = "site/en"
 repo_url = "https://github.com/rust-proxy/wind"
 repo_name = "rust-proxy/wind"
 edit_uri = "https://github.com/rust-proxy/rust-proxy.github.io/edit/main/wind/docs/en/"
@@ -87,7 +87,7 @@ toc = { permalink = true, slugify = { object = "pymdownx.slugs.slugify", kwds = 
 
 [[project.extra.alternate]]
 name = "简体中文"
-link = "/wind/"
+link = "/wind/zh/"
 lang = "zh"
 
 [[project.extra.alternate]]

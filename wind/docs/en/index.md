@@ -8,7 +8,7 @@ hide:
 
 Wind is a modular proxy framework and standalone proxy binary written in Rust (Edition 2024). It provides shared async transport abstractions, protocol codecs, routing, DNS, ACME, and traffic accounting components for projects such as [TUIC](https://github.com/Itsusinn/tuic) and [Breeze](https://github.com/rust-proxy/breeze), while also shipping a ready-to-run standalone CLI.
 
-This documentation targets the `wind` workspace (`0.2.0`) and is maintained in both English and [简体中文](/wind/). Use the language switcher in the top header to switch languages on any page.
+This documentation targets the `wind` workspace (`0.2.0`) and is maintained in both English and [简体中文](/wind/zh/). Use the language switcher in the top header to switch languages on any page.
 
 ## User Guide
 

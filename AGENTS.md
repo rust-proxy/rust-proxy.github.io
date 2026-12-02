@@ -4,7 +4,7 @@ This repository is the organization Pages repository `rust-proxy.github.io`, who
 
 - TUIC documentation: [rust-proxy.github.io/tuic](https://rust-proxy.github.io/tuic/).
 - Configuration editor (renders TUIC configuration by default): [rust-proxy.github.io/config-editor/](https://rust-proxy.github.io/config-editor/). It has its own HTML, CSS, WebAssembly, and theme, and runs standalone on any static server without depending on a documentation site or backend.
-- Wind documentation: [rust-proxy.github.io/wind](https://rust-proxy.github.io/wind/) (Simplified Chinese) and [rust-proxy.github.io/wind/en](https://rust-proxy.github.io/wind/en/) (English), built as mirrored bilingual Zensical sites with a header same-page language switcher, covering user guides, CLI/configuration reference, framework architecture, runtime state machines, Verus/Vest verification, and protocol/design specifications.
+- Wind documentation: [rust-proxy.github.io/wind/zh](https://rust-proxy.github.io/wind/zh/) (Simplified Chinese) and [rust-proxy.github.io/wind/en](https://rust-proxy.github.io/wind/en/) (English), with a locale redirect page at [rust-proxy.github.io/wind](https://rust-proxy.github.io/wind/), built as mirrored bilingual Zensical sites with a header same-page language switcher, covering user guides, CLI/configuration reference, framework architecture, runtime state machines, Verus/Vest verification, and protocol/design specifications.
 
 The sites are built with [Zensical](https://zensical.org/docs/); the configuration editor is built with **Rust WASM + Svelte 5**.
 
@@ -152,15 +152,16 @@ Configuration state is modified only by the Rust `Session`. Svelte submits gener
 | `config-editor/schema/example.xml` | Complete application reuse example with no TUIC fields |
 | `config-editor/src/model.rs` | Configuration generation entry point and three-format serialization |
 | `config-editor/tests/` | XML DSL and configuration regression tests |
-| `wind/zensical.toml` / `wind/docs/zh/` | Wind Simplified Chinese documentation (`guide/`, `architecture/`, `protocols/`, `design/`), published under `/wind/` |
+| `wind/index.html` | Static `/wind/` root entry page redirecting to `/wind/zh/` or `/wind/en/` based on browser locale |
+| `wind/zensical.toml` / `wind/docs/zh/` | Wind Simplified Chinese documentation (`guide/`, `architecture/`, `protocols/`, `design/`), published under `/wind/zh/` |
 | `wind/zensical.en.toml` / `wind/docs/en/` | Wind English mirror documentation (`guide/`, `architecture/`, `protocols/`, `design/`), published under `/wind/en/` and kept in sync with `docs/zh/` |
-| `wind/overrides/partials/alternate.html` | Header language switcher override linking each page to its mirror URL across `/wind/` and `/wind/en/` |
+| `wind/overrides/partials/alternate.html` | Header language switcher override linking each page to its mirror URL across `/wind/zh/` and `/wind/en/` |
 | `portal/index.html` | Site root portal page |
 | `justfile` | Build, check, and preview recipes; the `build` recipe assembles all documentation sites and the editor into `site/` without publishing |
 | `tests/config-editor/` | Nightly cargo-script checks (`roundtrip.rs`, `check-rust.rs`, `check-site.rs`), the dependency-free `serve.mjs`, and the Playwright Test specs and configs under `e2e/` |
 | `.github/workflows/deploy.yml` | GitHub Pages build and publish workflow |
 
-TUIC documentation is maintained in Simplified Chinese. Wind documentation is maintained as mirrored bilingual Simplified Chinese (`wind/docs/zh/`, published at `/wind/`) and English (`wind/docs/en/`, published at `/wind/en/`) trees with synchronized page paths, section numbering, and normative requirements, connected via the header language switcher. After updating TUIC or Wind, verify the editor's version baseline and the actual runtime behavior of fields, and do not expose configuration that is not yet wired into client runtime logic as usable functionality. Examples use placeholder domains and test credentials generated at runtime, and do not include real deployment data.
+TUIC documentation is maintained in Simplified Chinese. Wind documentation is maintained as mirrored bilingual Simplified Chinese (`wind/docs/zh/`, published at `/wind/zh/`) and English (`wind/docs/en/`, published at `/wind/en/`) trees with synchronized page paths, section numbering, and normative requirements, connected via the header language switcher and a root redirect page at `/wind/`. After updating TUIC or Wind, verify the editor's version baseline and the actual runtime behavior of fields, and do not expose configuration that is not yet wired into client runtime logic as usable functionality. Examples use placeholder domains and test credentials generated at runtime, and do not include real deployment data.
 
 ## Publishing paths
 
@@ -170,6 +171,6 @@ The [CI and Pages workflow](.github/workflows/deploy.yml) runs on pull requests,
 - `build`: builds the standalone SPA with wasm-pack, the Svelte checker, and Vite, assembles all documentation sites, checks site links and assets with the `check-site.rs` cargo script, and then runs the TUIC and no-TUIC-field XML reuse browser regressions through Playwright against Chromium and Firefox. Rust, uv, and npm use dependency caching.
 - `deploy`: depends on `check` and `build` succeeding, and publishes only on pushes to `main` or manual runs; Pages write and OIDC permissions are granted only to this job, while pull requests only validate and build.
 
-The published artifact is assembled in a temporary directory whose root is `https://rust-proxy.github.io/`: the portal page is at `/`, TUIC documentation at `/tuic/`, the standalone editor at `/config-editor/`, Wind Chinese documentation at `/wind/`, and Wind English documentation at `/wind/en/`. No custom domain or `CNAME` is used, and the Pages source should be set to GitHub Actions. Real TUIC parsing and loopback tests still run in an environment with the neighboring repositories as described above.
+The published artifact is assembled in a temporary directory whose root is `https://rust-proxy.github.io/`: the portal page is at `/`, TUIC documentation at `/tuic/`, the standalone editor at `/config-editor/`, the Wind language redirect at `/wind/`, Wind Chinese documentation at `/wind/zh/`, and Wind English documentation at `/wind/en/`. No custom domain or `CNAME` is used, and the Pages source should be set to GitHub Actions. Real TUIC parsing and loopback tests still run in an environment with the neighboring repositories as described above.
 
 The documentation has migrated from MkDocs to Zensical and no longer uses the i18n plugin. The old `/tuic/zh/` path does not generate a redirect; external links should be updated under `/tuic/`. A passing site build and configuration parse does not mean remote DNS, certificates, firewalls, or proxy connections have been verified.

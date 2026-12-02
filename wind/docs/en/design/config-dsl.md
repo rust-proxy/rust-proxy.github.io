@@ -2,7 +2,7 @@
 
 - **Document**: `config-dsl-02` (Language version `6`)
 - **Category**: Experimental / Specification Draft
-- **Chinese edition**: [简体中文](/wind/design/config-dsl/)
+- **Chinese edition**: [简体中文](/wind/zh/design/config-dsl/)
 
 ## Status of This Memo
 

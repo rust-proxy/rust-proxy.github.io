@@ -4,7 +4,7 @@
 - **Category**: [Standards Track | Informational | Experimental | Best Current Practice]
 - **Author**: [Author Name]
 
-*This is the English RFC template for drafting new Wind specifications; see [简体中文](/wind/design/rfc-template/) for the Chinese drafting template.*
+*This is the English RFC template for drafting new Wind specifications; see [简体中文](/wind/zh/design/rfc-template/) for the Chinese drafting template.*
 
 ## Status of This Memo
 

@@ -2,7 +2,7 @@
 
 - **Document**: The AnyTLS Protocol Version 2
 - **Category**: Informational
-- **Chinese edition**: [简体中文](/wind/protocols/anytls/)
+- **Chinese edition**: [简体中文](/wind/zh/protocols/anytls/)
 
 ## Status of This Memo
 
