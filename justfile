@@ -5,8 +5,6 @@ set windows-shell := ["bash", "-c"]
 
 # Pinned Zensical version, run on demand with `uvx`.
 zensical := 'zensical==0.1.4'
-# Wind RSS needs IANA time zones, which Python does not get from Windows.
-wind-zensical-args := if os() == 'windows' { '--with tzdata' } else { '' }
 
 # Show the available repository tasks.
 default:
@@ -33,9 +31,13 @@ wasm:
 docs:
     uvx '{{zensical}}' serve -f tuic/zensical.toml
 
-# Start the Wind documentation development server.
+# Start the Wind documentation development server (Simplified Chinese).
 docs-wind:
-    uvx {{wind-zensical-args}} '{{zensical}}' serve -f wind/zensical.toml
+    uvx '{{zensical}}' serve -f wind/zensical.toml
+
+# Start the Wind documentation development server (English).
+docs-wind-en:
+    uvx '{{zensical}}' serve -f wind/zensical.en.toml
 
 # Run formatting, native/WASM Rust checks, tests, and Svelte checks.
 check:
@@ -50,9 +52,12 @@ check:
 build-docs-tuic:
     uvx '{{zensical}}' build --clean -f tuic/zensical.toml
 
-# Build the Wind documentation site into wind/site/.
+# Build the bilingual Wind documentation sites into wind/site/ (zh) and wind/site/en/ (en).
 build-docs-wind:
-    uvx {{wind-zensical-args}} '{{zensical}}' build --clean -f wind/zensical.toml
+    uvx '{{zensical}}' build --clean -f wind/zensical.toml
+    uvx '{{zensical}}' build --clean -f wind/zensical.en.toml
+    rm -rf wind/site/en
+    cp -r wind/.cache/site-en wind/site/en
 
 # Build the standalone configuration editor for the /config-editor/ prefix.
 build-editor:

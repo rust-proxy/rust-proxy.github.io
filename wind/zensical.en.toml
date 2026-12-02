@@ -1,0 +1,106 @@
+[project]
+site_name = "Wind Documentation"
+site_description = "User guides, architecture documentation, and protocol specifications for the Wind proxy framework."
+site_url = "https://rust-proxy.github.io/wind/en/"
+docs_dir = "docs/en"
+site_dir = ".cache/site-en"
+repo_url = "https://github.com/rust-proxy/wind"
+repo_name = "rust-proxy/wind"
+edit_uri = "https://github.com/rust-proxy/rust-proxy.github.io/edit/main/wind/docs/en/"
+nav = [
+  { "Home" = "index.md" },
+  { "User Guide" = [
+    { "Getting Started" = "guide/getting-started.md" },
+    { "CLI and Configuration" = "guide/cli-and-config.md" },
+    { "Inbounds and Outbounds" = "guide/inbounds-and-outbounds.md" },
+    { "Chained Proxies" = "guide/chain-proxy.md" },
+    { "Transports and Building" = "guide/building-and-transports.md" },
+  ] },
+  { "Architecture" = [
+    { "Architecture and Crates" = "architecture/overview.md" },
+    { "Routing and Services" = "architecture/routing-and-services.md" },
+    { "Runtime State Machines" = "architecture/state-machines.md" },
+    { "Formal Verification" = "architecture/verification.md" },
+  ] },
+  { "Specifications" = [
+    { "Protocol Specifications" = [
+      { "TUIC v5" = "protocols/tuic.md" },
+      { "AnyTLS v2" = "protocols/anytls.md" },
+      { "NaïveProxy" = "protocols/naive.md" },
+      { "Hysteria 2" = "protocols/hysteria2.md" },
+    ] },
+    { "Design Specifications" = [
+      { "ACL IR" = "design/acl-ir.md" },
+      { "Config DSL" = "design/config-dsl.md" },
+      { "RFC Template" = "design/rfc-template.md" },
+    ] },
+  ] },
+]
+
+[project.theme]
+custom_dir = "overrides"
+variant = "modern"
+language = "en"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.top",
+  "navigation.footer",
+  "search.highlight",
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "toc.follow",
+]
+
+[project.theme.font]
+text = "Noto Sans SC"
+code = "JetBrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "teal"
+accent = "teal"
+toggle = { icon = "lucide/moon", name = "Switch to dark mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "teal"
+accent = "teal"
+toggle = { icon = "lucide/sun", name = "Switch to light mode" }
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc = { permalink = true, slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } } }
+"pymdownx.details" = {}
+"pymdownx.superfences" = {}
+"pymdownx.highlight" = { anchor_linenums = true, pygments_lang_class = true }
+"pymdownx.inlinehilite" = {}
+"pymdownx.tabbed" = { alternate_style = true }
+
+[[project.extra.alternate]]
+name = "简体中文"
+link = "/wind/"
+lang = "zh"
+
+[[project.extra.alternate]]
+name = "English"
+link = "/wind/en/"
+lang = "en"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/rust-proxy/wind"
+name = "Wind Source"
+
+[[project.extra.social]]
+icon = "lucide/book-open"
+link = "https://github.com/rust-proxy/rust-proxy.github.io"
+name = "Documentation Repository"
