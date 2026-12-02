@@ -3,6 +3,7 @@ site_name = "Wind 文档"
 site_description = "Wind 代理框架使用指南、架构文档与协议规范。"
 site_url = "https://rust-proxy.github.io/wind/zh/"
 docs_dir = "docs/zh"
+extra_css = ["assets/stylesheets/language-switcher.css"]
 site_dir = "site/zh"
 repo_url = "https://github.com/rust-proxy/wind"
 repo_name = "rust-proxy/wind"

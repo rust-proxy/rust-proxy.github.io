@@ -3,6 +3,7 @@ site_name = "Wind Documentation"
 site_description = "User guides, architecture documentation, and protocol specifications for the Wind proxy framework."
 site_url = "https://rust-proxy.github.io/wind/en/"
 docs_dir = "docs/en"
+extra_css = ["assets/stylesheets/language-switcher.css"]
 site_dir = "site/en"
 repo_url = "https://github.com/rust-proxy/wind"
 repo_name = "rust-proxy/wind"

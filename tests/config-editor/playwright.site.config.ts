@@ -7,6 +7,6 @@ export default defineConfig(
     directory: 'site',
     prefix: '/config-editor/',
     port: 4174,
-    testMatch: ['editor.spec.ts', 'visual.spec.ts', 'portal.spec.ts'],
+    testMatch: ['editor.spec.ts', 'visual.spec.ts', 'portal.spec.ts', 'wind-languages.spec.ts'],
   }),
 );
