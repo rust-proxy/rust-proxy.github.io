@@ -27,7 +27,7 @@
 
 <header class="app-header">
   <a class="app-header__brand" href="./" aria-label={`${ui.title} ${m.header_home()}`}>
-    <span class="app-header__mark" aria-hidden="true">{ui.mark}</span><span>{ui.brand}<small>{m.header_workbench()}</small></span>
+    <span class="app-header__mark" aria-hidden="true">{ui.mark}</span><span>{ui.brand}</span>
   </a>
   <div class="app-header__controls">
     {#if session.schemas.length}
@@ -70,13 +70,6 @@
     font-weight: 750;
     text-decoration: none;
   }
-  .app-header__brand small {
-    display: block;
-    color: var(--color-text-muted);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: .14em;
-  }
   .app-header__mark {
     display: grid;
     place-items: center;
@@ -96,7 +89,6 @@
     .app-header { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
     .app-header__brand { font-size: 16px; gap: 8px; }
     .app-header__mark { width: 34px; height: 34px; }
-    .app-header__brand small { font-size: 9px; }
     .app-header__controls { gap: 8px; flex-wrap: wrap; }
     .app-header__schema { gap: 8px; }
     .app-header__schema select { max-width: 170px; }

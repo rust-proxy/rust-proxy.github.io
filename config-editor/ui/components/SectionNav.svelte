@@ -39,13 +39,11 @@
       {#each session.visibleSections as section (section.name)}<option value={section.name}>{section.label}{session.errorCount(section) ? m.nav_option_error({ count: session.errorCount(section) }) : ''}</option>{/each}
     </select>
   </label>
-  {#each session.sections as section, index (section.name)}
-    {#if section.visible}
-      <button type="button" data-testid="section-nav-item" aria-current={active === section.name ? 'location' : undefined} onclick={() => workbench.navigateToSection(section.name)}>
-        <span class="section-nav__number">{String(index + 1).padStart(2, '0')}</span><span>{section.label}</span>
-        {#if session.errorCount(section)}<span class="section-nav__error-count" aria-label={m.nav_error_count({ count: session.errorCount(section) })}>{session.errorCount(section)}</span>{/if}
-      </button>
-    {/if}
+  {#each session.visibleSections as section (section.name)}
+    <button type="button" data-testid="section-nav-item" aria-current={active === section.name ? 'location' : undefined} onclick={() => workbench.navigateToSection(section.name)}>
+      <span>{section.label}</span>
+      {#if session.errorCount(section)}<span class="section-nav__error-count" aria-label={m.nav_error_count({ count: session.errorCount(section) })}>{session.errorCount(section)}</span>{/if}
+    </button>
   {/each}
   <a href="#editor-preview" onclick={(event) => { event.preventDefault(); workbench.showPreview(); }}>{m.nav_view_preview()}</a>
 </nav>
@@ -69,15 +67,14 @@
     font-size: 12px;
     padding: 10px;
   }
-  .section-nav__number { color: var(--color-text-muted); font: 10px var(--font-mono); }
   .section-nav a { margin: 18px 10px; font-size: 12px; text-decoration: none; }
   .section-nav button[aria-current] {
     background: var(--color-accent-soft);
     color: var(--color-accent);
     border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
   }
-  .section-nav button > span:nth-child(2) { flex: 1; }
   .section-nav__error-count {
+    margin-inline-start: auto;
     border-radius: 999px;
     padding: 0 7px;
     color: var(--color-danger);

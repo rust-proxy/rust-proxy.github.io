@@ -1,9 +1,8 @@
-<config-dsl version="6" target-version="2.0.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.1.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="服务端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0" />
-			<entry name="ui.description" text="填写监听、认证与路由信息，生成 TUIC 服务端配置。" />
+			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
 			<entry name="section.authentication" text="用户认证" />
@@ -18,8 +17,8 @@
 			<entry name="section.management.detail" text="RESTful · 伪装 · 实验性" />
 			<entry name="notice.acme" text="域名需指向服务器，ACME HTTP-01 验证使用 TCP 80；同时开放 TUIC 的 UDP 监听端口。" />
 			<entry name="notice.self" text="自签名仅用于受控测试。" />
-			<entry name="notice.transport" text="LoongArch64 只支持 Quinn。ECH、dual_stack 和关闭管理 API 时的每用户连接上限可按服务端文档手动配置。" />
-			<entry name="notice.backend" text="bbr 与 bbr3 当前共用同一实现，行为相同。" />
+			<entry name="notice.transport" text="LoongArch64 只支持 Quinn。ECH、dual_stack、Quiche 的初始拥塞窗口和发包跟踪上限，以及关闭管理 API 时的每用户连接上限，可按服务端文档手动配置。" />
+			<entry name="notice.backend" text="Quinn 分别支持 BBR 和 BBRv3。Quiche 选择 bbr3 时会记录警告并使用 BBR。" />
 			<entry name="notice.routing.loopback" text="服务端默认拦截回环与私有目标地址。具名出站与 ACL 需要自行确认引用关系。" />
 			<entry name="notice.routing.default" text="请至少保留一个名为 default 的出站，供未匹配的流量使用。" />
 			<entry name="notice.management" text="maximum_clients_per_user 当前未强制生效，请勿依赖它限制并发。" />
@@ -28,8 +27,7 @@
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Server configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0" />
-			<entry name="ui.description" text="Fill in listening, authentication, and routing to generate a TUIC server configuration." />
+			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
 			<entry name="section.authentication" text="Users" />
@@ -44,8 +42,8 @@
 			<entry name="section.management.detail" text="RESTful · masquerade · experimental" />
 			<entry name="notice.acme" text="The domain must point at the server; ACME HTTP-01 uses TCP 80, and the TUIC UDP port must be open too." />
 			<entry name="notice.self" text="Self-signed certificates are for controlled testing only." />
-			<entry name="notice.transport" text="LoongArch64 supports Quinn only. See the server guide to configure ECH, dual_stack, or connection limits with the management API disabled." />
-			<entry name="notice.backend" text="bbr and bbr3 currently share one implementation and behave identically." />
+			<entry name="notice.transport" text="LoongArch64 supports Quinn only. See the server guide to configure ECH, dual_stack, Quiche's initial congestion window and sent-packet limit, or connection limits with the management API disabled." />
+			<entry name="notice.backend" text="Quinn supports separate BBR and BBRv3 controllers. Quiche warns and uses BBR when bbr3 is selected." />
 			<entry name="notice.routing.loopback" text="The server blocks loopback and private destinations by default. Verify named outbound and ACL references yourself." />
 			<entry name="notice.routing.default" text="Keep at least one outbound named default for unmatched traffic." />
 			<entry name="notice.management" text="maximum_clients_per_user is not enforced yet; do not rely on it to limit concurrency." />
@@ -53,7 +51,7 @@
 			<entry name="notice.disclaimer" text="Only configuration fields are checked here. Certificates, DNS, firewall, and real connections must be verified in the deployment environment." />
 		</locale>
 	</strings>
-	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" description="@string/ui.description" format-field="format" export-hint="@string/ui.export-hint">
+	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" format-field="format" export-hint="@string/ui.export-hint">
 		<section name="addresses" label="@string/section.addresses" />
 		<section name="authentication" label="@string/section.authentication" />
 		<section name="tls" label="@string/section.tls">
@@ -150,11 +148,11 @@
 		<field name="serverStreamTimeout" type="string" default="60" section="transport" label="流超时（秒）" placeholder="60" hint="TCP/UDP I/O 任务的保留时间。" widget="number" rule="seconds" />
 		<field name="backendMode" type="enum" default="quinn" section="backend" label="服务端 QUIC 后端">
 			<option value="quinn" label="Quinn（默认）" description="选择 Quinn 作为 QUIC 后端。" />
-			<option value="quiche" label="Quiche（实验性）" description="选择 Quiche 作为 QUIC 后端。v2.0.0 的 LoongArch64 构建只支持 Quinn。" />
+			<option value="quiche" label="Quiche（实验性）" description="选择 Quiche 作为 QUIC 后端。v2.1.0 的 LoongArch64 构建只支持 Quinn。" />
 		</field>
 		<field name="controller" type="enum" default="bbr" section="backend" label="服务端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
-			<option value="bbr3" label="BBR3（当前与 BBR 共用实现）" description="BBR3 选项；当前版本与 BBR 共用实现，行为差异以对应 TUIC 版本为准。" />
+			<option value="bbr3" label="BBRv3" description="Quinn 使用 BBRv3。Quiche 会记录警告并使用 BBR。" />
 			<option value="cubic" label="CUBIC" description="CUBIC 是常见的基于丢包的拥塞控制，在传统网络环境中兼容性较好。" />
 			<option value="newreno" label="New Reno" description="New Reno 是较保守的基于丢包算法，适合用于兼容性比较和诊断。" />
 		</field>
@@ -339,7 +337,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.0.0 server configuration. -->
+	<!-- Output fields follow the TUIC v2.1.0 server configuration. -->
 	<outputs>
 		<object name="server" label="服务端" filename="server" command="tuic-server -c {filename}">
 			<string name="server" from="/listen" transform="trim" description="TUIC 服务端监听的 UDP 地址。IPv6 监听地址需要方括号；防火墙也必须放行对应 UDP 端口。" />

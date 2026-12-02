@@ -1,9 +1,8 @@
-<config-dsl version="6" target-version="2.0.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.1.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0 · QUINN" />
-			<entry name="ui.description" text="填写服务器与本地代理信息，生成 TUIC 客户端配置。" />
+			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
 			<entry name="section.authentication" text="用户认证" />
@@ -14,7 +13,7 @@
 			<entry name="section.backend" text="QUIC 后端" />
 			<entry name="section.backend.detail" text="拥塞控制 · 传输参数" />
 			<entry name="notice.transport" text="客户端模板使用 Quinn。Quiche、ECH、自定义信任证书和上游 SOCKS5 请按客户端文档手动配置。" />
-			<entry name="notice.backend" text="bbr 与 bbr3 当前共用同一实现，行为相同。" />
+			<entry name="notice.backend" text="Quinn 分别支持 BBR 和 BBRv3。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
 			<entry name="notice.exposedLocal" text="SOCKS5 正在监听非回环地址且未启用认证，请确认访问范围。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
@@ -22,8 +21,7 @@
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.0.0 · QUINN" />
-			<entry name="ui.description" text="Fill in the server and local proxy to generate a TUIC client configuration." />
+			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
 			<entry name="section.authentication" text="Users" />
@@ -34,14 +32,14 @@
 			<entry name="section.backend" text="QUIC backend" />
 			<entry name="section.backend.detail" text="Congestion control · transport parameters" />
 			<entry name="notice.transport" text="The client template uses Quinn. See the client guide to configure Quiche, ECH, custom CA certificates, or an upstream SOCKS5 proxy manually." />
-			<entry name="notice.backend" text="bbr and bbr3 currently share one implementation and behave identically." />
+			<entry name="notice.backend" text="Quinn supports separate BBR and BBRv3 controllers." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
 			<entry name="notice.exposedLocal" text="SOCKS5 is listening on a non-loopback address without authentication; confirm the exposure scope." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
 			<entry name="notice.disclaimer" text="Only configuration fields are checked here. Certificates, DNS, firewall, and real connections must be verified in the deployment environment." />
 		</locale>
 	</strings>
-	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" description="@string/ui.description" format-field="format" export-hint="@string/ui.export-hint">
+	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" format-field="format" export-hint="@string/ui.export-hint">
 		<section name="addresses" label="@string/section.addresses" />
 		<section name="authentication" label="@string/section.authentication" />
 		<section name="tls" label="@string/section.tls">
@@ -134,7 +132,7 @@
 		<field name="clientGcLifetime" type="string" default="15" section="transport" label="分片保留时间（秒）" placeholder="15" hint="UDP 分片在回收前保留的时间。" widget="number" rule="seconds" />
 		<field name="clientController" type="enum" default="bbr" section="backend" label="客户端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
-			<option value="bbr3" label="BBR3（当前与 BBR 共用实现）" description="BBR3 选项；当前版本与 BBR 共用实现。" />
+			<option value="bbr3" label="BBRv3" description="选择 Quinn 的 BBRv3 拥塞控制器。" />
 			<option value="cubic" label="CUBIC" description="CUBIC 是常见的基于丢包的拥塞控制。" />
 			<option value="newreno" label="New Reno" description="New Reno 是较保守的基于丢包算法。" />
 		</field>
@@ -219,7 +217,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.0.0 client configuration. -->
+	<!-- Output fields follow the TUIC v2.1.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">
