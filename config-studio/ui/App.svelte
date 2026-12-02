@@ -22,7 +22,7 @@
   });
 </script>
 
-<svelte:head><title>{view.ui.brand} {view.ui.title}</title></svelte:head>
+<svelte:head><title>{view.ui.brand} {view.ui.title} · Config Studio</title></svelte:head>
 
 <div class="shell" data-theme={theme.current}>
   <a class="skip-link" href="#editor-form" onclick={(event) => { event.preventDefault(); workbench.skipToEditor(); }}>{m.skip_to_form()}</a>

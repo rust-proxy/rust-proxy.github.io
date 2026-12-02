@@ -10,7 +10,7 @@ const scheme = (page: Parameters<typeof previewText>[0]) => page.getByRole('comb
 test('alternate XML description drives forms, resets, validation and three outputs', async ({ page }) => {
   await page.goto('?schema=example');
   await waitReady(page);
-  await expect(page).toHaveTitle('Notebook 任务清单编辑器');
+  await expect(page).toHaveTitle('Notebook 任务清单编辑器 · Config Studio');
   await expect(scheme(page)).toHaveValue('example');
   await expect(field(page, 'project')).toHaveCount(1);
   expect((await previewLines(page).allTextContents()).some(line => line.includes('"title"'))).toBe(true);

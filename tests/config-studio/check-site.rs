@@ -4,7 +4,7 @@ edition = "2024"
 ---
 
 //! Check assembled site links, fragments, and the standalone editor's assets
-//! and privacy. Run with `cargo +nightly -Zscript tests/config-editor/check-site.rs`
+//! and privacy. Run with `cargo +nightly -Zscript tests/config-studio/check-site.rs`
 //! after building `site/`.
 
 use std::collections::{BTreeSet, HashMap};
@@ -110,7 +110,7 @@ fn check_link(
 }
 
 fn check_editor(site: &Path, errors: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
-	let editor_path = site.join("config-editor/index.html");
+	let editor_path = site.join("config-studio/index.html");
 	let editor_html = std::fs::read_to_string(&editor_path)?;
 	for marker in ["googletagmanager", "google-analytics", "gtag("] {
 		if editor_html.contains(marker) {
@@ -133,7 +133,7 @@ fn check_editor(site: &Path, errors: &mut Vec<String>) -> Result<(), Box<dyn Err
 		return Err("Application entry missing".into());
 	}
 
-	let assets_dir = site.join("config-editor/assets");
+	let assets_dir = site.join("config-studio/assets");
 	let mut wasm_assets = Vec::new();
 	let mut bundles = Vec::new();
 	for item in std::fs::read_dir(&assets_dir)? {

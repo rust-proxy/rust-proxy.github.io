@@ -1,4 +1,4 @@
-use config_editor::{dsl::Document, model::build_configs, schema::State};
+use config_studio::{dsl::Document, model::build_configs, schema::State};
 use serde_json::json;
 
 const SOURCE: &str = include_str!("../schema/example.xml");

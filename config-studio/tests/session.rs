@@ -1,4 +1,4 @@
-use config_editor::{
+use config_studio::{
 	dsl::Document,
 	session::{Action, Session, Snapshot},
 };

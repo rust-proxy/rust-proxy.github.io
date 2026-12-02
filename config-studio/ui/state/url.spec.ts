@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readLangParam, readSchemaParam, writeLangParam, writeSchemaParam } from './url';
 
 beforeEach(() => {
-  window.history.replaceState({}, '', '/config-editor/?retained=yes#query-state');
+  window.history.replaceState({}, '', '/config-studio/?retained=yes#query-state');
 });
 
 describe('URL synchronization', () => {

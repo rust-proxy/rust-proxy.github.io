@@ -8,26 +8,26 @@ v5 把逐行说明并入 `outputs` 节点和枚举选项并移除 `config-desc`�
 
 ## 更换描述
 
-默认构建嵌入 `schema/schemas.txt` 列出的全部 XML。清单每行是 `schema-id | 显示名称 | XML 文件名`；ID 只允许小写 ASCII 字母、数字和连字符，顺序决定默认项。新增 `wind` 等应用时添加独立 XML 和一行清单项即可。浏览器只接受已注册 ID，不读取 URL 指定的文件或网络配置。可使用 `CONFIG_SCHEMA` 选择一份独立 XML 进行复用测试，路径相对 `config-editor/`，也支持绝对路径。库调用不依赖嵌入文件：`Document::parse(xml)` → `State::new(&document)` → `model::build_configs(&document, &state.data)`。
+默认构建嵌入 `schema/schemas.txt` 列出的全部 XML。清单每行是 `schema-id | 显示名称 | XML 文件名`；ID 只允许小写 ASCII 字母、数字和连字符，顺序决定默认项。新增 `wind` 等应用时添加独立 XML 和一行清单项即可。浏览器只接受已注册 ID，不读取 URL 指定的文件或网络配置。可使用 `CONFIG_SCHEMA` 选择一份独立 XML 进行复用测试，路径相对 `config-studio/`，也支持绝对路径。库调用不依赖嵌入文件：`Document::parse(xml)` → `State::new(&document)` → `model::build_configs(&document, &state.data)`。
 
 ```powershell
 $env:CONFIG_SCHEMA = 'schema/example.xml'
 try {
-    npm run build --prefix config-editor -- --outDir ../.cache/generic-site
-    npm run test:generic --prefix tests/config-editor
+    npm run build --prefix config-studio -- --outDir ../.cache/generic-site
+    npm run test:generic --prefix tests/config-studio
 } finally {
     Remove-Item Env:CONFIG_SCHEMA
-    npm run wasm --prefix config-editor
+    npm run wasm --prefix config-studio
 }
 ```
 
-`schema/example.xml` 是不含 TUIC 字段的任务清单示例，具有不同的品牌、输入名、集合、三个输出和导出命令。相同 Rust/Svelte 代码直接呈现它，不需要增加分支或修改 HTML。环境变量变更和选中文件变更均会触发 Cargo 重新嵌入；这是构建时切换，网页不下载外部 XML、不读取网络配置。上面的 `--outDir` 相对 `config-editor/`，保留默认 `dist/` 和组合站点产物；最后重新生成默认 `pkg/`，避免后续 Vite 开发会话继续使用示例 WASM。
+`schema/example.xml` 是不含 TUIC 字段的任务清单示例，具有不同的品牌、输入名、集合、三个输出和导出命令。相同 Rust/Svelte 代码直接呈现它，不需要增加分支或修改 HTML。环境变量变更和选中文件变更均会触发 Cargo 重新嵌入；这是构建时切换，网页不下载外部 XML、不读取网络配置。上面的 `--outDir` 相对 `config-studio/`，保留默认 `dist/` 和组合站点产物；最后重新生成默认 `pkg/`，避免后续 Vite 开发会话继续使用示例 WASM。
 
 Svelte 通过 WASM `Engine` 提交 `set`、`set-row`、`add`、`remove`、`generate` 和 `generate-row` 操作。Rust `Session` 统一处理状态和 XML 联动，再返回已计算可见性、错误及预览的显示快照。前端不接收条件表达式，也不解释 DSL。集合行以独立字符串标识作为 Svelte 的 keyed each 键，业务字段 `id` 不受影响；复制下载另行请求原始导出文本。校验不通过时预览不再隐藏：无效输入值在预览中显示为 `<placeholder>`，并保留警告；导出仍走严格投影，校验通过前复制和下载保持禁用。此界面重构不改变 DSL v6 语法。前端 chrome 文案用 [Paraglide JS](https://paraglidejs.com/)（inlang）编译为类型安全的消息函数：`project.inlang/settings.json`、`messages/{zh-CN,en}.json`、生成目录 `ui/paraglide/`（被忽略）；`vite.config.js` 注册 `paraglideVitePlugin`，`ui/state/locale.svelte.ts` 在启动时用 `overwriteGetLocale` 固定当前语言，切换语言写 URL `lang` 后整页重载（允许丢失内存中的输入）。产品文案来自 XML 字符串池，与前端目录互不重叠。
 
 前端采用分区目录、卡片表单和固定预览组成的响应式工作台。宽屏显示三栏，中等宽度将目录收为分区选择器，小屏幕通过“编辑配置／预览与导出”切换并保留各自滚动位置和表单状态。目录高亮当前分区并显示可见字段错误数；查找配置项仅匹配当前可见字段的标签、说明和路径，不索引输入值。目录与搜索操作会展开目标分区并移动键盘焦点；错误列表会先切回编辑视图，再展开字段所在分区并定位输入框。集合新增后聚焦新行，删除后聚焦相邻可见行。主题和展开状态仅存在于当前页面，不持久化。
 
-前端代码按职责分层：`ui/bridge/` 只负责 WASM `Engine` 生命周期与 JSON 边界；`ui/state/` 提供 `SessionStore`（会话、命令与派生选择器）、`WorkbenchStore`（分栏、滚动位置与跨栏导航）、`ThemeStore`、`ViewportStore`、URL 同步和 Svelte context；`ui/lib/` 提供 DOM 焦点/下载与 Prism 高亮工具；`ui/components/` 渲染 `AppHeader`、`SectionNav`、`FieldSearch`、`FormSection`、`FieldControl`、`CollectionEditor`/`CollectionRow`、`PreviewPanel`、`PreviewDocument`、`ExportActions` 和 `Notices`。组件通过 context 读取 `SessionStore`，不再逐层传递控制器。组件样式用 Svelte 原生 `<style>`（scoped）写在各自文件内，类名采用 BEM，跨组件的字段与按钮基元集中在 `ui/styles/primitives.css`；`ui/styles/theme.css` 内嵌 Catppuccin（MIT）的 Latte／Frappé／Macchiato／Mocha 四套 flavor 的 `--ctp-*` 原始调色板，并映射为语义 `--color-*`／`--syntax-*` 令牌，`base.css` 只保留元素基样式与启动占位。主题由 `ThemeStore` 注册表驱动，新增主题只需一条注册项和一个 `[data-theme]` 调色板块；无新增运行时依赖。前端测试分两层：`ui/**/*.spec.ts` 用 Vitest + jsdom 覆盖桥接、状态与工具模块；`ui/**/*.browser.spec.ts` 用 Vitest Browser Mode（Playwright provider，Chromium + Firefox）在真实浏览器里渲染 `ui/testing/` 下的 harness 并以真实 WASM 驱动 `FieldControl`、`CollectionEditor`、`PreviewDocument` 等组件，`npm run test:browser` 运行（需先 `npm run wasm`）。跨浏览器端到端回归在 `tests/config-editor/e2e/` 下用 Playwright Test 驱动（见仓库根 `AGENTS.md`）。`tests/decoupled.rs` 的无产品标识检查覆盖全部生产前端文件。
+前端代码按职责分层：`ui/bridge/` 只负责 WASM `Engine` 生命周期与 JSON 边界；`ui/state/` 提供 `SessionStore`（会话、命令与派生选择器）、`WorkbenchStore`（分栏、滚动位置与跨栏导航）、`ThemeStore`、`ViewportStore`、URL 同步和 Svelte context；`ui/lib/` 提供 DOM 焦点/下载与 Prism 高亮工具；`ui/components/` 渲染 `AppHeader`、`SectionNav`、`FieldSearch`、`FormSection`、`FieldControl`、`CollectionEditor`/`CollectionRow`、`PreviewPanel`、`PreviewDocument`、`ExportActions` 和 `Notices`。组件通过 context 读取 `SessionStore`，不再逐层传递控制器。组件样式用 Svelte 原生 `<style>`（scoped）写在各自文件内，类名采用 BEM，跨组件的字段与按钮基元集中在 `ui/styles/primitives.css`；`ui/styles/theme.css` 内嵌 Catppuccin（MIT）的 Latte／Frappé／Macchiato／Mocha 四套 flavor 的 `--ctp-*` 原始调色板，并映射为语义 `--color-*`／`--syntax-*` 令牌，`base.css` 只保留元素基样式与启动占位。主题由 `ThemeStore` 注册表驱动，新增主题只需一条注册项和一个 `[data-theme]` 调色板块；无新增运行时依赖。前端测试分两层：`ui/**/*.spec.ts` 用 Vitest + jsdom 覆盖桥接、状态与工具模块；`ui/**/*.browser.spec.ts` 用 Vitest Browser Mode（Playwright provider，Chromium + Firefox）在真实浏览器里渲染 `ui/testing/` 下的 harness 并以真实 WASM 驱动 `FieldControl`、`CollectionEditor`、`PreviewDocument` 等组件，`npm run test:browser` 运行（需先 `npm run wasm`）。跨浏览器端到端回归在 `tests/config-studio/e2e/` 下用 Playwright Test 驱动（见仓库根 `AGENTS.md`）。`tests/decoupled.rs` 的无产品标识检查覆盖全部生产前端文件。
 
 ## 编辑器状态与回归入口
 
@@ -37,7 +37,7 @@ Svelte 通过 WASM `Engine` 提交 `set`、`set-row`、`add`、`remove`、`gener
 | 方案与快照 | `SessionStore` 取得新方案的首个快照后才替换旧引擎。随机初始化失败时仍可编辑。后续快照读取失败会清空预览并暂停导出，下次读取成功后恢复。关闭为终态。 | `ui/state/session.spec.ts` |
 | 编辑与集合 | Rust `Session::dispatch` 原子提交字段、联动重置与行操作。`schema::State` 管理行标识和选择索引。`Membership` 决定能否增删，行内字段可见性由 XML 单独控制。 | `tests/session.rs`、`tests/decoupled.rs` |
 | 预览与导出 | `Session::selected` 将输出偏好解析为当前可见输出。`ProjectionMode` 区分严格投影和占位预览。显示密码只影响预览。 | `tests/session.rs`、`tests/xml_dsl.rs` |
-| 复制与反馈 | `SessionStore.copy` 一次只允许一次剪贴板写入。等待期间发生编辑、下载或方案切换时，保留较新操作的提示。 | `ui/state/session.spec.ts`、`../tests/config-editor/e2e/editor.spec.ts` |
+| 复制与反馈 | `SessionStore.copy` 一次只允许一次剪贴板写入。等待期间发生编辑、下载或方案切换时，保留较新操作的提示。 | `ui/state/session.spec.ts`、`../tests/config-studio/e2e/editor.spec.ts` |
 | 布局与焦点 | `ViewportStore` 区分窄、中、宽屏。`WorkbenchStore` 保存各栏滚动位置，渲染后只执行最近的导航请求。切换方案会重置导航。集合增删后的焦点使用稳定行标识。 | `ui/state/workbench.spec.ts`、`ui/components/CollectionEditor.browser.spec.ts` |
 | 局部视图 | 主题取注册表中的单个值，语言随页面加载固定。搜索结果从查询和可见字段派生。分区展开由原生 `details` 管理，目录高亮来自可见位置，行提示随焦点、悬停和取消事件更新。 | `ui/state/theme.spec.ts`、`ui/components/PreviewDocument.browser.spec.ts`、端到端测试 |
 | 描述解析 | `dsl/xml.rs` 跟踪根元素之前、内部和结束后的状态。`dsl/parser.rs` 区分依赖图中正在访问和已完成的定义。 | `tests/xml_dsl.rs` |

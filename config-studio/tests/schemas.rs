@@ -1,4 +1,4 @@
-use config_editor::{
+use config_studio::{
 	dsl::Document,
 	model::build_configs,
 	schema::{State, document_for, schemas},

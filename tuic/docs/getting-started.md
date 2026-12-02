@@ -131,7 +131,7 @@ timeout = "60s"
 
 ## 开始使用配置编辑器
 
-[打开配置编辑器](/config-editor/){ .md-button .md-button--primary }
+[打开配置工作室](/config-studio/){ .md-button .md-button--primary }
 
 配置编辑器在浏览器中本地运行。用顶部的方案选择器切换服务端和客户端配置，在左侧填写多用户、TLS、SOCKS5 认证、出站路由或端口转发等设置。右侧实时预览 TOML、JSON 或 YAML，悬停或聚焦某一行可查看字段说明。
 

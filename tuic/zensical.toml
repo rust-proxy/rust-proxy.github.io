@@ -14,7 +14,7 @@ nav = [
   { "客户端" = "client.md" },
   { "ECH" = "ech.md" },
   { "Docker" = "docker.md" },
-  { "配置编辑器" = "/config-editor/" },
+  { "配置工作室" = "/config-studio/" },
 ]
 
 [project.theme]

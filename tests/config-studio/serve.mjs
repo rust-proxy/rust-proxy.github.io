@@ -29,7 +29,7 @@ function argument(name, fallback) {
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 }
 
-const dir = resolve(argument('dir', 'config-editor/dist'));
+const dir = resolve(argument('dir', 'config-studio/dist'));
 const port = Number(argument('port', '4173'));
 const host = argument('host', '127.0.0.1');
 

@@ -31,7 +31,7 @@ mkdir -p /etc/tuic
 docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server:2.0.0 --init
 ```
 
-该命令在 `/etc/tuic` 下生成 `config.toml`，内含 5 个随机用户。若目录中已有 `config.toml`，命令会报错退出。也可从[快速入门](getting-started.md)的最小配置开始，或用[配置编辑器](/config-editor/?schema=tuic-server)在浏览器本地生成配置。
+该命令在 `/etc/tuic` 下生成 `config.toml`，内含 5 个随机用户。若目录中已有 `config.toml`，命令会报错退出。也可从[快速入门](getting-started.md)的最小配置开始，或用[配置工作室](/config-studio/?schema=tuic-server)在浏览器本地生成配置。
 
 请确认 `config.toml` 中的 `server` 监听地址允许来自容器的连接，例如 `[::]:8443`。
 

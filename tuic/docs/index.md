@@ -15,7 +15,7 @@ TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.0.0 �
 - 配置客户端的 SOCKS5 上游和端口转发。[客户端](client.md)
 - 生成 ECH 密钥与配置，并在两端启用。[ECH 配置](ech.md)
 - 使用官方镜像运行服务端。[Docker 部署](docker.md)
-- 在浏览器中生成两端配置，并逐行查看字段说明。[配置编辑器](/config-editor/)
+- 在浏览器中生成两端配置，并逐行查看字段说明。[配置工作室](/config-studio/)
 
 ## 其他链接
 

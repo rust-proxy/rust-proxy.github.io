@@ -7,7 +7,7 @@ toml = "0.9"
 ---
 
 //! Use the sibling TUIC checkout's real parsers without editing that checkout.
-//! Run with `cargo +nightly -Zscript tests/config-editor/check-rust.rs [--offline]`.
+//! Run with `cargo +nightly -Zscript tests/config-studio/check-rust.rs [--offline]`.
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 	if !tuic.is_dir() {
 		return Err(format!("sibling TUIC checkout not found: {}", tuic.display()).into());
 	}
-	let target = root.join(".cache").join("config-editor-rust");
+	let target = root.join(".cache").join("config-studio-rust");
 	std::fs::create_dir_all(&target)?;
 
 	let manifest = std::fs::read_to_string(tuic.join("Cargo.toml"))?;
@@ -71,7 +71,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 	// Seed with TUIC's lock so Git revisions and existing versions match the baseline.
 	std::fs::copy(tuic.join("Cargo.lock"), target.join("Cargo.lock"))?;
 
-	let fixtures = root.join(".cache").join("config-editor-fixtures");
+	let fixtures = root.join(".cache").join("config-studio-fixtures");
 	cargo(&root)
 		.args(["run", "--locked", "--example", "fixtures", "--"])
 		.arg(&fixtures)

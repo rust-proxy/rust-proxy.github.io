@@ -1,4 +1,4 @@
-use config_editor::{dsl::Document, schema::State};
+use config_studio::{dsl::Document, schema::State};
 use serde_json::json;
 type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 fn description(inputs: &str, definitions: &str, outputs: &str) -> String {

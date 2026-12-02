@@ -2,8 +2,8 @@
 #![allow(dead_code, unused_imports)]
 use std::sync::OnceLock;
 
-use config_editor::dsl::{Document, DslError, InputField, Text};
-pub use config_editor::{model::serialize, validation::endpoint};
+use config_studio::dsl::{Document, DslError, InputField, Text};
+pub use config_studio::{model::serialize, validation::endpoint};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -112,12 +112,12 @@ impl State {
 }
 
 pub fn build_configs(s: &State) -> Result<Value, String> {
-	config_editor::model::build_configs(document().map_err(|e| e.to_string())?, &s.value())
+	config_studio::model::build_configs(document().map_err(|e| e.to_string())?, &s.value())
 }
 pub fn redact_configs(v: &Value) -> Result<Value, String> {
 	document().map_err(|e| e.to_string())?.redact(v).map_err(|e| e.to_string())
 }
-pub fn validate(s: &State) -> config_editor::validation::Errors {
+pub fn validate(s: &State) -> config_studio::validation::Errors {
 	document().map(|d| d.validate(&s.value())).unwrap_or_default()
 }
 pub trait Binding {

@@ -5,7 +5,7 @@ import { target } from './playwright.base';
 export default defineConfig(
   target({
     directory: 'site',
-    prefix: '/config-editor/',
+    prefix: '/config-studio/',
     port: 4174,
     testMatch: ['editor.spec.ts', 'visual.spec.ts', 'portal.spec.ts', 'wind-languages.spec.ts'],
   }),

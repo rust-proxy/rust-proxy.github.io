@@ -18,10 +18,17 @@ for (const [languages, expected] of [
     await expect(page).toHaveTitle(title);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByRole('link', { name: /TUIC/ })).toContainText(english ? 'User Guide' : '用户手册');
-    await expect(page.getByRole('link', { name: english ? /Config Editor/ : /配置编辑器/ })).toHaveAttribute('href', '/config-editor/');
+    await expect(page.getByRole('link', { name: english ? /Config Studio/ : /配置工作室/ })).toHaveAttribute('href', '/config-studio/');
     await expect(page.getByRole('link', { name: /Wind/ })).toHaveAttribute('href', english ? '/wind/en/' : '/wind/zh/');
   });
 }
+
+test('legacy Config Editor links open the same schema and language in Config Studio', async ({ page }) => {
+  await page.goto('/config-editor/?schema=tuic-client&lang=en#editor-preview');
+  await expect(page).toHaveURL(/\/config-studio\/\?schema=tuic-client&lang=en#editor-preview$/);
+  await expect(page).toHaveTitle('TUIC Client configuration editor · Config Studio');
+  await expect(page.getByRole('combobox', { name: 'Schema' })).toHaveValue('tuic-client');
+});
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });

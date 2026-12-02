@@ -1,5 +1,5 @@
 [workspace]
-members = ["config-editor"]
+members = ["config-studio"]
 resolver = "3"
 
 [profile.release]

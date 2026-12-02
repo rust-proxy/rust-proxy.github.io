@@ -58,7 +58,7 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 在编辑器表单填写常用配置项，预览区会实时生成配置。逐行悬浮或聚焦可查看字段说明。
 
-[打开客户端配置编辑器](/config-editor/?schema=tuic-client){ .md-button .md-button--primary }
+[在配置工作室中打开客户端模板](/config-studio/?schema=tuic-client){ .md-button .md-button--primary }
 
 编辑器默认输出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。Quiche、ECH、自定义信任证书、上游代理以及下表中的连接选项可手动加入配置。
 

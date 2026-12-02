@@ -9,7 +9,7 @@ toml = "0.9"
 ---
 
 //! Independent TOML/JSON/YAML parsers for the Rust-generated fixture data.
-//! Run with `cargo +nightly -Zscript tests/config-editor/roundtrip.rs [file]`;
+//! Run with `cargo +nightly -Zscript tests/config-studio/roundtrip.rs [file]`;
 //! reads standard input when no path is given.
 
 use std::error::Error;
