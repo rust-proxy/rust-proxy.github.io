@@ -11,6 +11,11 @@ for (const width of [320, 1280]) {
 
     await expect(chinese).toBeInViewport({ ratio: 1 });
     await expect(english).toBeInViewport({ ratio: 1 });
+    const search = header.locator('label[for="__search"]:visible, .md-search__button:visible');
+    await expect(search).toBeInViewport({ ratio: 1 });
+    const languageEnd = await english.evaluate(link => link.getBoundingClientRect().right);
+    const searchStart = await search.evaluate(control => control.getBoundingClientRect().left);
+    expect(searchStart - languageEnd).toBeGreaterThanOrEqual(8);
     await expect(chinese).toHaveAttribute('aria-current', 'page');
     await expect(chinese).toHaveCSS('text-decoration-line', 'underline');
     await english.click();
