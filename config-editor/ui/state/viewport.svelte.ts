@@ -3,8 +3,10 @@ const MEDIUM_QUERY = '(max-width: 1279px)';
 
 /// A single source of truth for the layout breakpoints used across the workbench.
 export class ViewportStore {
-  narrow = $state(false);
-  medium = $state(false);
+  layout = $state<'narrow' | 'medium' | 'wide'>('wide');
+
+  get narrow(): boolean { return this.layout === 'narrow'; }
+  get medium(): boolean { return this.layout !== 'wide'; }
   #cleanup?: () => void;
 
   constructor() {
@@ -12,8 +14,7 @@ export class ViewportStore {
     const narrow = window.matchMedia(NARROW_QUERY);
     const medium = window.matchMedia(MEDIUM_QUERY);
     const sync = () => {
-      this.narrow = narrow.matches;
-      this.medium = medium.matches;
+      this.layout = narrow.matches ? 'narrow' : medium.matches ? 'medium' : 'wide';
     };
     sync();
     narrow.addEventListener('change', sync);

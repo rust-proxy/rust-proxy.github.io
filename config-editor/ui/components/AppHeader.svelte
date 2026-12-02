@@ -18,8 +18,9 @@
     mocha: m.theme_mocha,
   };
 
-  function selectSchema(name: string) {
-    session.selectSchema(name);
+  function selectSchema(select: HTMLSelectElement) {
+    session.selectSchema(select.value);
+    select.value = session.schema;
     writeSchemaParam(session.schema);
   }
 </script>
@@ -31,7 +32,7 @@
   <div class="app-header__controls">
     {#if session.schemas.length}
       <label class="app-header__schema" for="editor-schema"><span>{m.header_schema()}</span>
-        <select id="editor-schema" value={session.schema} onchange={(event) => selectSchema(event.currentTarget.value)}>
+        <select id="editor-schema" value={session.schema} onchange={(event) => selectSchema(event.currentTarget)}>
           {#each session.schemas as item (item.name)}<option value={item.name}>{schemaLabel(item, locale.current)}</option>{/each}
         </select>
       </label>

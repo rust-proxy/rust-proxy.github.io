@@ -5,17 +5,20 @@
 
   let { lines, format }: { lines: PreviewLine[]; format: string } = $props();
   const rendered = $derived(highlightLines(lines.map(line => line.text), format));
-  let tip = $state<{ text: string; top: number; left: number; above: boolean } | null>(null);
+  interface Tooltip { text: string; top: number; left: number; above: boolean }
+  let hovered = $state.raw<Tooltip | null>(null);
+  let focused = $state.raw<Tooltip | null>(null);
+  const tip = $derived(hovered ?? focused);
 
-  function place(event: Event, text: string) {
-    if (!text) { tip = null; return; }
+  function place(event: Event, text: string): Tooltip | null {
+    if (!text) return null;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const width = Math.min(420, window.innerWidth - 32);
     const left = Math.max(16, Math.min(rect.left + 42, window.innerWidth - width - 16));
     const above = rect.top > 120;
-    tip = { text, top: above ? rect.top - 8 : rect.bottom + 8, left, above };
+    return { text, top: above ? rect.top - 8 : rect.bottom + 8, left, above };
   }
-  function clear() { tip = null; }
+  function clear() { hovered = null; focused = null; }
   $effect(() => { lines; format; clear(); });
 </script>
 
@@ -24,10 +27,10 @@
 <div class="preview-doc" aria-label={m.preview_doc_label()}>
   {#each lines as line, index (index)}
     <button type="button" class="preview-doc__line" aria-label={line.description ? m.preview_line_aria({ text: line.text, description: line.description }) : line.text}
-      onmouseenter={(event) => place(event, line.description)}
-      onmouseleave={clear}
-      onfocus={(event) => place(event, line.description)}
-      onblur={clear}>
+      onmouseenter={(event) => { hovered = place(event, line.description); }}
+      onmouseleave={() => { hovered = null; }}
+      onfocus={(event) => { focused = place(event, line.description); }}
+      onblur={() => { focused = null; }}>
       <span class="preview-doc__number" aria-hidden="true">{index + 1}</span>
       <code class="preview-doc__code">{@html rendered[index] ?? ''}</code>
     </button>

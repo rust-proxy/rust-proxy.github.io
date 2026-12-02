@@ -6,6 +6,7 @@ function stubMatchMedia() {
   const mediumListeners = new Set<() => void>();
   const make = (matches: boolean, listeners: Set<() => void>) => ({
     matches,
+    change(value: boolean) { this.matches = value; listeners.forEach(listener => listener()); },
     media: '',
     onchange: null,
     addEventListener: vi.fn((_type: string, callback: () => void) => { listeners.add(callback); }),
@@ -22,10 +23,18 @@ function stubMatchMedia() {
 
 describe('ViewportStore', () => {
   it('reads both breakpoints from a single source', () => {
-    stubMatchMedia();
+    const { narrow, medium } = stubMatchMedia();
     const viewport = new ViewportStore();
+    expect(viewport.layout).toBe('medium');
     expect(viewport.narrow).toBe(false);
     expect(viewport.medium).toBe(true);
+    narrow.change(true);
+    expect(viewport.layout).toBe('narrow');
+    expect(viewport.medium).toBe(true);
+    narrow.change(false);
+    medium.change(false);
+    expect(viewport.layout).toBe('wide');
+    expect(viewport.medium).toBe(false);
     viewport.dispose();
   });
 

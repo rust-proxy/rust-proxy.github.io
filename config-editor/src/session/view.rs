@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use super::*;
 use crate::{
-	dsl::{Collection, InputKind, Notice, PreviewLine, Section},
+	dsl::{Collection, InputKind, Membership, Notice, PreviewLine, Section},
 	validation::Errors,
 };
 
@@ -208,6 +208,7 @@ impl Session {
 	fn collection_view(&self, c: &Collection, errors: &Errors) -> CollectionView {
 		let root = &self.state.data;
 		let ids = self.state.rows(&c.name);
+		let membership = c.membership(&self.doc, root);
 		let mut selector = self.top_field(&c.selected_by, errors);
 		if let Some(f) = &mut selector {
 			let label = self.doc.text(&c.label, &self.locale);
@@ -243,8 +244,8 @@ impl Session {
 			generate_label: self.doc.text(&c.generate_label, &self.locale),
 			generated: c.fields.iter().any(|f| f.generator.is_some()),
 			visible: c.visible_in(&self.doc, root).unwrap_or(false),
-			editable: c.editable(&self.doc, root),
-			removable: c.editable(&self.doc, root) && ids.len() > c.min_items,
+			editable: membership != Membership::Fixed,
+			removable: membership == Membership::AddAndRemove,
 			selector,
 			rows,
 		}

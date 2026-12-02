@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, sync::OnceLock};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::dsl::{Document, DslError, Text};
+use crate::dsl::{Document, DslError, Membership, Text};
 pub use crate::dsl::{InputField, InputKind};
 
 include!(concat!(env!("OUT_DIR"), "/embedded_schemas.rs"));
@@ -108,7 +108,7 @@ impl State {
 			.iter()
 			.find(|c| c.name == name)
 			.ok_or_else(|| DslError("输入集合不存在".into()))?;
-		if !collection.visible_in(doc, &self.data)? || !collection.editable(doc, &self.data) {
+		if !collection.visible_in(doc, &self.data)? || collection.membership(doc, &self.data) == Membership::Fixed {
 			return Err(DslError("当前集合不可添加项目".into()));
 		}
 		let row = doc.collection_defaults(name)?;
@@ -127,7 +127,7 @@ impl State {
 		let Some(c) = doc.collections.iter().find(|c| c.name == name) else {
 			return false;
 		};
-		if !c.editable(doc, &self.data) {
+		if c.membership(doc, &self.data) != Membership::AddAndRemove {
 			return false;
 		}
 		let Some(i) = self.index(name, id) else {
@@ -136,9 +136,6 @@ impl State {
 		let Some(rows) = self.data.get_mut(name).and_then(Value::as_array_mut) else {
 			return false;
 		};
-		if rows.len() <= c.min_items {
-			return false;
-		}
 		rows.remove(i);
 		if let Some(ids) = self.ids.get_mut(name) {
 			ids.remove(i);

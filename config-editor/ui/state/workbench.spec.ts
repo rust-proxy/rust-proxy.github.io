@@ -28,4 +28,18 @@ describe('WorkbenchStore', () => {
     expect(workbench.pane).toBe('preview');
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
   });
+
+  it('cancels pending focus and scroll when navigation is superseded or reset', async () => {
+    document.body.innerHTML = '<input id="field-host"><aside id="editor-preview" tabindex="-1"></aside>';
+    const workbench = new WorkbenchStore(() => true);
+    const focus = vi.spyOn(document.getElementById('editor-preview')!, 'focus');
+    await Promise.all([workbench.showPreview(), workbench.navigateToField('host')]);
+    expect(focus).not.toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe('field-host');
+    const pending = workbench.showPreview();
+    workbench.reset();
+    await pending;
+    expect(focus).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
 });

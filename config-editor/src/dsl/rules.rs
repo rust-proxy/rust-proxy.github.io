@@ -4,7 +4,24 @@ use crate::{
 	validation::{self, Errors},
 };
 
+#[derive(PartialEq, Eq)]
+pub(crate) enum Membership {
+	Fixed,
+	AddOnly,
+	AddAndRemove,
+}
+
 impl Collection {
+	pub(crate) fn membership(&self, doc: &Document, root: &Value) -> Membership {
+		if !self.editable(doc, root) {
+			Membership::Fixed
+		} else if root[&self.name].as_array().is_some_and(|rows| rows.len() > self.min_items) {
+			Membership::AddAndRemove
+		} else {
+			Membership::AddOnly
+		}
+	}
+
 	pub fn row_visible(&self, doc: &Document, root: &Value, index: usize) -> Result<bool, DslError> {
 		if !self.visible_in(doc, root)? {
 			return Ok(false);

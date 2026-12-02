@@ -4,6 +4,12 @@ use quick_xml::{Reader, events::Event};
 
 use super::DslError;
 
+enum RootState {
+	BeforeRoot,
+	Inside { depth: usize },
+	AfterRoot,
+}
+
 pub(super) fn inspect(source: &str) -> Result<Vec<(usize, usize)>, DslError> {
 	if source.len() > 1_048_576 {
 		return Err(DslError("描述文件超过 1 MiB".into()));
@@ -26,23 +32,19 @@ pub(super) fn inspect(source: &str) -> Result<Vec<(usize, usize)>, DslError> {
 	}
 	let mut reader = Reader::from_str(source);
 	reader.config_mut().check_comments = true;
-	let mut depth: usize = 0;
-	let mut roots = 0;
+	let mut root = RootState::BeforeRoot;
 	let mut positions = Vec::new();
 	loop {
 		let offset = reader.buffer_position() as usize;
 		let event = reader.read_event().map_err(|_| error(offset, "XML 语法错误"))?;
 		match event {
 			Event::Start(ref node) | Event::Empty(ref node) => {
-				if depth > 64 {
-					return Err(error(offset, "元素嵌套超过 64 层"));
-				}
-				if depth == 0 {
-					roots += 1;
-					if roots > 1 {
-						return Err(error(offset, "只允许一个根元素"));
-					}
-				}
+				let depth = match root {
+					RootState::BeforeRoot => 0,
+					RootState::Inside { depth } if depth <= 64 => depth,
+					RootState::Inside { .. } => return Err(error(offset, "元素嵌套超过 64 层")),
+					RootState::AfterRoot => return Err(error(offset, "只允许一个根元素")),
+				};
 				if !name(node.name().as_ref()) {
 					return Err(error(offset, "无效标签名或不支持命名空间"));
 				}
@@ -66,15 +68,21 @@ pub(super) fn inspect(source: &str) -> Result<Vec<(usize, usize)>, DslError> {
 				}
 				positions.push(location(offset));
 				if matches!(event, Event::Start(_)) {
-					depth += 1;
+					root = RootState::Inside { depth: depth + 1 };
+				} else if depth == 0 {
+					root = RootState::AfterRoot;
 				}
 			}
 			Event::End(_) => {
-				depth = depth.checked_sub(1).ok_or_else(|| error(offset, "多余的结束标签"))?;
+				root = match root {
+					RootState::Inside { depth: 1 } => RootState::AfterRoot,
+					RootState::Inside { depth } => RootState::Inside { depth: depth - 1 },
+					_ => return Err(error(offset, "多余的结束标签")),
+				};
 			}
 			Event::Text(text) if text.iter().all(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n')) => {}
 			Event::Comment(_) => {}
-			Event::Eof if depth == 0 && roots == 1 => return Ok(positions),
+			Event::Eof if matches!(root, RootState::AfterRoot) => return Ok(positions),
 			Event::Eof => return Err(error(offset, "XML 不完整或缺少根元素")),
 			_ => return Err(error(offset, "不支持 XML 声明、DTD、处理指令、CDATA 或文本")),
 		}

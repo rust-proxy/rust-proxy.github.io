@@ -16,8 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../bridge/engine', () => ({
   EngineSession: vi.fn(function (name: string) {
     if (mocks.failConstruction) throw new Error('会话创建失败');
-    mocks.engine.schema = name;
-    return mocks.engine;
+    return { ...mocks.engine, schema: name };
   }),
   listSchemas: vi.fn(() => [
     { name: 'alpha', labels: [['zh-CN', 'Alpha']], locales: ['zh-CN'], default_locale: 'zh-CN' },
@@ -157,5 +156,72 @@ describe('SessionStore', () => {
     store.dispatch({ type: 'set', field: 'host', value: 'x' });
     expect(store.searchable.map(entry => entry.path)).toEqual(['host', 'items.0.name', 'items.choose']);
     expect(store.searchable.find(entry => entry.path === 'items.0.name')?.hint).toBe('提示');
+  });
+});
+
+describe('session transitions', () => {
+  it('rolls back a failed replacement, including its output and reveal preferences', () => {
+    const store = new SessionStore('alpha');
+    store.selectOutput('first');
+    store.setReveal(true);
+    const before = store.snapshot;
+    mocks.engine.snapshot.mockImplementationOnce(() => { throw new Error('snapshot failed'); });
+    store.selectSchema('beta');
+    expect(store.schema).toBe('alpha');
+    expect(store.selected).toBe('first');
+    expect(store.reveal).toBe(true);
+    expect(store.snapshot).toBe(before);
+    expect(mocks.engine.dispose).toHaveBeenCalledTimes(1);
+    expect(store.export().filename).toBe('out.json');
+  });
+
+  it('releases a failed initial session and propagates startup failure', () => {
+    mocks.engine.snapshot.mockImplementationOnce(() => { throw new Error('snapshot failed'); });
+    expect(() => new SessionStore()).toThrow('snapshot failed');
+    expect(mocks.engine.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears stale plaintext and blocks export until a fresh snapshot arrives', () => {
+    mocks.engine.snapshot.mockReturnValue(snapshot({ valid: true, preview_lines: [{ text: 'secret', description: '' }] }));
+    const store = new SessionStore();
+    store.setReveal(true);
+    mocks.engine.snapshot.mockImplementationOnce(() => { throw new Error('snapshot failed'); });
+    store.setReveal(false);
+    expect(store.snapshot.preview_lines).toEqual([]);
+    expect(store.exportState).toBe('unavailable');
+    expect(store.valid).toBe(false);
+    expect(() => store.export()).toThrow();
+    store.selectOutput('second');
+    expect(store.status).toBe('');
+    expect(store.valid).toBe(true);
+  });
+
+  it('ignores duplicate copies and late clipboard feedback across schema switches', async () => {
+    mocks.engine.snapshot.mockReturnValue(snapshot({ valid: true }));
+    const store = new SessionStore();
+    let finish!: () => void;
+    const write = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+    const pending = store.copy(write);
+    await store.copy(write);
+    expect(write).toHaveBeenCalledTimes(1);
+    store.selectSchema('beta');
+    store.report('new status');
+    await store.copy(write);
+    expect(write).toHaveBeenCalledTimes(1);
+    finish();
+    await pending;
+    expect(store.status).toBe('new status');
+    expect(store.copying).toBe(false);
+  });
+
+  it('treats disposal as terminal', () => {
+    const store = new SessionStore();
+    store.dispose();
+    store.dispose();
+    store.selectSchema('beta');
+    expect(store.dispatch({ type: 'add', collection: 'rows' })).toBe(false);
+    expect(() => store.export()).toThrow();
+    expect(mocks.engine.dispose).toHaveBeenCalledTimes(1);
+    expect(mocks.engine.initialize).toHaveBeenCalledTimes(1);
   });
 });

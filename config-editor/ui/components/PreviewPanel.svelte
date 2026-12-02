@@ -16,7 +16,7 @@
   <div class="preview__top">
     <h2>{m.preview_title()}</h2>
     <span class="preview__validity" role="status" data-valid={String(view.valid)}>
-      {view.valid ? m.preview_exportable() : m.preview_invalid({ count: errors.length })}
+      {session.exportState === 'available' ? m.preview_exportable() : session.exportState === 'invalid' ? m.preview_invalid({ count: errors.length }) : m.preview_unavailable()}
     </span>
   </div>
   <div class="preview__toolbar">

@@ -10,23 +10,28 @@
   const session = useSession();
   let root: HTMLDivElement;
 
+  let focusRevision = 0;
+
   function focusRow(id: string) {
     const row = Array.from(root.querySelectorAll<HTMLElement>('[data-row]')).find(element => element.dataset.row === id);
     row?.querySelector<HTMLElement>('.field:not([hidden]) input, .field:not([hidden]) select')?.focus();
   }
 
   async function add() {
-    const previous = new Set(collection.rows.map(row => row.id));
-    session.dispatch({ type: 'add', collection: collection.name });
+    const revision = ++focusRevision;
+    if (!session.dispatch({ type: 'add', collection: collection.name })) return;
     await tick();
-    const added = collection.rows.find(row => !previous.has(row.id));
-    if (added) focusRow(added.id);
+    if (revision !== focusRevision || !root?.isConnected) return;
+    const added = collection.rows.at(-1);
+    if (added?.visible) focusRow(added.id);
   }
 
   async function remove(id: string) {
-    const index = collection.rows.findIndex(row => row.id === id);
-    session.dispatch({ type: 'remove', collection: collection.name, id });
+    const revision = ++focusRevision;
+    const index = collection.rows.filter(row => row.visible).findIndex(row => row.id === id);
+    if (!session.dispatch({ type: 'remove', collection: collection.name, id })) return;
     await tick();
+    if (revision !== focusRevision || !root?.isConnected) return;
     const remaining = collection.rows.filter(row => row.visible);
     const target = remaining[Math.min(index, remaining.length - 1)];
     if (target) focusRow(target.id);

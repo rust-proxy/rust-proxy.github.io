@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages';
   import { useSession, useWorkbench } from '../state/context';
-  import { focusSection } from '../lib/dom';
 
   const session = useSession();
   const workbench = useWorkbench();
@@ -14,7 +13,10 @@
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const elements = names.map(name => document.getElementById(`section-${name}`)).filter((element): element is HTMLElement => !!element && element.getClientRects().length > 0);
-        if (!elements.length) return;
+        if (!elements.length) {
+          active = '';
+          return;
+        }
         const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
         const current = atBottom ? elements.at(-1) : elements.filter(element => element.getBoundingClientRect().top <= 140).at(-1) ?? elements[0];
         active = current?.id.replace('section-', '') ?? '';
@@ -33,13 +35,13 @@
 <nav class="section-nav" aria-label={m.nav_sections()}>
   <p>{m.nav_directory()}</p>
   <label class="section-nav__picker" for="editor-section-picker">{m.nav_sections()}
-    <select id="editor-section-picker" value={active} onchange={(event) => focusSection(event.currentTarget.value)}>
+    <select id="editor-section-picker" value={active} onchange={(event) => workbench.navigateToSection(event.currentTarget.value)}>
       {#each session.visibleSections as section (section.name)}<option value={section.name}>{section.label}{session.errorCount(section) ? m.nav_option_error({ count: session.errorCount(section) }) : ''}</option>{/each}
     </select>
   </label>
   {#each session.sections as section, index (section.name)}
     {#if section.visible}
-      <button type="button" data-testid="section-nav-item" aria-current={active === section.name ? 'location' : undefined} onclick={() => focusSection(section.name)}>
+      <button type="button" data-testid="section-nav-item" aria-current={active === section.name ? 'location' : undefined} onclick={() => workbench.navigateToSection(section.name)}>
         <span class="section-nav__number">{String(index + 1).padStart(2, '0')}</span><span>{section.label}</span>
         {#if session.errorCount(section)}<span class="section-nav__error-count" aria-label={m.nav_error_count({ count: session.errorCount(section) })}>{session.errorCount(section)}</span>{/if}
       </button>

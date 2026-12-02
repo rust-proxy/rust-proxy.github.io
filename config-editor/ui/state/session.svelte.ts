@@ -39,37 +39,44 @@ function collectSearchable(sections: SectionView[]): SearchEntry[] {
   return entries;
 }
 
-const EMPTY_SNAPSHOT: Snapshot = {
-  ui: { title: '', brand: '', mark: '', eyebrow: '', description: '', export_hint: '' },
-  sections: [],
-  mode: null,
-  format: null,
-  notices: [],
-  errors: {},
-  outputs: [],
-  selected: '',
-  filename: '',
-  command: '',
-  preview_lines: [],
-  valid: false,
-};
+interface OpenSession {
+  engine: EngineSession;
+  selected: string;
+  reveal: boolean;
+  snapshot: Snapshot;
+}
+
+type SessionState =
+  | ({ phase: 'ready' | 'out-of-sync' } & OpenSession)
+  | { phase: 'disposed' };
+
+type Feedback =
+  | { kind: 'message'; text: string }
+  | { kind: 'copying' | 'superseded'; text: string };
 
 /// The single mutable view of a WASM session. Components never own configuration state.
 export class SessionStore {
   readonly schemas: SchemaInfo[];
   readonly locale: string;
-  reveal = $state(false);
-  schema = $state('');
-  snapshot = $state.raw<Snapshot>(EMPTY_SNAPSHOT);
-  status = $state('');
-  selected = '';
-  #engine: EngineSession | null = null;
+  #state = $state.raw<SessionState>({ phase: 'disposed' });
+  #feedback = $state.raw<Feedback>({ kind: 'message', text: '' });
+
+  readonly schema = $derived(this.#state.phase === 'disposed' ? '' : this.#state.engine.schema);
+  get selected(): string { return this.#state.phase === 'disposed' ? '' : this.#state.selected; }
+  get reveal(): boolean { return this.#state.phase !== 'disposed' && this.#state.reveal; }
+  get snapshot(): Snapshot {
+    if (this.#state.phase === 'disposed') throw new Error(m.session_unavailable());
+    return this.#state.snapshot;
+  }
+  get status(): string { return this.#feedback.text; }
+  get copying(): boolean { return this.#feedback.kind !== 'message'; }
 
   ui = $derived(this.snapshot.ui);
   sections = $derived(this.snapshot.sections);
   visibleSections = $derived(this.sections.filter(section => section.visible));
   errors = $derived(Object.entries(this.snapshot.errors));
-  valid = $derived(this.snapshot.valid);
+  exportState = $derived(this.snapshot.valid ? 'available' : this.errors.length ? 'invalid' : 'unavailable');
+  valid = $derived(this.exportState === 'available');
   errorCounts = $derived.by(() => {
     const counts = new Map<string, number>();
     for (const section of this.sections) counts.set(section.name, sectionErrorCount(section));
@@ -81,66 +88,106 @@ export class SessionStore {
     this.locale = locale;
     this.schemas = listSchemas();
     const initial = isSchema(requested, this.schemas) ? requested : (this.schemas[0]?.name ?? '');
-    this.schema = initial;
-    this.#open(initial);
+    this.#state = this.#prepare(initial);
   }
 
   errorCount(section: SectionView): number {
     return this.errorCounts.get(section.name) ?? 0;
   }
 
-  #open(name: string): void {
-    let engine: EngineSession;
-    try { engine = new EngineSession(name, this.locale); }
-    catch (error) { this.status = message(error); return; }
-    this.#engine?.dispose();
-    this.#engine = engine;
-    this.schema = name;
-    this.selected = '';
-    this.reveal = false;
+  #prepare(name: string): SessionState {
+    const engine = new EngineSession(name, this.locale);
     try { engine.initialize(); }
-    catch (error) { this.status = message(error); }
-    this.#refresh();
-  }
-
-  #refresh(): void {
-    if (!this.#engine) return;
-    try { this.snapshot = this.#engine.snapshot(this.selected, this.reveal); }
-    catch (error) { this.status = message(error); }
-  }
-
-  dispatch = (action: Action) => {
-    if (!this.#engine) return;
+    catch (error) { this.report(message(error)); }
     try {
-      this.#engine.dispatch(action);
-      this.status = action.type.startsWith('generate') ? m.status_generated() : '';
-      this.#refresh();
-    } catch (error) { this.status = message(error); }
+      return { phase: 'ready', engine, selected: '', reveal: false, snapshot: engine.snapshot('', false) };
+    } catch (error) {
+      engine.dispose();
+      throw error;
+    }
+  }
+
+  report(text: string): void {
+    this.#feedback = { kind: this.copying ? 'superseded' : 'message', text };
+  }
+
+  async copy(write: (text: string) => Promise<void>): Promise<void> {
+    if (this.#state.phase !== 'ready' || !this.valid || this.copying) return;
+    this.#feedback = { kind: 'copying', text: this.status };
+    let result: string;
+    try {
+      await write(this.export().text);
+      result = m.export_copied();
+    } catch {
+      result = m.export_copy_denied();
+    }
+    // A pending OS write cannot be cancelled. Keep it single-flight even after an edit.
+    this.#feedback = { kind: 'message', text: this.#feedback.kind === 'copying' ? result : this.status };
+  }
+
+  #refresh(selected: string, reveal: boolean): boolean {
+    const current = this.#state;
+    if (current.phase === 'disposed') return false;
+    try {
+      const snapshot = current.engine.snapshot(selected, reveal);
+      if (current.phase === 'out-of-sync') this.report('');
+      this.#state = { phase: 'ready', engine: current.engine, selected, reveal, snapshot };
+      return true;
+    } catch (error) {
+      // Keep the form usable for recovery. Never display stale plaintext or export a stale view.
+      const snapshot = { ...current.snapshot, valid: false, preview_lines: [] };
+      this.#state = { phase: 'out-of-sync', engine: current.engine, selected, reveal, snapshot };
+      this.report(message(error));
+      return false;
+    }
+  }
+
+  dispatch = (action: Action): boolean => {
+    const current = this.#state;
+    if (current.phase === 'disposed') return false;
+    try {
+      current.engine.dispatch(action);
+      if (!this.#refresh(current.selected, current.reveal)) return false;
+      this.report(action.type === 'generate' || action.type === 'generate-row' ? m.status_generated() : '');
+      return true;
+    } catch (error) {
+      this.report(message(error));
+      return false;
+    }
   };
 
   selectSchema = (name: string) => {
-    if (name === this.schema || !isSchema(name, this.schemas)) return;
-    this.status = '';
-    this.#open(name);
+    const current = this.#state;
+    if (current.phase === 'disposed' || name === this.schema || !isSchema(name, this.schemas)) return;
+    this.report('');
+    try {
+      this.#state = this.#prepare(name);
+    } catch (error) {
+      this.report(message(error));
+      return;
+    }
+    current.engine.dispose();
   };
 
   selectOutput = (name: string) => {
-    this.selected = name;
-    this.#refresh();
+    if (this.copying) this.report('');
+    this.#refresh(name, this.reveal);
   };
 
   setReveal = (reveal: boolean) => {
-    this.reveal = reveal;
-    this.#refresh();
+    this.#refresh(this.selected, reveal);
   };
 
   export(): ExportFile {
-    if (!this.#engine) throw new Error(m.session_unavailable());
-    return this.#engine.export(this.selected);
+    if (this.#state.phase !== 'ready') throw new Error(m.session_unavailable());
+    return this.#state.engine.export(this.selected);
   }
 
   dispose(): void {
-    this.#engine?.dispose();
-    this.#engine = null;
+    if (this.#state.phase === 'disposed') return;
+    const { engine } = this.#state;
+    this.#state = { phase: 'disposed' };
+    this.report('');
+    engine.dispose();
   }
 }

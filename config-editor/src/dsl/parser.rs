@@ -152,10 +152,10 @@ pub(super) fn parse(source: &str) -> Result<Document, DslError> {
 	check_string_refs(&root, &doc.pool)?;
 	metadata::check(&mut doc).map_err(|error| root.error(&error.0))?;
 	check_references(&root, &doc)?;
-	let mut done = BTreeSet::new();
+	let mut visits = BTreeMap::new();
 	for (prefix, defs) in [("condition", &doc.conditions), ("value", &doc.values)] {
 		for name in defs.keys() {
-			visit(&format!("{prefix}:{name}"), &doc, &mut BTreeSet::new(), &mut done)?;
+			visit(&format!("{prefix}:{name}"), &doc, &mut visits)?;
 		}
 	}
 	Ok(doc)
@@ -616,8 +616,14 @@ fn check_references(node: &Element, doc: &Document) -> Result<(), DslError> {
 	}
 	Ok(())
 }
-fn visit(id: &str, doc: &Document, active: &mut BTreeSet<String>, done: &mut BTreeSet<String>) -> Result<(), DslError> {
-	if done.contains(id) {
+#[derive(PartialEq, Eq)]
+enum Visit {
+	Active,
+	Complete,
+}
+
+fn visit(id: &str, doc: &Document, visits: &mut BTreeMap<String, Visit>) -> Result<(), DslError> {
+	if visits.get(id) == Some(&Visit::Complete) {
 		return Ok(());
 	}
 	let (kind, name) = id.split_once(':').ok_or_else(|| DslError("无效依赖".into()))?;
@@ -627,15 +633,14 @@ fn visit(id: &str, doc: &Document, active: &mut BTreeSet<String>, done: &mut BTr
 		doc.values.get(name)
 	}
 	.ok_or_else(|| DslError("未声明的依赖".into()))?;
-	if !active.insert(id.into()) {
+	if visits.insert(id.into(), Visit::Active).is_some() {
 		return Err(node.error("定义之间存在循环依赖"));
 	}
 	let mut refs = BTreeSet::new();
 	references(node, &mut refs);
 	for dependency in refs {
-		visit(&dependency, doc, active, done)?;
+		visit(&dependency, doc, visits)?;
 	}
-	active.remove(id);
-	done.insert(id.into());
+	visits.insert(id.into(), Visit::Complete);
 	Ok(())
 }

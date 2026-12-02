@@ -184,3 +184,24 @@ test('switches interface and product locale through the URL', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await expect(page.getByRole('heading', { name: '服务端配置文件编辑器' })).toBeVisible();
 });
+
+test('a pending copy belongs to the schema that started it', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: () => new Promise<void>(resolve => {
+        window.addEventListener('finish-copy', () => resolve(), { once: true });
+      }),
+    } });
+  });
+  await page.goto('?schema=tuic-client');
+  await waitReady(page);
+  await field(page, 'host').fill('example.com');
+  const copy = page.getByRole('button', { name: '复制配置', exact: true });
+  await copy.click();
+  await expect(copy).toHaveAttribute('aria-busy', 'true');
+  await scheme(page).selectOption('tuic-server');
+  await expect(scheme(page)).toHaveValue('tuic-server');
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-copy')));
+  await expect(copy).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByTestId('status-bar')).toBeEmpty();
+});

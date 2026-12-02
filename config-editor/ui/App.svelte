@@ -43,7 +43,7 @@
     {/if}
     <div class="pane-switch" role="group" aria-label={m.pane_group_label()}>
       <button type="button" aria-pressed={workbench.pane === 'editor'} onclick={() => workbench.switchPane('editor')}>{m.pane_editor()}</button>
-      <button type="button" aria-pressed={workbench.pane === 'preview'} onclick={() => workbench.switchPane('preview')}>{m.pane_preview()}{view.valid ? '' : ` · ${session.errors.length}`}</button>
+      <button type="button" aria-pressed={workbench.pane === 'preview'} onclick={() => workbench.switchPane('preview')}>{m.pane_preview()}{session.errors.length ? ` · ${session.errors.length}` : ''}</button>
     </div>
     <div class="workspace" data-pane={workbench.pane}>
       <SectionNav />

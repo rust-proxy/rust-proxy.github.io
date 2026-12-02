@@ -29,6 +29,19 @@ Svelte 通过 WASM `Engine` 提交 `set`、`set-row`、`add`、`remove`、`gener
 
 前端代码按职责分层：`ui/bridge/` 只负责 WASM `Engine` 生命周期与 JSON 边界；`ui/state/` 提供 `SessionStore`（会话、命令与派生选择器）、`WorkbenchStore`（分栏、滚动位置与跨栏导航）、`ThemeStore`、`ViewportStore`、URL 同步和 Svelte context；`ui/lib/` 提供 DOM 焦点/下载与 Prism 高亮工具；`ui/components/` 渲染 `AppHeader`、`SectionNav`、`FieldSearch`、`FormSection`、`FieldControl`、`CollectionEditor`/`CollectionRow`、`PreviewPanel`、`PreviewDocument`、`ExportActions` 和 `Notices`。组件通过 context 读取 `SessionStore`，不再逐层传递控制器。组件样式用 Svelte 原生 `<style>`（scoped）写在各自文件内，类名采用 BEM，跨组件的字段与按钮基元集中在 `ui/styles/primitives.css`；`ui/styles/theme.css` 内嵌 Catppuccin（MIT）的 Latte／Frappé／Macchiato／Mocha 四套 flavor 的 `--ctp-*` 原始调色板，并映射为语义 `--color-*`／`--syntax-*` 令牌，`base.css` 只保留元素基样式与启动占位。主题由 `ThemeStore` 注册表驱动，新增主题只需一条注册项和一个 `[data-theme]` 调色板块；无新增运行时依赖。前端测试分两层：`ui/**/*.spec.ts` 用 Vitest + jsdom 覆盖桥接、状态与工具模块；`ui/**/*.browser.spec.ts` 用 Vitest Browser Mode（Playwright provider，Chromium + Firefox）在真实浏览器里渲染 `ui/testing/` 下的 harness 并以真实 WASM 驱动 `FieldControl`、`CollectionEditor`、`PreviewDocument` 等组件，`npm run test:browser` 运行（需先 `npm run wasm`）。跨浏览器端到端回归在 `tests/config-editor/e2e/` 下用 Playwright Test 驱动（见仓库根 `AGENTS.md`）。`tests/decoupled.rs` 的无产品标识检查覆盖全部生产前端文件。
 
+## 编辑器状态与回归入口
+
+| 状态 | 归属与转换 | 回归入口 |
+| --- | --- | --- |
+| 启动与关闭 | `ui/main.ts` 等待 WASM、挂载应用。挂载失败或热替换时按相反顺序释放已取得的资源。 | 浏览器端到端测试的 `waitReady` |
+| 方案与快照 | `SessionStore` 取得新方案的首个快照后才替换旧引擎。随机初始化失败时仍可编辑。后续快照读取失败会清空预览并暂停导出，下次读取成功后恢复。关闭为终态。 | `ui/state/session.spec.ts` |
+| 编辑与集合 | Rust `Session::dispatch` 原子提交字段、联动重置与行操作。`schema::State` 管理行标识和选择索引。`Membership` 决定能否增删，行内字段可见性由 XML 单独控制。 | `tests/session.rs`、`tests/decoupled.rs` |
+| 预览与导出 | `Session::selected` 将输出偏好解析为当前可见输出。`ProjectionMode` 区分严格投影和占位预览。显示密码只影响预览。 | `tests/session.rs`、`tests/xml_dsl.rs` |
+| 复制与反馈 | `SessionStore.copy` 一次只允许一次剪贴板写入。等待期间发生编辑、下载或方案切换时，保留较新操作的提示。 | `ui/state/session.spec.ts`、`../tests/config-editor/e2e/editor.spec.ts` |
+| 布局与焦点 | `ViewportStore` 区分窄、中、宽屏。`WorkbenchStore` 保存各栏滚动位置，渲染后只执行最近的导航请求。切换方案会重置导航。集合增删后的焦点使用稳定行标识。 | `ui/state/workbench.spec.ts`、`ui/components/CollectionEditor.browser.spec.ts` |
+| 局部视图 | 主题取注册表中的单个值，语言随页面加载固定。搜索结果从查询和可见字段派生。分区展开由原生 `details` 管理，目录高亮来自可见位置，行提示随焦点、悬停和取消事件更新。 | `ui/state/theme.spec.ts`、`ui/components/PreviewDocument.browser.spec.ts`、端到端测试 |
+| 描述解析 | `dsl/xml.rs` 跟踪根元素之前、内部和结束后的状态。`dsl/parser.rs` 区分依赖图中正在访问和已完成的定义。 | `tests/xml_dsl.rs` |
+
 ## DSL 概要
 
 描述文件为 `config-dsl version="6"`。顶层区块：`ui`、`strings`、`validators`、`inputs`（必需）、`conditions`、`values`、`outputs`（必需）、`rules`、`effects`；每个区块至多一个，顺序无关。逐行预览说明直接声明在 `outputs` 节点和枚举 `option` 的 `description` 上，是展示元数据，不参与投影、校验、脱敏或导出。

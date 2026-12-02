@@ -13,9 +13,16 @@ use std::{
 
 pub use metadata::{Export, Generator, Notice, Section, Ui};
 pub use preview::PreviewLine;
+pub(crate) use rules::Membership;
 use serde_json::{Map, Value};
 
 use crate::messages;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProjectionMode {
+	Strict,
+	Preview,
+}
 
 /// Display-only substitute for invalid input values in the preview. Never exported.
 pub const PLACEHOLDER: &str = "<placeholder>";
@@ -415,14 +422,16 @@ impl Document {
 		Ok(value)
 	}
 	pub fn project(&self, root: &Value) -> Result<Value, DslError> {
-		self.output(&self.outputs, root, root)?
+		self.output_mode(&self.outputs, root, root, ProjectionMode::Strict)?
 			.ok_or_else(|| self.outputs.error("根输出不可省略"))
 	}
 	/// Best-effort projection for the preview: invalid inputs become [`PLACEHOLDER`] so the
 	/// output structure stays visible. Export always uses the strict [`Self::project`].
 	pub fn project_preview(&self, root: &Value) -> Option<Value> {
 		let state = self.preview_state(root);
-		self.output_mode(&self.outputs, &state, &state, true).ok().flatten()
+		self.output_mode(&self.outputs, &state, &state, ProjectionMode::Preview)
+			.ok()
+			.flatten()
 	}
 	/// Replaces values flagged by validation with the placeholder, leaving structural fields
 	/// (output format, mode, collection selection) untouched.
@@ -494,10 +503,7 @@ impl Document {
 			.ok_or_else(|| DslError("请选择输出。".into()))?;
 		preview::render(node, value, &self.fields, format, self, locale)
 	}
-	fn output(&self, node: &Element, root: &Value, row: &Value) -> Result<Option<Value>, DslError> {
-		self.output_mode(node, root, row, false)
-	}
-	fn output_mode(&self, node: &Element, root: &Value, row: &Value, lenient: bool) -> Result<Option<Value>, DslError> {
+	fn output_mode(&self, node: &Element, root: &Value, row: &Value, mode: ProjectionMode) -> Result<Option<Value>, DslError> {
 		if !self.visible(node, root, row)? {
 			return Ok(None);
 		}
@@ -506,7 +512,7 @@ impl Document {
 				"outputs" | "object" => {
 					let mut output = Map::new();
 					for child in &node.children {
-						if let Some(value) = self.output_mode(child, root, row, lenient)? {
+						if let Some(value) = self.output_mode(child, root, row, mode)? {
 							output.insert(child.required("name")?.into(), value);
 						}
 					}
@@ -530,7 +536,7 @@ impl Document {
 						{
 							continue;
 						}
-						if let Some(value) = self.output_mode(node.single()?, root, item, lenient)? {
+						if let Some(value) = self.output_mode(node.single()?, root, item, mode)? {
 							if node.tag == "record" {
 								let key = transform(
 									node,
@@ -539,16 +545,16 @@ impl Document {
 								);
 								let key = match key {
 									Ok(key) => key,
-									Err(_) if lenient => Value::String(PLACEHOLDER.into()),
+									Err(_) if mode == ProjectionMode::Preview => Value::String(PLACEHOLDER.into()),
 									Err(error) => return Err(error),
 								};
 								let key = match key.as_str().filter(|s| !s.is_empty()) {
 									Some(key) => key.to_owned(),
-									None if lenient => PLACEHOLDER.into(),
+									None if mode == ProjectionMode::Preview => PLACEHOLDER.into(),
 									None => return Err(node.error("映射键必须是非空字符串")),
 								};
 								if record.contains_key(&key) {
-									if lenient {
+									if mode == ProjectionMode::Preview {
 										continue;
 									}
 									return Err(node.error("映射键在规范化后重复"));
@@ -570,7 +576,7 @@ impl Document {
 					Ok(v)
 				}) {
 					Ok(v) => v,
-					Err(_) if lenient => Value::String(PLACEHOLDER.into()),
+					Err(_) if mode == ProjectionMode::Preview => Value::String(PLACEHOLDER.into()),
 					Err(e) => return Err(e),
 				},
 			};
