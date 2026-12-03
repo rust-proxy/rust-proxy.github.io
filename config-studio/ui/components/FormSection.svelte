@@ -15,7 +15,7 @@
       {#each section.fields as field (field.key)}<FieldControl {field} />{/each}
     </div>
     {#each section.collections as collection (collection.name)}
-      <CollectionEditor {collection} showHeading={section.collections.length > 1 || collection.label !== section.label} />
+      <CollectionEditor {collection} showHeading={section.collections.length > 1 || (section.fields.length > 0 && collection.label !== section.label)} />
     {/each}
     <Notices notices={section.notices} />
   </div>

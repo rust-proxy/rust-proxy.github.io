@@ -12,13 +12,10 @@
 			<entry name="section.transport" text="连接参数" />
 			<entry name="section.forwarding" text="端口转发" />
 			<entry name="section.backend" text="QUIC 后端" />
-			<entry name="section.backend.detail" text="拥塞控制 · 传输参数" />
 			<entry name="notice.transport" text="客户端模板使用 Quinn。Quiche、ECH、自定义信任证书和上游 SOCKS5 请按客户端文档手动配置。" />
-			<entry name="notice.backend" text="Quinn 分别支持 BBR 和 BBRv3。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
 			<entry name="notice.exposedLocal" text="SOCKS5 正在监听非回环地址且未启用认证，请确认访问范围。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
-			<entry name="notice.disclaimer" text="此处仅检查配置字段。证书文件、DNS、防火墙和实际连接需要在部署环境验证。" />
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Client configuration editor" />
@@ -32,13 +29,10 @@
 			<entry name="section.transport" text="Connection settings" />
 			<entry name="section.forwarding" text="Port forwarding" />
 			<entry name="section.backend" text="QUIC backend" />
-			<entry name="section.backend.detail" text="Congestion control · transport parameters" />
 			<entry name="notice.transport" text="The client template uses Quinn. See the client guide to configure Quiche, ECH, custom CA certificates, or an upstream SOCKS5 proxy manually." />
-			<entry name="notice.backend" text="Quinn supports separate BBR and BBRv3 controllers." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
 			<entry name="notice.exposedLocal" text="SOCKS5 is listening on a non-loopback address without authentication; confirm the exposure scope." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
-			<entry name="notice.disclaimer" text="Only configuration fields are checked here. Certificates, DNS, firewall, and real connections must be verified in the deployment environment." />
 		</locale>
 	</strings>
 	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" format-field="format" export-hint="@string/ui.export-hint">
@@ -52,13 +46,10 @@
 			<notice text="@string/notice.transport" />
 		</section>
 		<section name="forwarding" label="@string/section.forwarding" />
-		<section name="backend" label="@string/section.backend" detail="@string/section.backend.detail" collapsed="true">
-			<notice text="@string/notice.backend" />
-		</section>
+		<section name="backend" label="@string/section.backend" collapsed="true" />
 		<notice when="insecureClient" text="@string/notice.insecure" />
 		<notice when="exposedLocal" text="@string/notice.exposedLocal" />
 		<notice when="zeroRtt" text="@string/notice.zeroRtt" />
-		<notice text="@string/notice.disclaimer" />
 	</ui>
 	<validators>
 		<validator name="required" kind="required" message="请填写此项。" />
@@ -107,14 +98,14 @@
 			<option value="json" label="JSON" />
 			<option value="yaml" label="YAML" />
 		</field>
-		<field name="host" type="string" default="" section="addresses" label="连接域名或 IP" placeholder="tuic.example.com" hint="客户端实际连接的主机，不含协议、路径或端口。" rule="host" />
-		<field name="port" type="string" default="8443" section="addresses" label="连接端口" placeholder="8443" hint="客户端连接的 UDP 端口；可与监听端口不同。" widget="number" rule="port" />
+		<field name="host" type="string" default="" section="addresses" label="连接域名或 IP" placeholder="tuic.example.com" hint="不含协议、路径或端口。" rule="host" />
+		<field name="port" type="string" default="8443" section="addresses" label="连接端口" placeholder="8443" hint="UDP 端口，可与服务端监听端口不同。" widget="number" rule="port" />
 		<field name="sni" type="string" default="" section="tls" label="客户端 SNI" placeholder="tuic.example.com" hint="留空时使用连接域名；通过 IP 连接时需填写证书对应的 DNS 域名。" />
-		<field name="insecure" type="boolean" default="false" section="tls" label="跳过证书校验（仅测试）" hint="会失去服务端身份验证；默认关闭。" />
-		<field name="local" type="string" default="127.0.0.1:1080" section="local" label="本地 SOCKS5 监听地址" placeholder="127.0.0.1:1080" hint="默认只接受本机连接；对外监听时建议设置认证。" rule="socket" />
-		<field name="localAuth" type="boolean" default="false" section="local" label="启用 SOCKS5 用户名和密码" hint="监听非本机地址时建议设置认证。" />
+		<field name="insecure" type="boolean" default="false" section="tls" label="跳过证书校验（仅测试）" hint="跳过校验后无法验证服务端身份。" />
+		<field name="local" type="string" default="127.0.0.1:1080" section="local" label="本地 SOCKS5 监听地址" placeholder="127.0.0.1:1080" hint="对外监听时建议启用认证。" rule="socket" />
+		<field name="localAuth" type="boolean" default="false" section="local" label="启用 SOCKS5 用户名和密码" />
 		<field name="localUsername" type="string" default="" section="local" label="SOCKS5 用户名" hint="与 TUIC 服务端认证相互独立。" when="localAuth" rule="socks-credential" />
-		<field name="localPassword" type="string" default="" section="local" label="SOCKS5 密码" hint="与用户名同时设置。" widget="password" when="localAuth" rule="socks-credential" />
+		<field name="localPassword" type="string" default="" section="local" label="SOCKS5 密码" widget="password" when="localAuth" rule="socks-credential" />
 		<field name="logLevel" type="enum" default="info" section="logging" label="日志级别">
 			<option value="trace" label="trace" />
 			<option value="debug" label="debug" />
@@ -122,18 +113,18 @@
 			<option value="warn" label="warn" />
 			<option value="error" label="error" />
 		</field>
-		<field name="zeroRtt" type="boolean" default="false" section="transport" label="启用 0-RTT" hint="默认关闭；早期数据可能被重放。配对模式会同时设置两端。" />
-		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="默认开启，首次代理请求时才连接服务端。" />
-		<field name="reconnect" type="boolean" default="true" section="transport" label="断线自动重连" hint="默认开启，重试间隔按退避策略增加。" />
-		<field name="initialBackoff" type="string" default="500" section="transport" label="首次重连等待（毫秒）" placeholder="500" hint="首次重连前等待的时间。" widget="number" when="reconnect" rule="milliseconds" />
+		<field name="zeroRtt" type="boolean" default="false" section="transport" label="启用 0-RTT" />
+		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="首次代理请求时才连接服务端。" />
+		<field name="reconnect" type="boolean" default="true" section="transport" label="断线自动重连" hint="重试间隔按退避策略增加。" />
+		<field name="initialBackoff" type="string" default="500" section="transport" label="首次重连等待（毫秒）" placeholder="500" widget="number" when="reconnect" rule="milliseconds" />
 		<field name="maxBackoff" type="string" default="30000" section="transport" label="最大重连等待（毫秒）" placeholder="30000" hint="应大于或等于首次等待时间。" widget="number" when="reconnect" rule="milliseconds" />
 		<field name="udpRelayMode" type="enum" default="native" section="transport" label="UDP 转发模式">
 			<option value="native" label="native" description="UDP 转发模式，native 为默认。" />
 			<option value="quic" label="quic" description="quic 使用 QUIC 流承载 UDP。" />
 		</field>
-		<field name="clientHeartbeat" type="string" default="3" section="transport" label="心跳间隔（秒）" placeholder="3" hint="保持连接活跃的心跳周期。" widget="number" rule="seconds" />
-		<field name="clientGcInterval" type="string" default="3" section="transport" label="分片回收间隔（秒）" placeholder="3" hint="UDP 分片垃圾回收周期。" widget="number" rule="seconds" />
-		<field name="clientGcLifetime" type="string" default="15" section="transport" label="分片保留时间（秒）" placeholder="15" hint="UDP 分片在回收前保留的时间。" widget="number" rule="seconds" />
+		<field name="clientHeartbeat" type="string" default="3" section="transport" label="心跳间隔（秒）" placeholder="3" widget="number" rule="seconds" />
+		<field name="clientGcInterval" type="string" default="3" section="transport" label="UDP 分片回收间隔（秒）" placeholder="3" widget="number" rule="seconds" />
+		<field name="clientGcLifetime" type="string" default="15" section="transport" label="UDP 分片保留时间（秒）" placeholder="15" widget="number" rule="seconds" />
 		<field name="clientController" type="enum" default="bbr" section="backend" label="客户端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
 			<option value="bbr3" label="BBRv3" description="选择 Quinn 的 BBRv3 拥塞控制器。" />

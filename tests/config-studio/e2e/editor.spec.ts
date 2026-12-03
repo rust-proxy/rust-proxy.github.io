@@ -121,7 +121,10 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
 
   await page.getByRole('navigation', { name: '配置分区' }).getByRole('button', { name: 'QUIC 后端' }).click();
   await expect(page.locator('summary:focus')).toHaveCount(1);
+  const fallbackNotice = page.getByText(/Quiche 选择 bbr3/);
+  await expect(fallbackNotice).toBeHidden();
   await field(page, 'backendMode').selectOption('quiche');
+  await expect(fallbackNotice).toBeVisible();
   server = await output(page);
   expect(server.backend.mode).toBe('quiche');
   expect(server.backend.quiche.max_concurrent_bi_streams).toBe(100);
@@ -130,6 +133,7 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   await expect(page.getByRole('heading', { name: 'DNS', exact: true })).toBeFocused();
   await field(page, 'dnsEnabled').check();
   await field(page, 'dnsMode').selectOption('custom');
+  await expect(page.getByRole('heading', { name: '自定义 DNS 服务器' })).toBeVisible();
   await field(page, 'dnsServers.0.server').fill('tls://1.1.1.1#cloudflare-dns.com');
   server = await output(page);
   expect(server.dns.servers[0]).toBe('tls://1.1.1.1#cloudflare-dns.com');
@@ -156,6 +160,10 @@ for (const [schema, sections] of [
   test(`${schema} settings have separate sections on desktop and mobile`, async ({ page }) => {
     await page.goto(`?schema=${schema}`);
     await waitReady(page);
+    const users = page.getByRole('region', { name: '用户认证' });
+    await expect(page.getByRole('group', { name: '配置预览类型' })).toHaveCount(0);
+    await expect(users.getByRole('heading')).toHaveCount(1);
+    await expect(users.getByText('用户 1', { exact: true }).first()).toBeVisible();
     for (const name of sections) {
       const region = page.getByRole('region', { name, exact: true });
       await expect(region.getByRole('heading', { name, exact: true })).toBeVisible();

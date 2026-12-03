@@ -9,6 +9,7 @@
   const workbench = useWorkbench();
   const view = $derived(session.snapshot);
   const errors = $derived(session.errors);
+  const visibleOutputs = $derived(view.outputs.filter(output => output.visible));
   const format = $derived(view.format?.value ?? 'json');
 </script>
 
@@ -19,23 +20,27 @@
       {session.exportState === 'available' ? m.preview_exportable() : session.exportState === 'invalid' ? m.preview_invalid({ count: errors.length }) : m.preview_unavailable()}
     </span>
   </div>
-  <div class="preview__toolbar">
-    <div class="preview__tabs" role="group" aria-label={m.preview_type()}>
-      {#each view.outputs as output (output.name)}
-        <button type="button" hidden={!output.visible} aria-pressed={view.selected === output.name}
-          onclick={() => session.selectOutput(output.name)}>{output.label}</button>
-      {/each}
+  {#if visibleOutputs.length > 1 || view.format}
+    <div class="preview__toolbar">
+      {#if visibleOutputs.length > 1}
+        <div class="preview__tabs" role="group" aria-label={m.preview_type()}>
+          {#each visibleOutputs as output (output.name)}
+            <button type="button" aria-pressed={view.selected === output.name}
+              onclick={() => session.selectOutput(output.name)}>{output.label}</button>
+          {/each}
+        </div>
+      {/if}
+      {#if view.format}
+        {@const field = view.format}
+        <select id={`field-${field.key}`} data-testid={`field-${field.key}`} aria-label={field.label} value={field.value}
+          onchange={(event) => session.dispatch({ type: 'set', field: field.key, value: event.currentTarget.value })}>
+          {#each field.options as [value, label] (value)}
+            <option {value}>{label}</option>
+          {/each}
+        </select>
+      {/if}
     </div>
-    {#if view.format}
-      {@const field = view.format}
-      <select id={`field-${field.key}`} data-testid={`field-${field.key}`} aria-label={field.label} value={field.value}
-        onchange={(event) => session.dispatch({ type: 'set', field: field.key, value: event.currentTarget.value })}>
-        {#each field.options as [value, label] (value)}
-          <option {value}>{label}</option>
-        {/each}
-      </select>
-    {/if}
-  </div>
+  {/if}
   <div class="preview__filebar">
     <strong>{view.filename}</strong>
     <label for="editor-reveal">
@@ -87,6 +92,7 @@
   .preview__validity { font-size: 11px; color: var(--color-danger); }
   .preview__validity[data-valid="true"] { color: var(--color-success); }
   .preview__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preview__toolbar select { margin-inline-start: auto; }
   .preview__tabs button, .preview__toolbar select { font-size: 11px; min-height: 34px; padding: 6px 10px; }
 
   .preview__filebar {
