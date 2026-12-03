@@ -72,7 +72,7 @@ build: build-docs-tuic build-docs-wind build-editor
     cp -r config-studio/dist site/config-studio
     mkdir -p site/config-editor
     cp portal/config-editor.html site/config-editor/index.html
-    cp portal/index.html site/index.html
+    cp portal/index.html portal/portal.css site/
 
 # Build and validate the assembled site.
 site-check: build

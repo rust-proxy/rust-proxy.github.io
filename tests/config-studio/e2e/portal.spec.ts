@@ -16,8 +16,12 @@ for (const [languages, expected] of [
     const title = english ? 'rust-proxy Docs' : 'rust-proxy 文档';
     await expect(page.locator('html')).toHaveAttribute('lang', expected);
     await expect(page).toHaveTitle(title);
+    await expect(page.getByRole('heading')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(3);
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
-    await expect(page.getByRole('link', { name: /TUIC/ })).toContainText(english ? 'User Guide' : '用户手册');
+    await expect(page.getByRole('link', { name: /TUIC/ })).toHaveAccessibleName(
+      english ? 'TUIC User Guide (Simplified Chinese only)' : 'TUIC 用户手册',
+    );
     await expect(page.getByRole('link', { name: english ? /Config Studio/ : /配置工作室/ })).toHaveAttribute('href', '/config-studio/');
     await expect(page.getByRole('link', { name: /Wind/ })).toHaveAttribute('href', english ? '/wind/en/' : '/wind/zh/');
   });
@@ -36,6 +40,10 @@ test.describe('without JavaScript', () => {
   test('portal keeps its Chinese title and links', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('rust-proxy 文档');
+    await expect(page.getByRole('heading')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(3);
     await expect(page.getByRole('link', { name: /用户手册/ })).toHaveAttribute('href', '/tuic/');
+    await expect(page.getByRole('link', { name: /配置工作室/ })).toHaveAttribute('href', '/config-studio/');
+    await expect(page.getByRole('link', { name: /Wind/ })).toHaveAttribute('href', '/wind/zh/');
   });
 });
