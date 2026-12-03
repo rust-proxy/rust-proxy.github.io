@@ -47,7 +47,16 @@ tuic-server --init
 
 ### QUIC 后端 {#quic-backends}
 
-默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.0.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
+默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.1.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
+
+Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
+
+以下 Quiche 服务端参数可手动加入配置，省略时使用后端默认值。
+
+| 配置项 | 作用 |
+| --- | --- |
+| `backend.quiche.congestion_control.initial_window` | 初始拥塞窗口，单位为字节。该值除以最大发送 UDP 载荷的字节数后向下取整，结果限制在 1–20,000 个包。 |
+| `backend.quiche.max_outstanding_sent_packets` | 每条 QUIC 连接跟踪的已发送包上限，填写正整数。 |
 
 两种后端均可启用 `[masquerade]`，把收到的非 TUIC HTTP/3 请求反向代理到 `upstream`。用作 HTTP/3 入口时，应在 `tls.alpn` 中包含 `h3`。
 

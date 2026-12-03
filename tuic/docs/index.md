@@ -6,7 +6,7 @@ hide:
 
 # TUIC
 
-TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.0.0 正式版为基准。该版本实现 TUIC v5 协议，默认关闭 0-RTT。[发布说明](https://github.com/Itsusinn/tuic/releases/tag/v2.0.0) · [协议规范](/wind/zh/protocols/tuic/)
+TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.1.0 正式版为基准。该版本实现 TUIC v5 协议，默认关闭 0-RTT。[发布说明](https://github.com/Itsusinn/tuic/releases/tag/v2.1.0) · [协议规范](/wind/zh/protocols/tuic/)
 
 ## 手册导航
 

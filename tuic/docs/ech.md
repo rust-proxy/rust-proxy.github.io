@@ -1,6 +1,6 @@
 # ECH 配置
 
-ECH（Encrypted Client Hello）用于加密 TLS ClientHello 中的内部服务名，默认关闭。v2.0.0 的 Quiche 服务端可接受 Quinn 和 Quiche 客户端的 ECH 连接。Quinn 客户端构建时需要默认启用的 `aws-lc-rs` Cargo feature。Quinn 服务端不支持 `tls.ech`。
+ECH（Encrypted Client Hello）用于加密 TLS ClientHello 中的内部服务名，默认关闭。v2.1.0 的 Quiche 服务端可接受 Quinn 和 Quiche 客户端的 ECH 连接。Quinn 客户端构建时需要默认启用的 `aws-lc-rs` Cargo feature。Quinn 服务端不支持 `tls.ech`。
 
 ## 生成配置和密钥
 

@@ -10,14 +10,14 @@
 
 ## 获取软件
 
-下载与你的操作系统和 CPU 架构匹配的服务端、客户端二进制文件。Windows 文件带 `.exe` 后缀。在 Linux 和 macOS 上，可用 `chmod +x` 为下载的文件添加执行权限。[GitHub Releases](https://github.com/Itsusinn/tuic/releases/tag/v2.0.0)
+下载与你的操作系统和 CPU 架构匹配的服务端、客户端二进制文件。Windows 文件带 `.exe` 后缀。在 Linux 和 macOS 上，可用 `chmod +x` 为下载的文件添加执行权限。[GitHub Releases](https://github.com/Itsusinn/tuic/releases/tag/v2.1.0)
 
 以下示例假设 `tuic-server` 和 `tuic-client` 已安装到 `PATH`。也可以把示例中的程序名替换为下载文件的实际路径。
 
 从源码构建需要当前稳定版 Rust、Git 及目标平台的原生构建工具。Cargo 会按锁文件拉取 Wind 等 Git 依赖，无需初始化子模块。
 
 ```console
-git clone --branch v2.0.0 https://github.com/Itsusinn/tuic.git
+git clone --branch v2.1.0 https://github.com/Itsusinn/tuic.git
 cd tuic
 cargo build --locked --release --package tuic-server --package tuic-client
 ```

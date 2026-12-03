@@ -21,7 +21,7 @@
 			<entry name="notice.backend" text="Quinn 分别支持 BBR 和 BBRv3。Quiche 选择 bbr3 时会记录警告并使用 BBR。" />
 			<entry name="notice.routing.loopback" text="服务端默认拦截回环与私有目标地址。具名出站与 ACL 需要自行确认引用关系。" />
 			<entry name="notice.routing.default" text="请至少保留一个名为 default 的出站，供未匹配的流量使用。" />
-			<entry name="notice.management" text="maximum_clients_per_user 当前未强制生效，请勿依赖它限制并发。" />
+			<entry name="notice.management" text="关闭管理 API 后，每用户已认证的并发 TUIC 连接数仍受 maximum_clients_per_user 限制。设为 0 表示不限。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 			<entry name="notice.disclaimer" text="此处仅检查配置字段。证书文件、DNS、防火墙和实际连接需要在部署环境验证。" />
 		</locale>
@@ -46,7 +46,7 @@
 			<entry name="notice.backend" text="Quinn supports separate BBR and BBRv3 controllers. Quiche warns and uses BBR when bbr3 is selected." />
 			<entry name="notice.routing.loopback" text="The server blocks loopback and private destinations by default. Verify named outbound and ACL references yourself." />
 			<entry name="notice.routing.default" text="Keep at least one outbound named default for unmatched traffic." />
-			<entry name="notice.management" text="maximum_clients_per_user is not enforced yet; do not rely on it to limit concurrency." />
+			<entry name="notice.management" text="Even with the management API disabled, maximum_clients_per_user limits concurrent authenticated TUIC connections per user. Set it to 0 for unlimited connections." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
 			<entry name="notice.disclaimer" text="Only configuration fields are checked here. Certificates, DNS, firewall, and real connections must be verified in the deployment environment." />
 		</locale>

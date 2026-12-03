@@ -36,7 +36,9 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ### QUIC 后端 {#quic-backends}
 
-`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.0.0 客户端仅支持 Quinn。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.1.0 客户端仅支持 Quinn。
+
+Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
 顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
 
@@ -62,7 +64,7 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 编辑器默认输出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。Quiche、ECH、自定义信任证书、上游代理以及下表中的连接选项可手动加入配置。
 
-| 配置项 | v2.0.0 行为 |
+| 配置项 | v2.1.0 行为 |
 | --- | --- |
 | 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
 | 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |
