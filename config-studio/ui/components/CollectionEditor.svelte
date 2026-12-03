@@ -6,7 +6,7 @@
   import { useSession } from '../state/context';
   import type { CollectionView } from '../types';
 
-  let { collection }: { collection: CollectionView } = $props();
+  let { collection, showHeading = true }: { collection: CollectionView; showHeading?: boolean } = $props();
   const session = useSession();
   let root: HTMLDivElement;
 
@@ -40,7 +40,10 @@
 </script>
 
 <div class="collection" hidden={!collection.visible} bind:this={root}>
-  <div class="collection__heading"><h3>{collection.label}</h3><span>{m.collection_item_count({ count: collection.rows.filter(row => row.visible).length })}</span></div>
+  <div class="collection__heading">
+    {#if showHeading}<h3>{collection.label}</h3>{/if}
+    <span>{m.collection_item_count({ count: collection.rows.filter(row => row.visible).length })}</span>
+  </div>
   {#each collection.rows as row (row.id)}
     <CollectionRow {collection} {row} onremove={remove} />
   {/each}

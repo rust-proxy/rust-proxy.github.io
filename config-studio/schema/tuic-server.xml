@@ -7,21 +7,26 @@
 			<entry name="section.addresses" text="连接信息" />
 			<entry name="section.authentication" text="用户认证" />
 			<entry name="section.tls" text="TLS 与证书" />
-			<entry name="section.transport" text="高级选项" />
-			<entry name="section.transport.detail" text="日志 · 连接 · 端口转发" />
+			<entry name="section.logging" text="日志" />
+			<entry name="section.transport" text="连接参数" />
 			<entry name="section.backend" text="QUIC 后端" />
 			<entry name="section.backend.detail" text="拥塞控制 · 传输参数" />
-			<entry name="section.routing" text="路由与出站" />
-			<entry name="section.routing.detail" text="出站 · ACL · 规则 · DNS" />
-			<entry name="section.management" text="管理与伪装" />
-			<entry name="section.management.detail" text="RESTful · 伪装 · 实验性" />
+			<entry name="section.outbounds" text="出站" />
+			<entry name="section.acls" text="访问控制（ACL）" />
+			<entry name="section.routing" text="路由规则" />
+			<entry name="section.dns" text="DNS" />
+			<entry name="section.geodata" text="GeoData" />
+			<entry name="section.management" text="管理 API" />
+			<entry name="section.masquerade" text="HTTP/3 伪装" />
+			<entry name="section.restrictions" text="目标地址限制" />
 			<entry name="notice.acme" text="域名需指向服务器，ACME HTTP-01 验证使用 TCP 80；同时开放 TUIC 的 UDP 监听端口。" />
 			<entry name="notice.self" text="自签名仅用于受控测试。" />
-			<entry name="notice.transport" text="LoongArch64 只支持 Quinn。ECH、dual_stack、Quiche 的初始拥塞窗口和发包跟踪上限，以及关闭管理 API 时的每用户连接上限，可按服务端文档手动配置。" />
+			<entry name="notice.dualStack" text="dual_stack 需按服务端文档手动配置。" />
+			<entry name="notice.ech" text="ECH 需按服务端文档手动配置。" />
+			<entry name="notice.quicheTuning" text="LoongArch64 只支持 Quinn。Quiche 的初始拥塞窗口和发包跟踪上限需手动配置。" />
+			<entry name="notice.outboundRefs" text="ACL 和路由规则中引用的具名出站必须已定义。" />
 			<entry name="notice.backend" text="Quinn 分别支持 BBR 和 BBRv3。Quiche 选择 bbr3 时会记录警告并使用 BBR。" />
-			<entry name="notice.routing.loopback" text="服务端默认拦截回环与私有目标地址。具名出站与 ACL 需要自行确认引用关系。" />
-			<entry name="notice.routing.default" text="请至少保留一个名为 default 的出站，供未匹配的流量使用。" />
-			<entry name="notice.management" text="关闭管理 API 后，每用户已认证的并发 TUIC 连接数仍受 maximum_clients_per_user 限制。设为 0 表示不限。" />
+			<entry name="notice.management" text="关闭管理 API 时，可在配置文件中手动设置 maximum_clients_per_user，限制每用户已认证的并发 TUIC 连接数。0 表示不限。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 			<entry name="notice.disclaimer" text="此处仅检查配置字段。证书文件、DNS、防火墙和实际连接需要在部署环境验证。" />
 		</locale>
@@ -32,45 +37,58 @@
 			<entry name="section.addresses" text="Connection" />
 			<entry name="section.authentication" text="Users" />
 			<entry name="section.tls" text="TLS &amp; certificates" />
-			<entry name="section.transport" text="Advanced" />
-			<entry name="section.transport.detail" text="Logging · connections · port forwarding" />
+			<entry name="section.logging" text="Logging" />
+			<entry name="section.transport" text="Connection settings" />
 			<entry name="section.backend" text="QUIC backend" />
 			<entry name="section.backend.detail" text="Congestion control · transport parameters" />
-			<entry name="section.routing" text="Routing &amp; outbound" />
-			<entry name="section.routing.detail" text="Outbound · ACL · rules · DNS" />
-			<entry name="section.management" text="Management &amp; masquerade" />
-			<entry name="section.management.detail" text="RESTful · masquerade · experimental" />
+			<entry name="section.outbounds" text="Outbounds" />
+			<entry name="section.acls" text="Access control (ACL)" />
+			<entry name="section.routing" text="Routing rules" />
+			<entry name="section.dns" text="DNS" />
+			<entry name="section.geodata" text="GeoData" />
+			<entry name="section.management" text="Management API" />
+			<entry name="section.masquerade" text="HTTP/3 masquerade" />
+			<entry name="section.restrictions" text="Destination restrictions" />
 			<entry name="notice.acme" text="The domain must point at the server; ACME HTTP-01 uses TCP 80, and the TUIC UDP port must be open too." />
 			<entry name="notice.self" text="Self-signed certificates are for controlled testing only." />
-			<entry name="notice.transport" text="LoongArch64 supports Quinn only. See the server guide to configure ECH, dual_stack, Quiche's initial congestion window and sent-packet limit, or connection limits with the management API disabled." />
+			<entry name="notice.dualStack" text="Configure dual_stack manually as described in the server guide." />
+			<entry name="notice.ech" text="See the server guide to configure ECH manually." />
+			<entry name="notice.quicheTuning" text="LoongArch64 supports only Quinn. Configure the Quiche initial congestion window and sent-packet limit manually." />
+			<entry name="notice.outboundRefs" text="Named outbounds referenced in ACL and routing rules must be defined." />
 			<entry name="notice.backend" text="Quinn supports separate BBR and BBRv3 controllers. Quiche warns and uses BBR when bbr3 is selected." />
-			<entry name="notice.routing.loopback" text="The server blocks loopback and private destinations by default. Verify named outbound and ACL references yourself." />
-			<entry name="notice.routing.default" text="Keep at least one outbound named default for unmatched traffic." />
-			<entry name="notice.management" text="Even with the management API disabled, maximum_clients_per_user limits concurrent authenticated TUIC connections per user. Set it to 0 for unlimited connections." />
+			<entry name="notice.management" text="With the management API disabled, set maximum_clients_per_user manually in the configuration file to limit concurrent authenticated TUIC connections per user. Set it to 0 for unlimited connections." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
 			<entry name="notice.disclaimer" text="Only configuration fields are checked here. Certificates, DNS, firewall, and real connections must be verified in the deployment environment." />
 		</locale>
 	</strings>
 	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" format-field="format" export-hint="@string/ui.export-hint">
-		<section name="addresses" label="@string/section.addresses" />
+		<section name="addresses" label="@string/section.addresses">
+			<notice text="@string/notice.dualStack" />
+		</section>
 		<section name="authentication" label="@string/section.authentication" />
 		<section name="tls" label="@string/section.tls">
+			<notice text="@string/notice.ech" />
 			<notice when="acme" text="@string/notice.acme" />
 			<notice when="self" text="@string/notice.self" />
 		</section>
-		<section name="transport" label="@string/section.transport" detail="@string/section.transport.detail" collapsed="true">
-			<notice text="@string/notice.transport" />
-		</section>
+		<section name="logging" label="@string/section.logging" />
+		<section name="transport" label="@string/section.transport" />
 		<section name="backend" label="@string/section.backend" detail="@string/section.backend.detail" collapsed="true">
 			<notice text="@string/notice.backend" />
+			<notice text="@string/notice.quicheTuning" />
 		</section>
-		<section name="routing" label="@string/section.routing" detail="@string/section.routing.detail" collapsed="true">
-			<notice text="@string/notice.routing.loopback" />
-			<notice text="@string/notice.routing.default" />
+		<section name="outbounds" label="@string/section.outbounds">
+			<notice text="@string/notice.outboundRefs" />
 		</section>
-		<section name="management" label="@string/section.management" detail="@string/section.management.detail" collapsed="true">
+		<section name="acls" label="@string/section.acls" />
+		<section name="routing" label="@string/section.routing" />
+		<section name="dns" label="@string/section.dns" />
+		<section name="geodata" label="@string/section.geodata" />
+		<section name="management" label="@string/section.management">
 			<notice text="@string/notice.management" />
 		</section>
+		<section name="masquerade" label="@string/section.masquerade" />
+		<section name="restrictions" label="@string/section.restrictions" />
 		<notice when="zeroRtt" text="@string/notice.zeroRtt" />
 		<notice text="@string/notice.disclaimer" />
 	</ui>
@@ -123,7 +141,7 @@
 		<field name="email" type="string" default="" section="tls" label="ACME 联系邮箱" placeholder="admin@example.com" hint="用于证书申请。" widget="email" when="acme" rule="email" />
 		<field name="dataDir" type="string" default="/var/lib/tuic" section="tls" label="服务端数据目录" placeholder="/var/lib/tuic" hint="ACME 缓存目录需要可写，并在容器中持久化。" when="acme" rule="required" />
 		<field name="acmeStaging" type="boolean" default="false" section="tls" label="使用 ACME 预发布环境" hint="仅用于测试证书申请流程。" when="acme" />
-		<field name="logLevel" type="enum" default="info" section="transport" label="日志级别">
+		<field name="logLevel" type="enum" default="info" section="logging" label="日志级别">
 			<option value="trace" label="trace" />
 			<option value="debug" label="debug" />
 			<option value="info" label="info" />
@@ -131,14 +149,14 @@
 			<option value="error" label="error" />
 			<option value="off" label="off" />
 		</field>
-		<field name="logEnabled" type="boolean" default="false" section="transport" label="启用文件日志" hint="开启后写入 [log] 表；服务端需要写全全部字段。" />
-		<field name="logFormat" type="enum" default="text" section="transport" label="日志格式" when="logEnabled">
+		<field name="logEnabled" type="boolean" default="false" section="logging" label="启用文件日志" hint="开启后写入 [log] 表；服务端需要写全全部字段。" />
+		<field name="logFormat" type="enum" default="text" section="logging" label="日志格式" when="logEnabled">
 			<option value="text" label="text" />
 			<option value="json" label="json" />
 		</field>
-		<field name="logCompact" type="boolean" default="true" section="transport" label="紧凑日志" hint="单行输出，仅对 text 格式生效。" when="logEnabled" />
-		<field name="logFile" type="string" default="" section="transport" label="日志文件路径" placeholder="/var/log/tuic/server.log" hint="留空则只写标准输出。" when="logEnabled" />
-		<field name="logRotation" type="enum" default="never" section="transport" label="日志轮转" when="logEnabled">
+		<field name="logCompact" type="boolean" default="true" section="logging" label="紧凑日志" hint="单行输出，仅对 text 格式生效。" when="logEnabled" />
+		<field name="logFile" type="string" default="" section="logging" label="日志文件路径" placeholder="/var/log/tuic/server.log" hint="留空则只写标准输出。" when="logEnabled" />
+		<field name="logRotation" type="enum" default="never" section="logging" label="日志轮转" when="logEnabled">
 			<option value="never" label="never" />
 			<option value="hourly" label="hourly" />
 			<option value="daily" label="daily" />
@@ -170,8 +188,8 @@
 		<field name="quicheSendWindow" type="integer" default="16777216" section="backend" label="quiche 发送窗口（字节）" hint="未经确认可发送的最大字节数。" when="backendQuiche" />
 		<field name="quicheReceiveWindow" type="integer" default="8388608" section="backend" label="quiche 接收窗口（字节）" hint="每条流可接收的最大字节数。" when="backendQuiche" />
 		<field name="quicheZeroRtt" type="boolean" default="false" section="backend" label="quiche 启用 0-RTT" hint="早期数据可能被重放。" when="backendQuiche" />
-		<field name="dnsEnabled" type="boolean" default="false" section="routing" label="配置 DNS 解析" hint="默认使用操作系统解析器。" />
-		<field name="dnsMode" type="enum" default="system" section="routing" label="DNS 模式" when="dnsEnabled">
+		<field name="dnsEnabled" type="boolean" default="false" section="dns" label="配置 DNS 解析" hint="默认使用操作系统解析器。" />
+		<field name="dnsMode" type="enum" default="system" section="dns" label="DNS 模式" when="dnsEnabled">
 			<option value="system" label="system（操作系统）" />
 			<option value="cloudflare" label="cloudflare" />
 			<option value="cloudflare-tls" label="cloudflare-tls（DoT）" />
@@ -184,30 +202,30 @@
 			<option value="quad9-https" label="quad9-https（DoH）" />
 			<option value="custom" label="custom（自定义）" />
 		</field>
-		<field name="dnsStackPrefer" type="enum" default="v4first" section="routing" label="地址族偏好" when="dnsEnabled">
+		<field name="dnsStackPrefer" type="enum" default="v4first" section="dns" label="地址族偏好" when="dnsEnabled">
 			<option value="v4first" label="v4first" />
 			<option value="v6first" label="v6first" />
 			<option value="v4only" label="v4only" />
 			<option value="v6only" label="v6only" />
 		</field>
-		<field name="dnsTimeout" type="string" default="" section="routing" label="DNS 查询超时（秒）" placeholder="留空使用库默认" hint="单次查询超时，留空表示使用库默认值。" widget="number" when="dnsEnabled" rule="optional-seconds" />
-		<field name="dnsAttempts" type="string" default="" section="routing" label="DNS 重试次数" placeholder="留空使用库默认" hint="单次查询的重试次数，留空表示使用库默认值。" widget="number" when="dnsEnabled" rule="optional-seconds" />
-		<field name="geodataEnabled" type="boolean" default="false" section="routing" label="配置 GeoData" hint="GEOIP/GEOSITE 规则需要数据库。" />
-		<field name="geosite" type="string" default="" section="routing" label="geosite.dat 路径" placeholder="/var/lib/tuic/geosite.dat" hint="v2ray 域名分类数据库。" when="geodataEnabled" />
-		<field name="geoip" type="string" default="" section="routing" label="geoip.dat 路径" placeholder="/var/lib/tuic/geoip.dat" hint="v2ray IP 国家数据库。" when="geodataEnabled" />
-		<field name="dropLoopback" type="boolean" default="true" section="management" label="拦截回环目标" hint="拒绝回环与未指定地址。" />
-		<field name="dropPrivate" type="boolean" default="true" section="management" label="拦截私有目标" hint="拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。" />
+		<field name="dnsTimeout" type="string" default="" section="dns" label="DNS 查询超时（秒）" placeholder="留空使用库默认" hint="单次查询超时，留空表示使用库默认值。" widget="number" when="dnsEnabled" rule="optional-seconds" />
+		<field name="dnsAttempts" type="string" default="" section="dns" label="DNS 重试次数" placeholder="留空使用库默认" hint="单次查询的重试次数，留空表示使用库默认值。" widget="number" when="dnsEnabled" rule="optional-seconds" />
+		<field name="geodataEnabled" type="boolean" default="false" section="geodata" label="配置 GeoData" hint="GEOIP/GEOSITE 规则需要数据库。" />
+		<field name="geosite" type="string" default="" section="geodata" label="geosite.dat 路径" placeholder="/var/lib/tuic/geosite.dat" hint="v2ray 域名分类数据库。" when="geodataEnabled" />
+		<field name="geoip" type="string" default="" section="geodata" label="geoip.dat 路径" placeholder="/var/lib/tuic/geoip.dat" hint="v2ray IP 国家数据库。" when="geodataEnabled" />
+		<field name="dropLoopback" type="boolean" default="true" section="restrictions" label="拦截回环目标" hint="拒绝回环与未指定地址。" />
+		<field name="dropPrivate" type="boolean" default="true" section="restrictions" label="拦截私有目标" hint="拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。" />
 		<field name="restfulEnabled" type="boolean" default="false" section="management" label="启用管理 API" hint="默认关闭。" />
 		<field name="restfulAddr" type="string" default="127.0.0.1:13471" section="management" label="管理 API 监听地址" placeholder="127.0.0.1:13471" hint="建议只监听本机。" when="restfulEnabled" rule="socket" />
 		<field name="restfulSecret" type="string" default="" section="management" label="管理 API 令牌" placeholder="留空表示不鉴权" hint="Bearer 令牌；留空表示不鉴权。" widget="password" when="restfulEnabled" />
 		<field name="restfulMaxClients" type="integer" default="0" section="management" label="每用户最大并发" hint="0 表示不限。" when="restfulEnabled" />
-		<field name="masqueradeEnabled" type="boolean" default="false" section="management" label="启用 HTTP/3 伪装" hint="把非 TUIC 连接反向代理到真实网站。" />
-		<field name="masqueradeUpstream" type="string" default="https://example.com" section="management" label="伪装上游地址" placeholder="https://example.com" hint="反向代理的目标站点。" when="masqueradeEnabled" />
+		<field name="masqueradeEnabled" type="boolean" default="false" section="masquerade" label="启用 HTTP/3 伪装" hint="把非 TUIC 连接反向代理到真实网站。" />
+		<field name="masqueradeUpstream" type="string" default="https://example.com" section="masquerade" label="伪装上游地址" placeholder="https://example.com" hint="反向代理的目标站点。" when="masqueradeEnabled" />
 		<collection name="users" initial-items="1" min-items="1" label="用户" section="authentication" add-label="＋ 添加用户" generate-label="生成凭据" hint="服务端用户凭据。">
 			<field name="uuid" type="string" default="" label="UUID" rule="uuid" generator="uuid-v4" />
 			<field name="password" type="string" default="" label="密码" widget="password" rule="password" generator="hex" bytes="24" />
 		</collection>
-		<collection name="outbounds" initial-items="1" min-items="1" label="出站" section="routing" add-label="＋ 添加出站" hint="至少保留一个名为 default 的出站；多个绑定地址需手动改为数组。">
+		<collection name="outbounds" initial-items="1" min-items="1" label="出站" section="outbounds" add-label="＋ 添加出站" hint="至少保留一个名为 default 的出站；多个绑定地址需手动改为数组。">
 			<field name="name" type="string" default="default" label="名称" placeholder="default" hint="ACL 或规则通过此名称引用。" rule="required" />
 			<field name="type" type="enum" default="direct" label="类型">
 				<option value="direct" label="direct 直连" />
@@ -230,7 +248,7 @@
 			<field name="socksPassword" type="string" default="" label="SOCKS5 密码" widget="password" hint="可选。" when="socks5" />
 			<field name="allowUdp" type="boolean" default="false" label="允许 UDP" hint="启用后通过上游 SOCKS5 的 UDP ASSOCIATE 转发。" when="socks5" />
 		</collection>
-		<collection name="acls" initial-items="0" label="ACL 规则" section="routing" add-label="＋ 添加 ACL" hint="在 Metacubex 规则之前求值；地址支持 IP、CIDR、域名、localhost、private、*。">
+		<collection name="acls" initial-items="0" label="ACL 规则" section="acls" add-label="＋ 添加 ACL" hint="在 Metacubex 规则之前求值；地址支持 IP、CIDR、域名、localhost、private、*。">
 			<field name="addr" type="string" default="" label="地址" placeholder="private" hint="IP、CIDR、域名、localhost、private 或 *。" rule="required" />
 			<field name="outbound" type="string" default="default" label="出站" placeholder="default" hint="default/allow、reject/block/deny 或具名出站。" rule="required" />
 			<field name="ports" type="string" default="" label="端口" placeholder="udp/53,tcp/80,443" hint="逗号分隔，可带 tcp/ 或 udp/ 前缀，支持范围。" />
@@ -239,7 +257,7 @@
 		<collection name="rules" initial-items="0" label="路由规则" section="routing" add-label="＋ 添加规则" hint="Metacubex 风格规则，在 ACL 之后求值。">
 			<field name="rule" type="string" default="" label="规则" placeholder="DOMAIN-SUFFIX,google.com,proxy" hint="例如 MATCH,default 或 IP-CIDR,10.0.0.0/8,direct。" rule="required" />
 		</collection>
-		<collection name="dnsServers" initial-items="1" min-items="0" when="dnsCustom" label="自定义 DNS 服务器" section="routing" add-label="＋ 添加服务器" hint="支持 1.1.1.1、udp://、tcp://、tls://、https://。">
+		<collection name="dnsServers" initial-items="1" min-items="0" when="dnsCustom" label="自定义 DNS 服务器" section="dns" add-label="＋ 添加服务器" hint="支持 1.1.1.1、udp://、tcp://、tls://、https://。">
 			<field name="server" type="string" default="tls://1.1.1.1#cloudflare-dns.com" label="服务器" placeholder="tls://1.1.1.1#cloudflare-dns.com" hint="URL 形式可指定协议、端口与 SNI。" rule="required" />
 		</collection>
 	</inputs>

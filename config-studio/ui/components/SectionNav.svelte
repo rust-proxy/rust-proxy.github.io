@@ -82,6 +82,9 @@
     font-size: 11px;
   }
   .section-nav__picker { display: none; }
+  @media (min-width: 1280px) {
+    .section-nav { max-height: calc(100dvh - 48px); overflow-y: auto; }
+  }
   @media (max-width: 1279px) {
     .section-nav {
       grid-column: 1 / -1;

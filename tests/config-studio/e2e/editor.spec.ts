@@ -124,7 +124,8 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   expect(server.backend.mode).toBe('quiche');
   expect(server.backend.quiche.max_concurrent_bi_streams).toBe(100);
   await section(page, 'QUIC 后端').click();
-  await section(page, '路由与出站').click();
+  await page.getByRole('navigation').getByRole('button', { name: 'DNS', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'DNS', exact: true })).toBeFocused();
   await field(page, 'dnsEnabled').check();
   await field(page, 'dnsMode').selectOption('custom');
   await field(page, 'dnsServers.0.server').fill('tls://1.1.1.1#cloudflare-dns.com');
@@ -144,6 +145,23 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   await page.getByRole('combobox', { name: '主题' }).selectOption('mocha');
   await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'mocha');
   await checkLayout(page, { field: 'serverAuthTimeout', secret: 'users.0.password' });
+});
+
+test('server settings have separate sections on desktop and mobile', async ({ page }) => {
+  await page.goto('?schema=tuic-server');
+  await waitReady(page);
+  const sections = ['日志', '连接参数', '出站', '访问控制（ACL）', '路由规则', 'DNS', 'GeoData', '管理 API', 'HTTP/3 伪装', '目标地址限制'];
+  for (const name of sections) {
+    const region = page.getByRole('region', { name, exact: true });
+    await expect(region.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation').getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const picker = page.getByRole('combobox', { name: '配置分区' });
+  for (const label of sections) {
+    await picker.selectOption({ label });
+    await expect(page.getByRole('heading', { name: label, exact: true })).toBeFocused();
+  }
 });
 
 test('URL state survives schema switching without persisting input', async ({ page }) => {
