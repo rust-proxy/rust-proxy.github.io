@@ -8,8 +8,9 @@
 			<entry name="section.authentication" text="用户认证" />
 			<entry name="section.tls" text="TLS 与证书" />
 			<entry name="section.local" text="本地代理" />
-			<entry name="section.transport" text="高级选项" />
-			<entry name="section.transport.detail" text="日志 · 连接 · 端口转发" />
+			<entry name="section.logging" text="日志" />
+			<entry name="section.transport" text="连接参数" />
+			<entry name="section.forwarding" text="端口转发" />
 			<entry name="section.backend" text="QUIC 后端" />
 			<entry name="section.backend.detail" text="拥塞控制 · 传输参数" />
 			<entry name="notice.transport" text="客户端模板使用 Quinn。Quiche、ECH、自定义信任证书和上游 SOCKS5 请按客户端文档手动配置。" />
@@ -27,8 +28,9 @@
 			<entry name="section.authentication" text="Users" />
 			<entry name="section.tls" text="TLS &amp; certificates" />
 			<entry name="section.local" text="Local proxy" />
-			<entry name="section.transport" text="Advanced" />
-			<entry name="section.transport.detail" text="Logging · connections · port forwarding" />
+			<entry name="section.logging" text="Logging" />
+			<entry name="section.transport" text="Connection settings" />
+			<entry name="section.forwarding" text="Port forwarding" />
 			<entry name="section.backend" text="QUIC backend" />
 			<entry name="section.backend.detail" text="Congestion control · transport parameters" />
 			<entry name="notice.transport" text="The client template uses Quinn. See the client guide to configure Quiche, ECH, custom CA certificates, or an upstream SOCKS5 proxy manually." />
@@ -45,9 +47,11 @@
 		<section name="tls" label="@string/section.tls">
 		</section>
 		<section name="local" label="@string/section.local" />
-		<section name="transport" label="@string/section.transport" detail="@string/section.transport.detail" collapsed="true">
+		<section name="logging" label="@string/section.logging" />
+		<section name="transport" label="@string/section.transport">
 			<notice text="@string/notice.transport" />
 		</section>
+		<section name="forwarding" label="@string/section.forwarding" />
 		<section name="backend" label="@string/section.backend" detail="@string/section.backend.detail" collapsed="true">
 			<notice text="@string/notice.backend" />
 		</section>
@@ -111,7 +115,7 @@
 		<field name="localAuth" type="boolean" default="false" section="local" label="启用 SOCKS5 用户名和密码" hint="监听非本机地址时建议设置认证。" />
 		<field name="localUsername" type="string" default="" section="local" label="SOCKS5 用户名" hint="与 TUIC 服务端认证相互独立。" when="localAuth" rule="socks-credential" />
 		<field name="localPassword" type="string" default="" section="local" label="SOCKS5 密码" hint="与用户名同时设置。" widget="password" when="localAuth" rule="socks-credential" />
-		<field name="logLevel" type="enum" default="info" section="transport" label="日志级别">
+		<field name="logLevel" type="enum" default="info" section="logging" label="日志级别">
 			<option value="trace" label="trace" />
 			<option value="debug" label="debug" />
 			<option value="info" label="info" />
@@ -143,7 +147,7 @@
 			<field name="uuid" type="string" default="" label="UUID" rule="uuid" generator="uuid-v4" />
 			<field name="password" type="string" default="" label="密码" widget="password" rule="password" generator="hex" bytes="24" />
 		</collection>
-		<collection name="forwards" initial-items="0" label="转发" section="transport" add-label="＋ 添加转发" hint="服务端默认拦截回环和私有目标地址。">
+		<collection name="forwards" initial-items="0" label="@string/section.forwarding" section="forwarding" add-label="＋ 添加转发" hint="服务端默认拦截回环和私有目标地址。">
 			<field name="protocol" type="enum" default="tcp" label="转发协议">
 				<option value="tcp" label="TCP" />
 				<option value="udp" label="UDP" />

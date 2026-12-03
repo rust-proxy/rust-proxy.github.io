@@ -76,18 +76,20 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   expect(client.server).toBe('[2001:db8::1]:443');
   expect(client.ip).toBe('2001:db8::1');
 
-  await section(page, '高级选项').click();
+  await page.getByRole('region', { name: '日志', exact: true }).getByTestId('field-logLevel').selectOption('debug');
   await field(page, 'localAuth').check();
   await field(page, 'localUsername').fill('tester');
   await field(page, 'localPassword').fill('a " \\ # 中文');
-  await click(page, '＋ 添加转发');
+  await page.getByRole('region', { name: '端口转发', exact: true }).getByRole('button', { name: '＋ 添加转发' }).click();
   await field(page, 'forwards.0.listen').fill('127.0.0.1:8080');
   await field(page, 'forwards.0.remote').fill('example.com:80');
+  expect((await output(page)).local.tcp_forward[0].remote).toBe('example.com:80');
   await field(page, 'forwards.0.protocol').selectOption('udp');
   await field(page, 'forwards.0.timeout').fill('30');
   client = await output(page);
+  expect(client.log_level).toBe('debug');
   expect(client.local.udp_forward[0].timeout).toBe('30s');
-  await field(page, 'reconnect').uncheck();
+  await page.getByRole('region', { name: '连接参数', exact: true }).getByTestId('field-reconnect').uncheck();
   expect((await output(page)).reconnect_initial_backoff).toBeUndefined();
 });
 
@@ -147,22 +149,26 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   await checkLayout(page, { field: 'serverAuthTimeout', secret: 'users.0.password' });
 });
 
-test('server settings have separate sections on desktop and mobile', async ({ page }) => {
-  await page.goto('?schema=tuic-server');
-  await waitReady(page);
-  const sections = ['日志', '连接参数', '出站', '访问控制（ACL）', '路由规则', 'DNS', 'GeoData', '管理 API', 'HTTP/3 伪装', '目标地址限制'];
-  for (const name of sections) {
-    const region = page.getByRole('region', { name, exact: true });
-    await expect(region.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation').getByRole('button', { name, exact: true })).toBeVisible();
-  }
-  await page.setViewportSize({ width: 390, height: 844 });
-  const picker = page.getByRole('combobox', { name: '配置分区' });
-  for (const label of sections) {
-    await picker.selectOption({ label });
-    await expect(page.getByRole('heading', { name: label, exact: true })).toBeFocused();
-  }
-});
+for (const [schema, sections] of [
+  ['tuic-server', ['日志', '连接参数', '出站', '访问控制（ACL）', '路由规则', 'DNS', 'GeoData', '管理 API', 'HTTP/3 伪装', '目标地址限制']],
+  ['tuic-client', ['日志', '连接参数', '端口转发']],
+] as const) {
+  test(`${schema} settings have separate sections on desktop and mobile`, async ({ page }) => {
+    await page.goto(`?schema=${schema}`);
+    await waitReady(page);
+    for (const name of sections) {
+      const region = page.getByRole('region', { name, exact: true });
+      await expect(region.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(page.getByRole('navigation').getByRole('button', { name, exact: true })).toBeVisible();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const picker = page.getByRole('combobox', { name: '配置分区' });
+    for (const label of sections) {
+      await picker.selectOption({ label });
+      await expect(page.getByRole('heading', { name: label, exact: true })).toBeFocused();
+    }
+  });
+}
 
 test('URL state survives schema switching without persisting input', async ({ page }) => {
   await page.goto('?schema=tuic-client&retained=yes#query-state');
