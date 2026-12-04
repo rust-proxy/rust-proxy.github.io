@@ -360,7 +360,7 @@ Quoted    <- '"' ~ (!('"' | "<") ~ ANY)* ~ '"'
 ### 11.2. 对象与集合输出
 
 - `object` 接受公共属性与零或多个具名输出子元素，不改变当前输入作用域；
-- `list` 接受公共属性及可选的 `from`、`where-field`、`equals`、`omit-empty`。指定 `from` 时来源必须为列表，逐行求值模板并保序；省略 `from` 时在当前行求值一次产生 0 或 1 项。`where-field` 与 `equals` 必须同时出现且依赖 `from`，按 `eq` 标量文本语义过滤；
+- `list` 接受公共属性及可选的 `from`、`where-field`、`equals`、`equals-from`、`omit-empty`。指定 `from` 时来源必须为列表，逐行求值模板并保序；省略 `from` 时在当前行求值一次产生 0 或 1 项。`where-field` 必须与 `equals` 或 `equals-from` 恰选其一同时出现且依赖 `from`，按 `eq` 标量文本语义过滤；`equals-from` 是数据路径，在调用者行作用域读取比较值，用于按父行字段把同一列表拆分为多个子列表；
 - `record` 接受公共属性、必需的 `from` 与 `key`，以及可选的 `key-transform`、`omit-empty`。对来源列表逐行求值子模板后读取并转换 `key`，要求结果为非空字符串；转换后键冲突必须报错，禁止覆盖；动态键不必满足标识符语法；
 - `omit-empty` 仅适用于 `list` 与 `record`（默认 `false`），为真时省略空集合。对象与标量不接受此属性；`false`、`0`、空字符串禁止隐式省略；条件隐藏的节点不读取来源。
 
@@ -479,6 +479,6 @@ Quoted    <- '"' ~ (!('"' | "<") ~ ANY)* ~ '"'
 | `reset` | `on`、`target` | — |
 | `outputs` | — | 输出元素 |
 | `object` | `name`、`when`、`secret`、`label`、`filename`、`command`、`description` | 输出元素 |
-| `list` | `name`、`when`、`secret`、`from`、`where-field`、`equals`、`omit-empty`、`description` | 1 个未命名输出元素 |
+| `list` | `name`、`when`、`secret`、`from`、`where-field`、`equals`、`equals-from`、`omit-empty`、`description` | 1 个未命名输出元素 |
 | `record` | `name`、`when`、`secret`、`from`、`key`、`key-transform`、`omit-empty`、`description` | 1 个未命名输出元素 |
 | `string` / `boolean` / `integer` / `enum` | `name`、`when`、`secret`、`from`/`ref`/`value`、`transform`、`unit`、`options`、`description` | 至多 1 个值元素 |

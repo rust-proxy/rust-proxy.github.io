@@ -360,7 +360,7 @@ Exactly one of `from`, `ref`, `value`, or a single child value element MUST be s
 ### 11.2. Objects and Collections
 
 - `object` holds zero or more named output children without changing input scope.
-- `list` accepts optional `from`, `where-field`, `equals`, and `omit-empty`. With `from`, the source MUST be a list and items are projected in order; without `from`, the template evaluates once on the caller row producing zero or one item. `where-field` and `equals` MUST appear together with `from` and filter using `eq` scalar text semantics.
+- `list` accepts optional `from`, `where-field`, `equals`, `equals-from`, and `omit-empty`. With `from`, the source MUST be a list and items are projected in order; without `from`, the template evaluates once on the caller row producing zero or one item. `where-field` MUST appear together with exactly one of `equals` or `equals-from` and requires `from`, filtering with `eq` scalar text semantics; `equals-from` is a data path evaluated on the caller row, so one list can be split into per-row sublists grouped by a parent field.
 - `record` requires `from` and `key`, with optional `key-transform` and `omit-empty`. For each row, the child template is evaluated, then `key` is read, transformed, and required to be a non-empty string; duplicate transformed keys MUST fail projection and never overwrite. Dynamic keys need not be identifiers.
 - `omit-empty` applies only to `list` and `record` (default `false`), omitting empty collections when true. Objects and scalars reject `omit-empty`. `false`, `0`, and `""` MUST NOT be implicitly omitted; hidden outputs never read their sources.
 
@@ -479,6 +479,6 @@ Top-level sections: `ui`, `strings`, `validators`, `inputs`*, `conditions`, `val
 | `reset` | `on`, `target` | — |
 | `outputs` | — | Output elements |
 | `object` | `name`, `when`, `secret`, `label`, `filename`, `command`, `description` | Output elements |
-| `list` | `name`, `when`, `secret`, `from`, `where-field`, `equals`, `omit-empty`, `description` | 1 unnamed output element |
+| `list` | `name`, `when`, `secret`, `from`, `where-field`, `equals`, `equals-from`, `omit-empty`, `description` | 1 unnamed output element |
 | `record` | `name`, `when`, `secret`, `from`, `key`, `key-transform`, `omit-empty`, `description` | 1 unnamed output element |
 | `string` / `boolean` / `integer` / `enum` | `name`, `when`, `secret`, `from`/`ref`/`value`, `transform`, `unit`, `options`, `description` | At most 1 value element |

@@ -217,6 +217,40 @@ test('switches interface and product locale through the URL', async ({ page }) =
   await expect(page.getByRole('heading', { name: '服务端配置文件编辑器' })).toBeVisible();
 });
 
+test('clash-rs schema previews proxies, proxy groups and rules', async ({ page }) => {
+	await page.goto('?schema=clash-rs');
+	await waitReady(page);
+	await expect(scheme(page)).toHaveValue('clash-rs');
+	await expect(field(page, 'proxies.0.server')).toHaveCount(1, { timeout: 10000 });
+
+	await field(page, 'proxies.0.server').fill('proxy.example.com');
+	await field(page, 'proxies.0.password').fill('proxy-secret');
+	let config = await output(page);
+	expect(config.proxies[0]).toMatchObject({ name: 'proxy', type: 'ss', server: 'proxy.example.com', port: 443 });
+	expect(config.proxies[0].password).toBe('••••••••');
+	expect(config.rules).toEqual(['MATCH,Proxy']);
+	expect(config['proxy-groups'][0]).toMatchObject({ name: 'Proxy', type: 'select' });
+	expect(config['proxy-groups'][0].proxies).toBeUndefined();
+
+	await page.getByRole('region', { name: '代理组', exact: true }).getByRole('button', { name: '＋ 添加成员' }).click();
+	await field(page, 'groupMembers.0.proxy').fill('proxy');
+	config = await output(page);
+	expect(config['proxy-groups'][0].proxies).toEqual(['proxy']);
+
+	await field(page, 'proxies.0.type').selectOption('trojan');
+	await field(page, 'proxies.0.sni').fill('example.com');
+	config = await output(page);
+	expect(config.proxies[0]).toMatchObject({ type: 'trojan', server: 'proxy.example.com', sni: 'example.com' });
+	expect(config.proxies[0].cipher).toBeUndefined();
+	expect(config.proxies[0].udp).toBe(true);
+
+	await field(page, 'format').selectOption('yaml');
+	const yaml = await previewText(page);
+	expect(yaml).toContain('proxy-groups:');
+	expect(yaml).toContain('rules:');
+	await expect(lineWith(page, 'proxy-groups:')).toHaveAttribute('aria-label', /代理组/);
+});
+
 test('a pending copy belongs to the schema that started it', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {

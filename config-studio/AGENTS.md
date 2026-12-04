@@ -1,6 +1,6 @@
 # 配置描述 DSL
 
-编辑器使用 **Config DSL v6**。`schema/schemas.txt` 注册默认构建内嵌的应用级 schema；每行格式为 `name | <locale>:标签（可多列） | XML`。当前 `tuic-server.xml` 与 `tuic-client.xml` 分别定义 TUIC 服务端和客户端。品牌、版本、链接、字段、集合、默认值、校验、联动、提示、启动命令及输出结构均在 XML 中。Rust 实现通用注册、XML 解释器、编辑状态、表单视图、随机字节编码和序列化；Svelte 渲染通用控件。两者都不认识服务端、客户端或 TUIC 配置字段。
+编辑器使用 **Config DSL v6**。`schema/schemas.txt` 注册默认构建内嵌的应用级 schema；每行格式为 `name | <locale>:标签（可多列） | XML`。当前 `tuic-server.xml` 与 `tuic-client.xml` 分别定义 TUIC 服务端和客户端，`clash-rs.xml` 定义 clash-rs 客户端配置。品牌、版本、链接、字段、集合、默认值、校验、联动、提示、启动命令及输出结构均在 XML 中。Rust 实现通用注册、XML 解释器、编辑状态、表单视图、随机字节编码和序列化；Svelte 渲染通用控件。两者都不认识服务端、客户端或 TUIC 配置字段。
 
 v6 新增根属性 `locales`/`default-locale` 与顶层 `strings` 字符串池：`<strings><locale code="…"><entry name="…" text="…"/></locale></strings>`，展示属性用 `@string/<name>` 引用，缺失语言回退默认语言；以 `builtin.` 开头的 id 保留给框架文案，XML 可覆盖。配置值、`default`、枚举 `value`、`filename`、`command`、条件与路径从不本地化。v5 及更早的 XML 需迁移到 `version="6"`。
 

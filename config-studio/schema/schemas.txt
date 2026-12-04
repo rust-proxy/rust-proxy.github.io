@@ -1,3 +1,4 @@
 # name | zh-CN:selector label | en:selector label | XML source
 tuic-server | zh-CN:TUIC 服务端 | en:TUIC server | tuic-server.xml
 tuic-client | zh-CN:TUIC 客户端 | en:TUIC client | tuic-client.xml
+clash-rs | zh-CN:ClashRS 配置 | en:ClashRS config | clash-rs.xml

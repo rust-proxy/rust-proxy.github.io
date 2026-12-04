@@ -11,7 +11,7 @@ fn embedded_application_schemas_are_independent() -> Result {
 	let infos = schemas()?;
 	assert_eq!(
 		infos.iter().map(|info| info.name).collect::<Vec<_>>(),
-		["tuic-server", "tuic-client"]
+		["tuic-server", "tuic-client", "clash-rs"]
 	);
 	assert!(
 		infos[0]

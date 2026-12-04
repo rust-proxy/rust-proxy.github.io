@@ -93,6 +93,58 @@ fn collections_filter_select_normalize_and_redact() -> Result {
 }
 
 #[test]
+fn list_filter_accepts_caller_field() -> Result {
+	let inputs = r#"
+ <collection name="groups" initial-items="2">
+  <field name="name" type="string" default="" label="组"/>
+ </collection>
+ <collection name="members" initial-items="3">
+  <field name="group" type="string" default="" label="组"/>
+  <field name="proxy" type="string" default="" label="代理"/>
+ </collection>"#;
+	let source = description(
+		inputs,
+		"",
+		r#"<list name="groups" from="/groups"><object>
+ <string name="name" from="name"/>
+ <list name="proxies" from="/members" where-field="group" equals-from="name" omit-empty="true"><string from="proxy"/></list>
+ </object></list>"#,
+	);
+	let doc = Document::parse(&source)?;
+	let state = json!({
+		"groups":[{"name":"A"},{"name":"B"}],
+		"members":[{"group":"A","proxy":"a1"},{"group":"B","proxy":"b1"},{"group":"A","proxy":"a2"}]
+	});
+	let config = doc.project(&state)?;
+	assert_eq!(config["groups"][0]["proxies"], json!(["a1", "a2"]));
+	assert_eq!(config["groups"][1]["proxies"], json!(["b1"]));
+	let empty = description(
+		inputs,
+		"",
+		r#"<list name="groups" from="/groups"><object>
+ <string name="name" from="name"/>
+ <list name="proxies" from="/members" where-field="group" equals-from="name" omit-empty="true"><string from="proxy"/></list>
+ </object></list>"#,
+	);
+	let empty = Document::parse(&empty)?;
+	let state = json!({"groups":[{"name":"C"}],"members":[{"group":"A","proxy":"a1"}]});
+	assert_eq!(empty.project(&state)?["groups"][0].get("proxies"), None);
+	let missing = description(
+		inputs,
+		"",
+		r#"<list name="groups" from="/groups" where-field="group"><string from="proxy"/></list>"#,
+	);
+	assert!(Document::parse(&missing).is_err());
+	let duplicated = description(
+		inputs,
+		"",
+		r#"<list name="groups" from="/groups" where-field="group" equals="A" equals-from="name"><string from="proxy"/></list>"#,
+	);
+	assert!(Document::parse(&duplicated).is_err());
+	Ok(())
+}
+
+#[test]
 fn named_values_conditions_and_ipv6_endpoint() -> Result {
 	let source = description(
 		r#"

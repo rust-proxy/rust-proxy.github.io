@@ -531,10 +531,15 @@ impl Document {
 					let mut items = Vec::new();
 					let mut record = Map::new();
 					for item in rows {
-						if let Some(field) = node.attr("where-field")
-							&& scalar_text(lookup(node, field, root, item)?) != node.required("equals")?
-						{
-							continue;
+						if let Some(field) = node.attr("where-field") {
+							let expected = match (node.attr("equals"), node.attr("equals-from")) {
+								(Some(value), _) => value.to_owned(),
+								(None, Some(path)) => scalar_text(lookup(node, path, root, row)?),
+								(None, None) => return Err(node.error("列表过滤需要比较值")),
+							};
+							if scalar_text(lookup(node, field, root, item)?) != expected {
+								continue;
+							}
 						}
 						if let Some(value) = self.output_mode(node.single()?, root, item, mode)? {
 							if node.tag == "record" {

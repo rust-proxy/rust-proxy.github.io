@@ -1,0 +1,1134 @@
+<config-dsl version="6" target-version="0.11.0" locales="zh-CN en" default-locale="zh-CN">
+	<strings>
+		<locale code="zh-CN">
+			<entry name="ui.title" text="ClashRS 配置文件编辑器" />
+			<entry name="ui.eyebrow" text="ClashRS 0.11.0" />
+			<entry name="ui.description" text="在本地生成 clash-rs 使用的 YAML 配置。" />
+			<entry name="ui.export-hint" text="复制和下载始终包含真实密码与令牌。" />
+			<entry name="section.inbound" text="入站与运行" />
+			<entry name="section.dns" text="DNS" />
+			<entry name="section.proxies" text="代理" />
+			<entry name="section.groups" text="代理组" />
+			<entry name="section.rules" text="路由规则" />
+			<entry name="section.providers" text="提供者" />
+			<entry name="section.controller" text="外部控制" />
+			<entry name="section.tun" text="TUN 与透明代理" />
+			<entry name="section.listeners" text="监听器" />
+			<entry name="section.misc" text="其他设置" />
+			<entry name="notice.endpoint" text="代理与监听器的服务器地址可以填写域名或 IP；端口必须是 1–65535 的整数。" />
+			<entry name="notice.proxyOpts" text="ws-opts、grpc-opts、reality-opts、alpn、plugin-opts 等嵌套选项不在表单中，生成后请按需手动补充。" />
+			<entry name="notice.groupRefs" text="代理组引用的名称必须与已定义的代理或提供者一致；clash-rs 不会在启动前自动补全这些名称。" />
+			<entry name="notice.ruleOrder" text="规则自上而下逐条匹配，MATCH 必须放在最后。" />
+			<entry name="notice.providerPaths" text="提供者路径相对 clash-rs 进程的工作目录，容器部署时应放在挂载目录内。" />
+			<entry name="notice.tun" text="启用 TUN 通常需要管理员或 root 权限；Linux 上 auto-redirect 与已启用的 TUN 不能同时使用。" />
+			<entry name="notice.auth" text="入站认证每条格式为 用户名:密码，作用于 port、socks-port 与 mixed-port。" />
+			<entry name="notice.secret" text="API 令牌、密码和私钥在预览中脱敏，复制与下载保留原值。" />
+			<entry name="notice.listeners" text="监听器与顶层端口同时存在时以监听器为准；allow-lan 与 fw-mark 等高级选项请手动补充。" />
+			<entry name="notice.feature" text="部分协议（如 SSH、ShadowQUIC、Tailscale、Tor、NaiveProxy）需要对应的 Cargo feature 编译产物；NaiveProxy 还需要可用的 Cronet 库。" />
+			<entry name="notice.dns" text="未启用 DNS 时使用系统解析器；fake-ip 网段不能与真实路由重叠。" />
+			<entry name="notice.controller" text="调度 API 监听非回环地址时务必设置令牌。" />
+		</locale>
+		<locale code="en">
+			<entry name="ui.title" text="ClashRS configuration editor" />
+			<entry name="ui.eyebrow" text="ClashRS 0.11.0" />
+			<entry name="ui.description" text="Generate the YAML configuration used by clash-rs locally." />
+			<entry name="ui.export-hint" text="Copy and download always include the real passwords and tokens." />
+			<entry name="section.inbound" text="Inbounds &amp; runtime" />
+			<entry name="section.dns" text="DNS" />
+			<entry name="section.proxies" text="Proxies" />
+			<entry name="section.groups" text="Proxy groups" />
+			<entry name="section.rules" text="Routing rules" />
+			<entry name="section.providers" text="Providers" />
+			<entry name="section.controller" text="External controller" />
+			<entry name="section.tun" text="TUN &amp; transparent proxy" />
+			<entry name="section.listeners" text="Listeners" />
+			<entry name="section.misc" text="Other settings" />
+			<entry name="notice.endpoint" text="Proxy and listener addresses accept domains or IPs; ports must be an integer from 1 to 65535." />
+			<entry name="notice.proxyOpts" text="Nested options such as ws-opts, grpc-opts, reality-opts, alpn, and plugin-opts are not in the form; add them manually after generating." />
+			<entry name="notice.groupRefs" text="Names referenced by proxy groups must match defined proxies or providers; clash-rs does not resolve them before startup." />
+			<entry name="notice.ruleOrder" text="Rules match top to bottom; MATCH must come last." />
+			<entry name="notice.providerPaths" text="Provider paths are relative to the clash-rs working directory; keep them inside the mounted directory in containers." />
+			<entry name="notice.tun" text="TUN usually needs administrator or root privileges; on Linux auto-redirect cannot be combined with an active TUN." />
+			<entry name="notice.auth" text="Each inbound credential is user:password and applies to port, socks-port, and mixed-port." />
+			<entry name="notice.secret" text="API tokens, passwords, and private keys are redacted in the preview; copy and download keep the original values." />
+			<entry name="notice.listeners" text="Listeners take precedence over the top-level ports; add advanced options such as allow-lan and fw-mark manually." />
+			<entry name="notice.feature" text="Some protocols (SSH, ShadowQUIC, Tailscale, Tor, NaiveProxy) require a build with the matching Cargo feature; NaiveProxy also needs an available Cronet library." />
+			<entry name="notice.dns" text="Without DNS enabled the system resolver is used; the fake-ip range must not overlap real routes." />
+			<entry name="notice.controller" text="Always set a secret when the controller listens beyond loopback." />
+		</locale>
+	</strings>
+	<ui title="@string/ui.title" brand="ClashRS" mark="C" eyebrow="@string/ui.eyebrow" description="@string/ui.description" format-field="format" export-hint="@string/ui.export-hint">
+		<section name="inbound" label="@string/section.inbound">
+			<notice text="@string/notice.auth" />
+		</section>
+		<section name="dns" label="@string/section.dns">
+			<notice text="@string/notice.dns" />
+		</section>
+		<section name="proxies" label="@string/section.proxies" detail="@string/notice.endpoint">
+			<notice text="@string/notice.proxyOpts" />
+			<notice text="@string/notice.feature" />
+		</section>
+		<section name="groups" label="@string/section.groups">
+			<notice text="@string/notice.groupRefs" />
+		</section>
+		<section name="rules" label="@string/section.rules">
+			<notice text="@string/notice.ruleOrder" />
+		</section>
+		<section name="providers" label="@string/section.providers" collapsed="true">
+			<notice text="@string/notice.providerPaths" />
+		</section>
+		<section name="controller" label="@string/section.controller">
+			<notice text="@string/notice.secret" />
+			<notice text="@string/notice.controller" />
+		</section>
+		<section name="tun" label="@string/section.tun" collapsed="true">
+			<notice text="@string/notice.tun" />
+		</section>
+		<section name="listeners" label="@string/section.listeners" collapsed="true">
+			<notice text="@string/notice.listeners" />
+		</section>
+		<section name="misc" label="@string/section.misc" collapsed="true" />
+	</ui>
+	<validators>
+		<validator name="required" kind="required" message="请填写此项。" />
+		<validator name="port" kind="integer" min="1" max="65535" message="端口必须是 1–65535 的整数。" />
+		<validator name="optionalPort" kind="optional-integer" min="1" max="65535" message="端口必须是 1–65535 的整数，或留空禁用。" />
+		<validator name="count" kind="integer" min="0" max="9007199254740991" message="请输入非负整数。" />
+		<validator name="optionalCount" kind="optional-integer" min="0" max="9007199254740991" message="请输入非负整数，或留空使用默认值。" />
+		<validator name="positive" kind="integer" min="1" max="9007199254740991" message="请输入大于 0 的整数。" />
+		<validator name="optionalPositive" kind="optional-integer" min="1" max="9007199254740991" message="请输入大于 0 的整数，或留空使用默认值。" />
+		<validator name="socket" kind="socket" message="请输入有效的 IP:端口；IPv6 使用方括号。" />
+		<validator name="uuid" kind="uuid" transform="trim lowercase" message="请输入非全零的标准 UUID。" />
+	</validators>
+	<rules>
+		<unique collection="groups" key="name" message="代理组名称重复。">
+			<source from="name" transform="trim" />
+		</unique>
+		<unique collection="groupMembers" key="group" message="同一代理组内的成员名称重复。">
+			<source from="group" transform="trim" />
+			<source from="proxy" transform="trim" />
+		</unique>
+		<unique collection="listeners" key="name" message="监听器名称重复。">
+			<source from="name" transform="trim" />
+		</unique>
+		<unique collection="proxyProviders" key="name" message="代理提供者名称重复。">
+			<source from="name" transform="trim" />
+		</unique>
+		<unique collection="ruleProviders" key="name" message="规则提供者名称重复。">
+			<source from="name" transform="trim" />
+		</unique>
+		<assert key="externalController" when="externalControllerInvalid" message="调度 API 地址必须是 IP:端口，或留空禁用。">
+			<use ref="externalControllerInvalid" />
+		</assert>
+		<assert key="dnsListen" when="dnsListenInvalid" message="DNS 监听地址必须是 IP:端口，或留空使用系统解析器。">
+			<use ref="dnsListenInvalid" />
+		</assert>
+	</rules>
+	<inputs>
+		<field name="format" type="enum" default="yaml" label="输出格式">
+			<option value="yaml" label="YAML（clash-rs 默认）" />
+			<option value="json" label="JSON" />
+		</field>
+		<field name="port" type="string" default="7890" section="inbound" label="HTTP 代理端口" placeholder="7890" widget="number" hint="设为 0 或不填写可禁用；端口必须唯一。" rule="port" />
+		<field name="socksPort" type="string" default="7891" section="inbound" label="SOCKS5 代理端口" placeholder="7891" widget="number" rule="port" />
+		<field name="mixedPort" type="string" default="7892" section="inbound" label="混合代理端口" placeholder="7892" widget="number" hint="同一端口同时接受 HTTP 与 SOCKS5。" rule="port" />
+		<field name="redirPort" type="string" default="" section="inbound" label="redir 透明代理端口" placeholder="留空禁用" widget="number" hint="Linux 重定向模式，需要 root。" rule="optionalPort" />
+		<field name="tproxyPort" type="string" default="" section="inbound" label="tproxy 透明代理端口" placeholder="留空禁用" widget="number" hint="Linux TPROXY，需要 CAP_NET_ADMIN。" rule="optionalPort" />
+		<field name="allowLan" type="boolean" default="false" section="inbound" label="允许局域网连接" hint="bind-address 设为非回环地址时会自动启用。" />
+		<field name="bindAddress" type="string" default="127.0.0.1" section="inbound" label="监听地址" placeholder="127.0.0.1" hint="可填 *、0.0.0.0、:: 或 localhost；非回环地址会自动开启 allow-lan。" />
+		<field name="mode" type="enum" default="rule" section="inbound" label="路由模式">
+			<option value="rule" label="rule（按规则分流）" description="按 rules 逐条匹配决定出站。" />
+			<option value="global" label="global（全局代理）" description="所有流量走代理组中的第一个出站。" />
+			<option value="direct" label="direct（全部直连）" description="绕过所有代理，直接连接目标。" />
+		</field>
+		<field name="logLevel" type="enum" default="info" section="inbound" label="日志级别">
+			<option value="trace" label="trace" />
+			<option value="debug" label="debug" />
+			<option value="info" label="info" />
+			<option value="warn" label="warn" />
+			<option value="error" label="error" />
+			<option value="off" label="off" />
+		</field>
+		<field name="ipv6" type="boolean" default="false" section="inbound" label="启用 IPv6" hint="关闭时 AAAA 查询返回空结果。" />
+		<field name="unifiedDelay" type="boolean" default="false" section="inbound" label="统一测速" hint="在已建立的 HTTP 连接上重新测量延迟。" />
+		<field name="interface" type="string" default="" section="inbound" label="出站网卡或地址" placeholder="en0" hint="按名称或本机 IP 选择出站接口；留空自动选择。" />
+		<field name="routingMark" type="string" default="" section="inbound" label="路由标记（fwmark）" placeholder="6666" widget="number" hint="仅 Linux；用于 iptables 避免回环。" rule="optionalCount" />
+		<collection name="authentication" initial-items="0" section="inbound" label="入站认证" add-label="＋ 添加账号" hint="按 用户名:密码 逐条填写，作用于 port、socks-port 与 mixed-port。">
+			<field name="credential" type="string" default="" label="账号与密码" placeholder="user:pass" rule="required" />
+		</collection>
+		<field name="dnsEnable" type="boolean" default="false" section="dns" label="启用内置 DNS" />
+		<field name="dnsIpv6" type="boolean" default="false" section="dns" label="DNS 返回 IPv6" when="dnsEnabled" />
+		<field name="dnsListen" type="string" default="" section="dns" label="DNS 监听地址" placeholder="127.0.0.1:53" hint="留空表示不开放本地 DNS 服务。" when="dnsEnabled" />
+		<field name="enhancedMode" type="enum" default="normal" section="dns" label="DNS 增强模式" when="dnsEnabled">
+			<option value="normal" label="normal（真实 IP）" description="解析并返回真实 IP。" />
+			<option value="fake-ip" label="fake-ip（虚假 IP）" description="返回 fake-ip 网段地址，连接时再解析真实 IP。" />
+			<option value="redir-host" label="redir-host（已弃用）" description="返回回环地址；建议改用 fake-ip。" />
+		</field>
+		<field name="fakeIpRange" type="string" default="198.18.0.1/16" section="dns" label="fake-ip 网段" placeholder="198.18.0.1/16" when="fakeIpMode" hint="不能与真实路由网段重叠。" />
+		<field name="useHosts" type="boolean" default="true" section="dns" label="解析时使用 hosts" when="dnsEnabled" />
+		<field name="fallbackGeoip" type="boolean" default="true" section="dns" label="按 GeoIP 选用 fallback" when="dnsEnabled" />
+		<field name="fallbackGeoipCode" type="string" default="CN" section="dns" label="fallback GeoIP 国家码" placeholder="CN" when="dnsEnabled" />
+		<field name="ednsIpv4" type="string" default="" section="dns" label="EDNS 客户端子网 IPv4" placeholder="1.2.3.0/24" when="dnsEnabled" />
+		<field name="ednsIpv6" type="string" default="" section="dns" label="EDNS 客户端子网 IPv6" placeholder="2001:db8::/56" when="dnsEnabled" />
+		<collection name="fakeIpFilter" initial-items="0" when="dnsEnabled" section="dns" label="fake-ip 例外域名" add-label="＋ 添加域名" hint="匹配的域名不返回 fake-ip，支持 *.example.com 等写法。">
+			<field name="pattern" type="string" default="" label="域名模式" placeholder="*.lan" rule="required" />
+		</collection>
+		<collection name="defaultNameserver" initial-items="1" when="dnsEnabled" section="dns" label="默认 DNS（引导）" add-label="＋ 添加服务器" hint="仅用于解析 DoH/DoT 服务器主机名，必须填写纯 IP。">
+			<field name="server" type="string" default="114.114.114.114" label="服务器" placeholder="114.114.114.114" rule="required" />
+		</collection>
+		<collection name="nameserver" initial-items="1" min-items="0" when="dnsEnabled" section="dns" label="主 DNS 服务器" add-label="＋ 添加服务器" hint="支持纯 IP、tls://、https://、dhcp://，可用 #proxy=名称 指定出站。">
+			<field name="server" type="string" default="223.5.5.5" label="服务器" placeholder="tls://1.1.1.1:853" rule="required" />
+		</collection>
+		<collection name="fallback" initial-items="0" when="dnsEnabled" section="dns" label="Fallback DNS" add-label="＋ 添加服务器" hint="与主 DNS 并发查询，按 fallback-filter 决定是否采用。">
+			<field name="server" type="string" default="" label="服务器" placeholder="tls://8.8.8.8:853" rule="required" />
+		</collection>
+		<collection name="fallbackIpcidr" initial-items="0" when="dnsEnabled" section="dns" label="Fallback IP 网段" add-label="＋ 添加网段" hint="主 DNS 结果落在这些网段时优先采用 fallback 结果。">
+			<field name="cidr" type="string" default="" label="CIDR" placeholder="240.0.0.0/4" rule="required" />
+		</collection>
+		<collection name="fallbackDomain" initial-items="0" when="dnsEnabled" section="dns" label="Fallback 域名" add-label="＋ 添加域名" hint="这些域名始终使用 fallback 结果。">
+			<field name="domain" type="string" default="" label="域名" placeholder="+.google.com" rule="required" />
+		</collection>
+		<collection name="proxyServerNameserver" initial-items="0" when="dnsEnabled" section="dns" label="代理服务器专用 DNS" add-label="＋ 添加服务器" hint="仅用于解析代理服务器主机名。">
+			<field name="server" type="string" default="" label="服务器" placeholder="8.8.8.8" rule="required" />
+		</collection>
+		<collection name="nameserverPolicy" initial-items="0" when="dnsEnabled" section="dns" label="按域名指定 DNS" add-label="＋ 添加策略" hint="键为域名或域名模式，值为 DNS 服务器。">
+			<field name="domain" type="string" default="" label="域名" placeholder="+.internal.example" rule="required" />
+			<field name="server" type="string" default="" label="服务器" placeholder="10.0.0.1" rule="required" />
+		</collection>
+		<collection name="proxies" initial-items="1" section="proxies" label="代理" add-label="＋ 添加代理" hint="每行一个出站；传输层嵌套选项需手动补充。">
+			<field name="name" type="string" default="proxy" label="名称" placeholder="proxy" hint="规则和代理组按此名称引用，必须唯一。" rule="required" />
+			<field name="type" type="enum" default="ss" label="类型">
+				<option value="direct" label="Direct（直连）" />
+				<option value="reject" label="Reject（拒绝）" />
+				<option value="ss" label="Shadowsocks" />
+				<option value="socks5" label="SOCKS5" />
+				<option value="vmess" label="VMess" />
+				<option value="vless" label="VLESS" />
+				<option value="trojan" label="Trojan" />
+				<option value="tuic" label="TUIC v5" />
+				<option value="hysteria2" label="Hysteria2" />
+				<option value="anytls" label="AnyTLS" />
+				<option value="naive" label="NaiveProxy" />
+				<option value="wireguard" label="WireGuard" />
+				<option value="ssh" label="SSH" />
+				<option value="shadowquic" label="ShadowQUIC" />
+				<option value="tailscale" label="Tailscale" />
+				<option value="tor" label="Tor" />
+			</field>
+			<field name="server" type="string" default="" label="服务器" placeholder="example.com" when="needsEndpoint" rule="required" />
+			<field name="port" type="string" default="443" label="端口" placeholder="443" widget="number" when="needsEndpoint" rule="port" />
+			<field name="udp" type="boolean" default="true" label="启用 UDP" when="proxyUdp" />
+			<field name="connectVia" type="string" default="" label="前置代理" placeholder="留空表示直连" when="proxyConnectVia" hint="通过另一个代理串联，别名 dialer-proxy。" />
+			<field name="username" type="string" default="" label="用户名" when="proxyUsername" />
+			<field name="password" type="string" default="" label="密码" widget="password" when="proxyPassword" hint="SSH 可用私钥认证；其余协议通常必须填写密码。" />
+			<field name="uuid" type="string" default="" label="UUID" placeholder="UUID" when="proxyUuid" rule="uuid" />
+			<field name="cipher" type="enum" default="aes-256-gcm" label="加密方式" when="proxyCipher">
+				<option value="aes-128-gcm" label="aes-128-gcm" />
+				<option value="aes-256-gcm" label="aes-256-gcm" />
+				<option value="chacha20-ietf-poly1305" label="chacha20-ietf-poly1305" />
+				<option value="2022-blake3-aes-128-gcm" label="2022-blake3-aes-128-gcm" />
+				<option value="2022-blake3-aes-256-gcm" label="2022-blake3-aes-256-gcm" />
+				<option value="auto" label="auto（VMess）" />
+				<option value="chacha20-poly1305" label="chacha20-poly1305（VMess）" />
+				<option value="none" label="none（VMess）" />
+			</field>
+			<field name="tls" type="boolean" default="false" label="启用 TLS" when="proxyTls" />
+			<field name="sni" type="string" default="" label="SNI" placeholder="example.com" when="proxySni" />
+			<field name="skipCert" type="boolean" default="false" label="跳过证书校验" when="proxySkipCert" hint="仅用于自签名测试环境。" />
+			<field name="serverName" type="string" default="" label="服务器名称" placeholder="example.com" when="proxyServerName" hint="作为 TLS SNI 或 WebSocket Host。" />
+			<field name="network" type="enum" default="tcp" label="传输层" when="proxyNetwork">
+				<option value="tcp" label="tcp" />
+				<option value="ws" label="ws" />
+				<option value="grpc" label="grpc" />
+				<option value="h2" label="h2" />
+			</field>
+			<field name="alterId" type="string" default="0" label="alterId" placeholder="0" widget="number" when="proxyVmess" hint="0 表示 AEAD；大于 0 表示旧版 MD5 认证。" rule="optionalCount" />
+			<field name="flow" type="string" default="" label="XTLS flow" placeholder="xtls-rprx-vision" when="proxyVless" hint="REALITY 与 XTLS Vision 需要填写。" />
+			<field name="congestion" type="enum" default="bbr" label="拥塞控制" when="proxyCongestion">
+				<option value="bbr" label="bbr" />
+				<option value="cubic" label="cubic" />
+				<option value="new_reno" label="new_reno" />
+			</field>
+			<field name="udpRelayMode" type="enum" default="native" label="UDP 中继模式" when="proxyTuic">
+				<option value="native" label="native" />
+				<option value="quic" label="quic" />
+			</field>
+			<field name="reduceRtt" type="boolean" default="false" label="0-RTT 握手" when="proxyTuic" />
+			<field name="obfs" type="string" default="" label="混淆类型" placeholder="salamander" when="proxyHysteria2" hint="目前仅支持 salamander。" />
+			<field name="obfsPassword" type="string" default="" label="混淆密码" widget="password" when="proxyHysteria2" />
+			<field name="ports" type="string" default="" label="端口跳跃" placeholder="10000-10010" when="proxyHysteria2" />
+			<field name="up" type="string" default="" label="上行带宽（Mbps）" placeholder="50" widget="number" when="proxyHysteria2" rule="optionalPositive" />
+			<field name="down" type="string" default="" label="下行带宽（Mbps）" placeholder="100" widget="number" when="proxyHysteria2" rule="optionalPositive" />
+			<field name="wgPrivateKey" type="string" default="" label="WireGuard 私钥" widget="password" when="proxyWireguard" rule="required" />
+			<field name="wgPublicKey" type="string" default="" label="WireGuard 公钥" when="proxyWireguard" rule="required" />
+			<field name="wgPresharedKey" type="string" default="" label="WireGuard 预共享密钥" widget="password" when="proxyWireguard" />
+			<field name="wgIp" type="string" default="" label="隧道内 IPv4" placeholder="10.0.0.2/32" when="proxyWireguard" rule="required" />
+			<field name="wgIpv6" type="string" default="" label="隧道内 IPv6" placeholder="fd86:ea04::2/128" when="proxyWireguard" />
+			<field name="wgMtu" type="string" default="" label="MTU" placeholder="1420" widget="number" when="proxyWireguard" rule="optionalPositive" />
+			<field name="wgRemoteDns" type="boolean" default="false" label="隧道内解析 DNS" when="proxyWireguard" />
+			<field name="sshPrivateKey" type="string" default="" label="SSH 私钥" widget="password" when="proxySsh" hint="与密码二选一；支持 PEM 或 OpenSSH 格式。" />
+			<field name="sqCongestion" type="enum" default="bbr" label="拥塞控制" when="proxyShadowquic">
+				<option value="bbr" label="bbr" />
+				<option value="new-reno" label="new-reno" />
+				<option value="cubic" label="cubic" />
+			</field>
+			<field name="sqZeroRtt" type="boolean" default="false" label="0-RTT" when="proxyShadowquic" />
+			<field name="tsAuthKey" type="string" default="" label="Tailscale 认证密钥" widget="password" when="proxyTailscale" />
+			<field name="tsHostname" type="string" default="" label="Tailscale 节点名" placeholder="clash-proxy" when="proxyTailscale" />
+			<field name="tsEphemeral" type="boolean" default="false" label="临时节点" when="proxyTailscale" hint="进程退出时从 Tailscale 网络移除该节点。" />
+			<field name="naiveQuic" type="boolean" default="false" label="使用 QUIC" when="proxyNaive" hint="关闭时使用 HTTP/2；开启后改用 QUIC。" />
+			<field name="concurrency" type="string" default="" label="并发连接数" placeholder="留空使用默认值" widget="number" when="proxyNaive" rule="optionalPositive" />
+			<field name="caCert" type="string" default="" label="受信任 CA 证书" placeholder="/path/to/ca.pem" when="proxyNaive" hint="文件路径或内联 PEM；用于自签名或私有 CA 服务端。" />
+			<field name="cronetLibPath" type="string" default="" label="Cronet 库路径" placeholder="/path/to/libcronet.so" when="proxyNaive" hint="留空使用随构建提供的 Cronet。" />
+			<field name="requestTimeout" type="string" default="" label="连接超时（毫秒）" placeholder="留空使用默认值" widget="number" when="proxyNaive" rule="optionalPositive" />
+		</collection>
+		<collection name="groups" initial-items="1" section="groups" label="代理组" add-label="＋ 添加代理组">
+			<field name="name" type="string" default="Proxy" label="组名称" placeholder="Proxy" rule="required" />
+			<field name="type" type="enum" default="select" label="类型">
+				<option value="select" label="select（手动选择）" />
+				<option value="url-test" label="url-test（延迟最低）" />
+				<option value="fallback" label="fallback（按顺序故障转移）" />
+				<option value="load-balance" label="load-balance（负载均衡）" />
+				<option value="relay" label="relay（串联）" />
+				<option value="smart" label="smart（自适应）" />
+			</field>
+			<field name="url" type="string" default="http://www.gstatic.com/generate_204" label="测速地址" placeholder="http://www.gstatic.com/generate_204" when="groupUrl" rule="required" />
+			<field name="interval" type="string" default="300" label="测速间隔（秒）" placeholder="300" widget="number" when="groupInterval" rule="positive" />
+			<field name="lazy" type="boolean" default="true" label="空闲时跳过测速" when="groupHealthCheck" />
+			<field name="tolerance" type="string" default="" label="切换容差（毫秒）" placeholder="50" widget="number" when="groupHealthCheck" rule="optionalCount" />
+			<field name="strategy" type="enum" default="round-robin" label="负载均衡策略" when="groupLoadBalance">
+				<option value="round-robin" label="round-robin" />
+				<option value="consistent-hashing" label="consistent-hashing" />
+				<option value="sticky-session" label="sticky-session" />
+			</field>
+			<field name="icon" type="string" default="" label="图标地址" placeholder="https://example.com/icon.png" />
+			<field name="maxRetries" type="string" default="" label="最大重试次数" placeholder="3" widget="number" when="groupSmart" rule="optionalCount" />
+		</collection>
+		<collection name="groupMembers" initial-items="0" section="groups" label="组成员" add-label="＋ 添加成员" hint="把代理名称分配到对应代理组；名称必须与代理或内置 DIRECT/REJECT 一致。">
+			<field name="group" type="string" default="Proxy" label="所属组" placeholder="Proxy" rule="required" />
+			<field name="proxy" type="string" default="" label="代理名称" placeholder="proxy" rule="required" />
+		</collection>
+		<collection name="groupProviders" initial-items="0" section="groups" label="组提供者" add-label="＋ 添加提供者" hint="把代理提供者分配给对应代理组，输出为 use 列表。">
+			<field name="group" type="string" default="Proxy" label="所属组" placeholder="Proxy" rule="required" />
+			<field name="provider" type="string" default="" label="提供者名称" placeholder="remote-proxies" rule="required" />
+		</collection>
+		<collection name="rules" initial-items="1" section="rules" label="路由规则" add-label="＋ 添加规则" hint="例如 DOMAIN-SUFFIX,example.com,Proxy 或 MATCH,DIRECT。">
+			<field name="rule" type="string" default="MATCH,Proxy" label="规则" placeholder="DOMAIN-SUFFIX,example.com,Proxy" rule="required" />
+		</collection>
+		<collection name="ruleProviders" initial-items="0" section="providers" label="规则提供者" add-label="＋ 添加规则提供者">
+			<field name="name" type="string" default="remote-rules" label="名称" placeholder="remote-rules" rule="required" />
+			<field name="type" type="enum" default="http" label="类型">
+				<option value="http" label="http（远程）" />
+				<option value="file" label="file（本地文件）" />
+			</field>
+			<field name="url" type="string" default="" label="下载地址" placeholder="https://example.com/rules.yaml" when="providerHttp" rule="required" />
+			<field name="path" type="string" default="./ruleset/remote-rules.yaml" label="本地路径" placeholder="./ruleset/remote-rules.yaml" hint="http 类型同时用作缓存路径。" />
+			<field name="interval" type="string" default="86400" label="更新间隔（秒）" placeholder="86400" widget="number" rule="positive" />
+			<field name="behavior" type="enum" default="classical" label="规则集行为">
+				<option value="domain" label="domain" />
+				<option value="ipcidr" label="ipcidr" />
+				<option value="classical" label="classical" />
+			</field>
+			<field name="format" type="enum" default="yaml" label="格式">
+				<option value="yaml" label="yaml" />
+				<option value="text" label="text" />
+				<option value="mrs" label="mrs" />
+			</field>
+		</collection>
+		<collection name="proxyProviders" initial-items="0" section="providers" label="代理提供者" add-label="＋ 添加代理提供者">
+			<field name="name" type="string" default="remote-proxies" label="名称" placeholder="remote-proxies" rule="required" />
+			<field name="type" type="enum" default="http" label="类型">
+				<option value="http" label="http（订阅）" />
+				<option value="file" label="file（本地文件）" />
+			</field>
+			<field name="url" type="string" default="" label="订阅地址" placeholder="https://example.com/subscription" when="providerHttp" rule="required" />
+			<field name="path" type="string" default="./providers/remote.yaml" label="本地路径" placeholder="./providers/remote.yaml" hint="http 类型同时用作缓存路径。" />
+			<field name="interval" type="string" default="86400" label="更新间隔（秒）" placeholder="86400" widget="number" rule="positive" />
+		</collection>
+		<field name="externalController" type="string" default="127.0.0.1:9090" section="controller" label="调度 API 地址" placeholder="127.0.0.1:9090" hint="留空禁用；非回环地址务必设置令牌。" />
+		<field name="externalUi" type="string" default="" section="controller" label="面板目录" placeholder="public" hint="相对进程工作目录的静态面板目录，留空则不启用外部面板。" />
+		<field name="externalUiUrl" type="string" default="" section="controller" label="面板下载地址" placeholder="留空不自动下载" hint="支持 zip 或 tgz；可追加 #force=true。" />
+		<field name="secret" type="string" default="" section="controller" label="调度 API 令牌" widget="password" placeholder="留空表示不鉴权" />
+		<field name="tunEnable" type="boolean" default="false" section="tun" label="启用 TUN" />
+		<field name="tunDeviceId" type="string" default="utun1989" section="tun" label="设备标识" placeholder="utun1989" when="tunEnabled" hint="macOS 需要 utun 前缀；Linux 可用 dev://tun0。" />
+		<field name="tunStack" type="string" default="" section="tun" label="网络栈" placeholder="system" when="tunEnabled" hint="留空使用默认；可选 system、gvisor、mixed。" />
+		<field name="tunGateway" type="string" default="198.18.0.1/24" section="tun" label="TUN IPv4 地址" placeholder="198.18.0.1/24" when="tunEnabled" />
+		<field name="tunGatewayV6" type="string" default="" section="tun" label="TUN IPv6 地址" placeholder="fd00:fac::1/64" when="tunEnabled" hint="填写后启用 TUN 内 IPv6。" />
+		<field name="tunRouteAll" type="boolean" default="true" section="tun" label="默认路由指向 TUN" when="tunEnabled" />
+		<field name="tunAutoRoute" type="boolean" default="false" section="tun" label="自动管理路由" when="tunEnabled" hint="启用后由路由地址列表决定接管范围。" />
+		<field name="tunAutoRedirect" type="boolean" default="false" section="tun" label="自动重定向" when="tunEnabled" hint="Linux 上不能与已启用的 TUN 同时使用。" />
+		<field name="tunMtu" type="string" default="" section="tun" label="MTU" placeholder="1500" widget="number" when="tunEnabled" rule="optionalPositive" />
+		<field name="tunDnsHijack" type="boolean" default="false" section="tun" label="劫持 DNS 查询" when="tunEnabled" hint="把 TUN 内的 UDP 53 流量交给内置 DNS。" />
+		<field name="tunSoMark" type="string" default="" section="tun" label="so-mark" placeholder="0" widget="number" when="tunEnabled" rule="optionalCount" />
+		<field name="tunRouteTable" type="string" default="" section="tun" label="策略路由表" placeholder="2468" widget="number" when="tunEnabled" rule="optionalCount" />
+		<collection name="listeners" initial-items="0" section="listeners" label="监听器" add-label="＋ 添加监听器" hint="监听器优先于顶层端口，适合精细控制。">
+			<field name="name" type="string" default="http-in" label="名称" placeholder="http-in" rule="required" />
+			<field name="type" type="enum" default="http" label="类型">
+				<option value="http" label="http" />
+				<option value="socks" label="socks" />
+				<option value="mixed" label="mixed" />
+				<option value="tunnel" label="tunnel" />
+				<option value="tproxy" label="tproxy" />
+				<option value="redir" label="redir" />
+				<option value="shadowsocks" label="shadowsocks" />
+				<option value="anytls" label="anytls" />
+			</field>
+			<field name="listen" type="string" default="127.0.0.1" label="监听地址" placeholder="127.0.0.1" hint="可填 0.0.0.0 接受所有接口。" rule="required" />
+			<field name="port" type="string" default="7890" label="端口" placeholder="7890" widget="number" rule="port" />
+			<field name="udp" type="boolean" default="true" label="启用 UDP" when="listenerUdp" />
+			<field name="target" type="string" default="" label="转发目标" placeholder="192.168.1.1:80" when="listenerTunnel" rule="required" />
+			<field name="cipher" type="string" default="2022-blake3-aes-256-gcm" label="加密方式" placeholder="2022-blake3-aes-256-gcm" when="listenerShadowsocks" />
+			<field name="password" type="string" default="" label="密码" widget="password" when="listenerAuth" rule="required" />
+			<field name="fwMark" type="string" default="" label="fw-mark" placeholder="0" widget="number" rule="optionalCount" />
+		</collection>
+		<collection name="hosts" initial-items="0" section="misc" label="静态 hosts" add-label="＋ 添加记录" hint="键为域名或通配模式，值为 IP。">
+			<field name="host" type="string" default="" label="域名" placeholder="*.example.internal" rule="required" />
+			<field name="address" type="string" default="" label="地址" placeholder="192.168.1.100" rule="required" />
+		</collection>
+		<field name="tcpBufferSize" type="string" default="" section="misc" label="TCP 缓冲大小（字节）" placeholder="65536" widget="number" rule="optionalCount" />
+		<field name="ignoreResolveFail" type="boolean" default="false" section="misc" label="忽略解析失败" />
+		<field name="mmdb" type="string" default="" section="misc" label="GeoIP 数据库路径" placeholder="Country.mmdb" />
+		<field name="mmdbDownloadUrl" type="string" default="" section="misc" label="GeoIP 下载地址" placeholder="https://example.com/Country.mmdb" />
+		<field name="asnMmdb" type="string" default="" section="misc" label="ASN 数据库路径" placeholder="Country-asn.mmdb" />
+		<field name="asnMmdbDownloadUrl" type="string" default="" section="misc" label="ASN 下载地址" placeholder="https://example.com/Country-asn.mmdb" />
+		<field name="geosite" type="string" default="" section="misc" label="GeoSite 数据库路径" placeholder="geosite.dat" />
+		<field name="geositeDownloadUrl" type="string" default="" section="misc" label="GeoSite 下载地址" placeholder="https://example.com/geosite.dat" />
+		<field name="profileStoreSelected" type="boolean" default="true" section="misc" label="保存手动选择" hint="把 select 组的选择写入 cache.db。" />
+		<field name="profileStoreFakeIp" type="boolean" default="false" section="misc" label="保存 fake-ip 映射" />
+		<field name="profileStoreSmartStats" type="boolean" default="true" section="misc" label="保存 smart 统计" />
+	</inputs>
+	<conditions>
+		<condition name="externalControllerSet">
+			<valid from="/externalController" rule="required" />
+		</condition>
+		<condition name="externalControllerInvalid">
+			<all>
+				<valid from="/externalController" rule="required" />
+				<not><valid from="/externalController" rule="socket" /></not>
+			</all>
+		</condition>
+		<condition name="dnsEnabled">
+			<truthy from="/dnsEnable" />
+		</condition>
+		<condition name="dnsListenSet">
+			<valid from="/dnsListen" rule="socket" />
+		</condition>
+		<condition name="dnsListenInvalid">
+			<all>
+				<valid from="/dnsListen" rule="required" />
+				<not><valid from="/dnsListen" rule="socket" /></not>
+			</all>
+		</condition>
+		<condition name="fakeIpMode">
+			<eq from="/enhancedMode" value="fake-ip" />
+		</condition>
+		<condition name="ednsIpv4Set">
+			<valid from="/ednsIpv4" rule="required" />
+		</condition>
+		<condition name="ednsIpv6Set">
+			<valid from="/ednsIpv6" rule="required" />
+		</condition>
+		<condition name="ednsSet">
+			<any>
+				<use ref="ednsIpv4Set" />
+				<use ref="ednsIpv6Set" />
+			</any>
+		</condition>
+		<condition name="tunEnabled">
+			<truthy from="/tunEnable" />
+		</condition>
+		<condition name="tunStackSet">
+			<valid from="/tunStack" rule="required" />
+		</condition>
+		<condition name="tunGatewayV6Set">
+			<valid from="/tunGatewayV6" rule="required" />
+		</condition>
+		<condition name="tunMtuSet">
+			<valid from="/tunMtu" rule="positive" />
+		</condition>
+		<condition name="tunSoMarkSet">
+			<valid from="/tunSoMark" rule="count" />
+		</condition>
+		<condition name="tunRouteTableSet">
+			<valid from="/tunRouteTable" rule="count" />
+		</condition>
+		<condition name="secretSet">
+			<valid from="/secret" rule="required" />
+		</condition>
+		<condition name="externalUiSet">
+			<valid from="/externalUi" rule="required" />
+		</condition>
+		<condition name="externalUiUrlSet">
+			<valid from="/externalUiUrl" rule="required" />
+		</condition>
+		<condition name="interfaceSet">
+			<valid from="/interface" rule="required" />
+		</condition>
+		<condition name="routingMarkSet">
+			<valid from="/routingMark" rule="count" />
+		</condition>
+		<condition name="redirPortSet">
+			<valid from="/redirPort" rule="port" />
+		</condition>
+		<condition name="tproxyPortSet">
+			<valid from="/tproxyPort" rule="port" />
+		</condition>
+		<condition name="tcpBufferSet">
+			<valid from="/tcpBufferSize" rule="count" />
+		</condition>
+		<condition name="mmdbSet">
+			<valid from="/mmdb" rule="required" />
+		</condition>
+		<condition name="mmdbUrlSet">
+			<valid from="/mmdbDownloadUrl" rule="required" />
+		</condition>
+		<condition name="asnMmdbSet">
+			<valid from="/asnMmdb" rule="required" />
+		</condition>
+		<condition name="asnMmdbUrlSet">
+			<valid from="/asnMmdbDownloadUrl" rule="required" />
+		</condition>
+		<condition name="geositeSet">
+			<valid from="/geosite" rule="required" />
+		</condition>
+		<condition name="geositeUrlSet">
+			<valid from="/geositeDownloadUrl" rule="required" />
+		</condition>
+		<condition name="typeSs">
+			<eq from="type" value="ss" />
+		</condition>
+		<condition name="typeSocks5">
+			<eq from="type" value="socks5" />
+		</condition>
+		<condition name="typeVmess">
+			<eq from="type" value="vmess" />
+		</condition>
+		<condition name="typeVless">
+			<eq from="type" value="vless" />
+		</condition>
+		<condition name="typeTrojan">
+			<eq from="type" value="trojan" />
+		</condition>
+		<condition name="typeTuic">
+			<eq from="type" value="tuic" />
+		</condition>
+		<condition name="typeHysteria2">
+			<eq from="type" value="hysteria2" />
+		</condition>
+		<condition name="typeAnytls">
+			<eq from="type" value="anytls" />
+		</condition>
+		<condition name="typeWireguard">
+			<eq from="type" value="wireguard" />
+		</condition>
+		<condition name="typeSsh">
+			<eq from="type" value="ssh" />
+		</condition>
+		<condition name="typeShadowquic">
+			<eq from="type" value="shadowquic" />
+		</condition>
+		<condition name="typeTailscale">
+			<eq from="type" value="tailscale" />
+		</condition>
+		<condition name="typeTor">
+			<eq from="type" value="tor" />
+		</condition>
+		<condition name="typeNaive">
+			<eq from="type" value="naive" />
+		</condition>
+		<condition name="typeDirect">
+			<eq from="type" value="direct" />
+		</condition>
+		<condition name="typeReject">
+			<eq from="type" value="reject" />
+		</condition>
+		<condition name="needsEndpoint">
+			<not>
+				<any>
+					<use ref="typeTor" />
+					<use ref="typeTailscale" />
+					<use ref="typeDirect" />
+					<use ref="typeReject" />
+				</any>
+			</not>
+		</condition>
+		<condition name="proxyUdp">
+			<any>
+				<use ref="typeSs" />
+				<use ref="typeSocks5" />
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+				<use ref="typeTrojan" />
+				<use ref="typeAnytls" />
+				<use ref="typeWireguard" />
+				<use ref="typeNaive" />
+			</any>
+		</condition>
+		<condition name="proxyUsername">
+			<any>
+				<use ref="typeSocks5" />
+				<use ref="typeSsh" />
+				<use ref="typeShadowquic" />
+				<use ref="typeNaive" />
+			</any>
+		</condition>
+		<condition name="proxyPassword">
+			<any>
+				<use ref="typeSs" />
+				<use ref="typeSocks5" />
+				<use ref="typeTrojan" />
+				<use ref="typeTuic" />
+				<use ref="typeHysteria2" />
+				<use ref="typeAnytls" />
+				<use ref="typeSsh" />
+				<use ref="typeShadowquic" />
+				<use ref="typeNaive" />
+			</any>
+		</condition>
+		<condition name="passwordSet">
+			<valid from="password" rule="required" />
+		</condition>
+		<condition name="proxyUuid">
+			<any>
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+				<use ref="typeTuic" />
+			</any>
+		</condition>
+		<condition name="proxyCipher">
+			<any>
+				<use ref="typeSs" />
+				<use ref="typeVmess" />
+			</any>
+		</condition>
+		<condition name="proxyTls">
+			<any>
+				<use ref="typeSocks5" />
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+			</any>
+		</condition>
+		<condition name="proxySni">
+			<any>
+				<use ref="typeSocks5" />
+				<use ref="typeTrojan" />
+				<use ref="typeTuic" />
+				<use ref="typeHysteria2" />
+				<use ref="typeAnytls" />
+				<use ref="typeNaive" />
+			</any>
+		</condition>
+		<condition name="proxySkipCert">
+			<any>
+				<use ref="typeSocks5" />
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+				<use ref="typeTrojan" />
+				<use ref="typeTuic" />
+				<use ref="typeHysteria2" />
+				<use ref="typeAnytls" />
+				<use ref="typeNaive" />
+			</any>
+		</condition>
+		<condition name="proxyServerName">
+			<any>
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+				<use ref="typeShadowquic" />
+			</any>
+		</condition>
+		<condition name="proxyNetwork">
+			<any>
+				<use ref="typeVmess" />
+				<use ref="typeVless" />
+			</any>
+		</condition>
+		<condition name="proxyVmess">
+			<use ref="typeVmess" />
+		</condition>
+		<condition name="proxyVless">
+			<use ref="typeVless" />
+		</condition>
+		<condition name="proxyTuic">
+			<use ref="typeTuic" />
+		</condition>
+		<condition name="proxyNaive">
+			<use ref="typeNaive" />
+		</condition>
+		<condition name="proxyCongestion">
+			<any>
+				<use ref="proxyTuic" />
+				<use ref="proxyNaive" />
+			</any>
+		</condition>
+		<condition name="proxyHysteria2">
+			<use ref="typeHysteria2" />
+		</condition>
+		<condition name="proxyWireguard">
+			<use ref="typeWireguard" />
+		</condition>
+		<condition name="proxySsh">
+			<use ref="typeSsh" />
+		</condition>
+		<condition name="proxyShadowquic">
+			<use ref="typeShadowquic" />
+		</condition>
+		<condition name="proxyTailscale">
+			<use ref="typeTailscale" />
+		</condition>
+		<condition name="proxyConnectVia">
+			<not>
+				<any>
+					<use ref="typeTor" />
+					<use ref="typeDirect" />
+					<use ref="typeReject" />
+				</any>
+			</not>
+		</condition>
+		<condition name="sniSet">
+			<valid from="sni" rule="required" />
+		</condition>
+		<condition name="serverNameSet">
+			<valid from="serverName" rule="required" />
+		</condition>
+		<condition name="connectViaSet">
+			<valid from="connectVia" rule="required" />
+		</condition>
+		<condition name="sshKeyReady">
+			<all>
+				<use ref="proxySsh" />
+				<use ref="sshPrivateKeySet" />
+			</all>
+		</condition>
+		<condition name="privateKeySet">
+			<any>
+				<use ref="proxyWireguard" />
+				<use ref="sshKeyReady" />
+			</any>
+		</condition>
+		<condition name="alterIdSet">
+			<valid from="alterId" rule="count" />
+		</condition>
+		<condition name="flowSet">
+			<valid from="flow" rule="required" />
+		</condition>
+		<condition name="obfsSet">
+			<valid from="obfs" rule="required" />
+		</condition>
+		<condition name="obfsPasswordSet">
+			<valid from="obfsPassword" rule="required" />
+		</condition>
+		<condition name="portsSet">
+			<valid from="ports" rule="required" />
+		</condition>
+		<condition name="upSet">
+			<valid from="up" rule="positive" />
+		</condition>
+		<condition name="downSet">
+			<valid from="down" rule="positive" />
+		</condition>
+		<condition name="wgPskSet">
+			<valid from="wgPresharedKey" rule="required" />
+		</condition>
+		<condition name="wgIpv6Set">
+			<valid from="wgIpv6" rule="required" />
+		</condition>
+		<condition name="wgMtuSet">
+			<valid from="wgMtu" rule="positive" />
+		</condition>
+		<condition name="sshPrivateKeySet">
+			<valid from="sshPrivateKey" rule="required" />
+		</condition>
+		<condition name="tsHostnameSet">
+			<valid from="tsHostname" rule="required" />
+		</condition>
+		<condition name="concurrencySet">
+			<valid from="concurrency" rule="required" />
+		</condition>
+		<condition name="caCertSet">
+			<valid from="caCert" rule="required" />
+		</condition>
+		<condition name="cronetLibSet">
+			<valid from="cronetLibPath" rule="required" />
+		</condition>
+		<condition name="requestTimeoutSet">
+			<valid from="requestTimeout" rule="required" />
+		</condition>
+		<condition name="groupUrlTest">
+			<eq from="type" value="url-test" />
+		</condition>
+		<condition name="groupFallback">
+			<eq from="type" value="fallback" />
+		</condition>
+		<condition name="groupLoadBalance">
+			<eq from="type" value="load-balance" />
+		</condition>
+		<condition name="groupSmart">
+			<eq from="type" value="smart" />
+		</condition>
+		<condition name="groupUrl">
+			<any>
+				<use ref="groupUrlTest" />
+				<use ref="groupFallback" />
+				<use ref="groupLoadBalance" />
+			</any>
+		</condition>
+		<condition name="groupHealthCheck">
+			<any>
+				<use ref="groupUrlTest" />
+				<use ref="groupFallback" />
+			</any>
+		</condition>
+		<condition name="groupInterval">
+			<any>
+				<use ref="groupUrlTest" />
+				<use ref="groupFallback" />
+				<use ref="groupLoadBalance" />
+			</any>
+		</condition>
+		<condition name="toleranceSet">
+			<valid from="tolerance" rule="count" />
+		</condition>
+		<condition name="iconSet">
+			<valid from="icon" rule="required" />
+		</condition>
+		<condition name="maxRetriesSet">
+			<valid from="maxRetries" rule="count" />
+		</condition>
+		<condition name="providerHttp">
+			<eq from="type" value="http" />
+		</condition>
+		<condition name="pathSet">
+			<valid from="path" rule="required" />
+		</condition>
+		<condition name="listenerUdp">
+			<any>
+				<eq from="type" value="socks" />
+				<eq from="type" value="mixed" />
+				<eq from="type" value="tproxy" />
+				<eq from="type" value="shadowsocks" />
+				<eq from="type" value="anytls" />
+			</any>
+		</condition>
+		<condition name="listenerTunnel">
+			<eq from="type" value="tunnel" />
+		</condition>
+		<condition name="listenerShadowsocks">
+			<eq from="type" value="shadowsocks" />
+		</condition>
+		<condition name="listenerAuth">
+			<any>
+				<eq from="type" value="shadowsocks" />
+				<eq from="type" value="anytls" />
+			</any>
+		</condition>
+		<condition name="fwMarkSet">
+			<valid from="fwMark" rule="count" />
+		</condition>
+		<condition name="alterIdShown">
+			<all>
+				<use ref="proxyVmess" />
+				<use ref="alterIdSet" />
+			</all>
+		</condition>
+		<condition name="connectViaShown">
+			<all>
+				<use ref="proxyConnectVia" />
+				<use ref="connectViaSet" />
+			</all>
+		</condition>
+		<condition name="sniShown">
+			<all>
+				<use ref="proxySni" />
+				<use ref="sniSet" />
+			</all>
+		</condition>
+		<condition name="serverNameShown">
+			<all>
+				<use ref="proxyServerName" />
+				<use ref="serverNameSet" />
+			</all>
+		</condition>
+		<condition name="passwordShown">
+			<all>
+				<use ref="proxyPassword" />
+				<use ref="passwordSet" />
+			</all>
+		</condition>
+		<condition name="flowShown">
+			<all>
+				<use ref="proxyVless" />
+				<use ref="flowSet" />
+			</all>
+		</condition>
+		<condition name="obfsShown">
+			<all>
+				<use ref="proxyHysteria2" />
+				<use ref="obfsSet" />
+			</all>
+		</condition>
+		<condition name="obfsPasswordShown">
+			<all>
+				<use ref="proxyHysteria2" />
+				<use ref="obfsPasswordSet" />
+			</all>
+		</condition>
+		<condition name="portsShown">
+			<all>
+				<use ref="proxyHysteria2" />
+				<use ref="portsSet" />
+			</all>
+		</condition>
+		<condition name="upShown">
+			<all>
+				<use ref="proxyHysteria2" />
+				<use ref="upSet" />
+			</all>
+		</condition>
+		<condition name="downShown">
+			<all>
+				<use ref="proxyHysteria2" />
+				<use ref="downSet" />
+			</all>
+		</condition>
+		<condition name="wgPskShown">
+			<all>
+				<use ref="proxyWireguard" />
+				<use ref="wgPskSet" />
+			</all>
+		</condition>
+		<condition name="wgIpv6Shown">
+			<all>
+				<use ref="proxyWireguard" />
+				<use ref="wgIpv6Set" />
+			</all>
+		</condition>
+		<condition name="wgMtuShown">
+			<all>
+				<use ref="proxyWireguard" />
+				<use ref="wgMtuSet" />
+			</all>
+		</condition>
+		<condition name="tsHostnameShown">
+			<all>
+				<use ref="proxyTailscale" />
+				<use ref="tsHostnameSet" />
+			</all>
+		</condition>
+		<condition name="toleranceShown">
+			<all>
+				<use ref="groupHealthCheck" />
+				<use ref="toleranceSet" />
+			</all>
+		</condition>
+		<condition name="maxRetriesShown">
+			<all>
+				<use ref="groupSmart" />
+				<use ref="maxRetriesSet" />
+			</all>
+		</condition>
+	</conditions>
+	<outputs>
+		<object name="config" label="ClashRS 配置" filename="config" command="clash-rs -c {filename}">
+			<integer name="port" from="/port" transform="integer" description="HTTP 代理监听端口。" />
+			<integer name="socks-port" from="/socksPort" transform="integer" description="SOCKS5 代理监听端口。" />
+			<integer name="mixed-port" from="/mixedPort" transform="integer" description="HTTP 与 SOCKS5 共用的监听端口。" />
+			<integer name="redir-port" from="/redirPort" transform="integer" when="redirPortSet" description="Linux redir 透明代理端口，需要 root。" />
+			<integer name="tproxy-port" from="/tproxyPort" transform="integer" when="tproxyPortSet" description="Linux TPROXY 透明代理端口。" />
+			<boolean name="allow-lan" from="/allowLan" description="是否接受局域网内其他主机的连接。" />
+			<string name="bind-address" from="/bindAddress" transform="trim" description="所有入站端口的监听地址。" />
+			<enum name="mode" from="/mode" options="mode" description="遍历规则时的路由模式。" />
+			<enum name="log-level" from="/logLevel" options="logLevel" description="运行日志级别。" />
+			<boolean name="ipv6" from="/ipv6" description="是否允许 IPv6；关闭时 AAAA 查询返回空结果。" />
+			<boolean name="unified-delay" from="/unifiedDelay" description="在已建立的 HTTP 连接上重新测量延迟。" />
+			<string name="interface" from="/interface" transform="trim" when="interfaceSet" description="出站使用的网卡名称或本机地址。" />
+			<integer name="routing-mark" from="/routingMark" transform="integer" when="routingMarkSet" description="Linux 出站数据包的 fwmark，用于避免路由回环。" />
+			<list name="authentication" from="/authentication" omit-empty="true" description="port、socks-port 与 mixed-port 的入站认证，每条为 用户名:密码。">
+				<string from="credential" transform="trim" secret="true" description="一条入站认证凭据。" />
+			</list>
+			<string name="external-controller" from="/externalController" transform="trim" when="externalControllerSet" description="REST API 监听地址，留空表示禁用。" />
+			<string name="external-ui" from="/externalUi" transform="trim" when="externalUiSet" description="静态面板目录，相对进程工作目录。" />
+			<string name="external-ui-url" from="/externalUiUrl" transform="trim" when="externalUiUrlSet" description="自动下载面板的地址，支持 zip 与 tgz。" />
+			<string name="secret" from="/secret" secret="true" when="secretSet" description="REST API 鉴权令牌，属于敏感信息。" />
+			<object name="dns" when="dnsEnabled" description="内置 DNS 解析与本地 DNS 服务。">
+				<boolean name="enable" from="/dnsEnable" description="启用内置 DNS；关闭时使用系统解析器。" />
+				<boolean name="ipv6" from="/dnsIpv6" description="是否返回 AAAA 记录。" />
+				<string name="listen" from="/dnsListen" transform="trim" when="dnsListenSet" description="本地 DNS 服务监听地址；省略则不开放服务。" />
+				<enum name="enhanced-mode" from="/enhancedMode" options="enhancedMode" description="DNS 增强模式：normal、fake-ip 或 redir-host。" />
+				<string name="fake-ip-range" from="/fakeIpRange" transform="trim" when="fakeIpMode" description="fake-ip 地址池网段。" />
+				<list name="fake-ip-filter" from="/fakeIpFilter" omit-empty="true" description="不返回 fake-ip 的域名模式。">
+					<string from="pattern" transform="trim" description="一个域名匹配模式。" />
+				</list>
+				<boolean name="use-hosts" from="/useHosts" description="解析时是否使用顶层 hosts 表。" />
+				<list name="default-nameserver" from="/defaultNameserver" omit-empty="true" description="仅用于解析 DoH/DoT 主机名的引导 DNS。">
+					<string from="server" transform="trim" description="引导 DNS 服务器地址。" />
+				</list>
+				<list name="nameserver" from="/nameserver" omit-empty="true" description="主 DNS 服务器列表，支持 IP、DoT、DoH 与 DHCP。">
+					<string from="server" transform="trim" description="主 DNS 服务器，可用 #proxy=名称 指定出站。" />
+				</list>
+				<list name="fallback" from="/fallback" omit-empty="true" description="与主 DNS 并发查询的备用服务器。">
+					<string from="server" transform="trim" description="备用 DNS 服务器地址。" />
+				</list>
+				<object name="fallback-filter" description="决定何时采用 fallback 结果。">
+					<boolean name="geoip" from="/fallbackGeoip" description="按 IP 归属国家决定是否采用 fallback。" />
+					<string name="geoip-code" from="/fallbackGeoipCode" transform="trim" description="被视为本地的国家码。" />
+					<list name="ipcidr" from="/fallbackIpcidr" omit-empty="true" description="主 DNS 结果落在这些网段时采用 fallback。">
+						<string from="cidr" transform="trim" description="一个 CIDR 网段。" />
+					</list>
+					<list name="domain" from="/fallbackDomain" omit-empty="true" description="始终使用 fallback 的域名。">
+						<string from="domain" transform="trim" description="一个域名模式。" />
+					</list>
+				</object>
+				<list name="proxy-server-nameserver" from="/proxyServerNameserver" omit-empty="true" description="仅用于解析代理服务器主机名的 DNS。">
+					<string from="server" transform="trim" description="代理服务器专用 DNS 地址。" />
+				</list>
+				<record name="nameserver-policy" from="/nameserverPolicy" key="domain" key-transform="trim" omit-empty="true" description="按域名指定 DNS 服务器。">
+					<string from="server" transform="trim" description="该域名使用的 DNS 服务器。" />
+				</record>
+				<object name="edns-client-subnet" when="ednsSet" description="随上游查询发送的 EDNS 客户端子网。">
+					<string name="ipv4" from="/ednsIpv4" transform="trim" when="ednsIpv4Set" description="IPv4 子网。" />
+					<string name="ipv6" from="/ednsIpv6" transform="trim" when="ednsIpv6Set" description="IPv6 子网。" />
+				</object>
+			</object>
+			<list name="proxies" from="/proxies" omit-empty="true" description="出站代理列表。">
+				<object description="一个出站代理。">
+					<string name="name" from="name" transform="trim" description="规则与代理组引用的代理名称。" />
+					<string name="type" from="type" description="代理协议类型。" />
+					<string name="server" from="server" transform="trim" when="needsEndpoint" description="代理服务器域名或 IP。" />
+					<integer name="port" from="port" transform="integer" when="needsEndpoint" description="代理服务器端口。" />
+					<boolean name="udp" from="udp" when="proxyUdp" description="是否转发 UDP 流量。" />
+					<string name="connect-via" from="connectVia" transform="trim" when="connectViaShown" description="串联时使用的前置代理名称。" />
+					<string name="username" from="username" transform="trim" when="proxyUsername" description="认证用户名。" />
+					<string name="password" from="password" secret="true" when="passwordShown" description="认证密码，属于敏感信息。" />
+					<string name="uuid" from="uuid" transform="trim lowercase" when="proxyUuid" description="VMess、VLESS 或 TUIC 的用户 UUID。" />
+					<string name="cipher" from="cipher" when="proxyCipher" description="Shadowsocks 加密方式或 VMess 加密算法。" />
+					<boolean name="tls" from="tls" when="proxyTls" description="是否使用 TLS 连接服务器。" />
+					<string name="sni" from="sni" transform="trim" when="sniShown" description="TLS 服务器名称指示。" />
+					<boolean name="skip-cert-verify" from="skipCert" when="proxySkipCert" description="是否跳过证书校验；仅用于自签名测试。" />
+					<string name="server-name" from="serverName" transform="trim" when="serverNameShown" description="TLS SNI 或 WebSocket Host。" />
+					<string name="network" from="network" when="proxyNetwork" description="VMess/VLESS 传输层。" />
+					<integer name="alterId" from="alterId" transform="integer" when="alterIdShown" description="VMess alterId，0 表示 AEAD。" />
+					<string name="flow" from="flow" transform="trim" when="flowShown" description="XTLS flow，例如 xtls-rprx-vision。" />
+					<string name="congestion-controller" from="congestion" when="proxyCongestion" description="TUIC 或 NaiveProxy 的拥塞控制算法。" />
+					<string name="udp-relay-mode" from="udpRelayMode" when="proxyTuic" description="TUIC UDP 中继模式。" />
+					<boolean name="reduce-rtt" from="reduceRtt" when="proxyTuic" description="是否启用 0-RTT 握手。" />
+					<string name="obfs" from="obfs" transform="trim" when="obfsShown" description="Hysteria2 混淆类型，目前仅支持 salamander。" />
+					<string name="obfs-password" from="obfsPassword" secret="true" when="obfsPasswordShown" description="Hysteria2 混淆密码。" />
+					<string name="ports" from="ports" transform="trim" when="portsShown" description="Hysteria2 端口跳跃范围。" />
+					<integer name="up" from="up" transform="integer" when="upShown" description="Hysteria2 上行带宽（Mbps）。" />
+					<integer name="down" from="down" transform="integer" when="downShown" description="Hysteria2 下行带宽（Mbps）。" />
+					<string name="private-key" secret="true" when="privateKeySet" description="WireGuard 私钥或 SSH 私钥，属于敏感信息。">
+						<coalesce>
+							<source from="wgPrivateKey" when="proxyWireguard" />
+							<source from="sshPrivateKey" when="proxySsh" />
+						</coalesce>
+					</string>
+					<string name="public-key" from="wgPublicKey" when="proxyWireguard" description="WireGuard 服务端公钥。" />
+					<string name="preshared-key" from="wgPresharedKey" secret="true" when="wgPskShown" description="可选的 WireGuard 预共享密钥。" />
+					<string name="ip" from="wgIp" transform="trim" when="proxyWireguard" description="隧道内 IPv4 地址。" />
+					<string name="ipv6" from="wgIpv6" transform="trim" when="wgIpv6Shown" description="隧道内 IPv6 地址。" />
+					<integer name="mtu" from="wgMtu" transform="integer" when="wgMtuShown" description="WireGuard 隧道 MTU。" />
+					<boolean name="remote-dns-resolve" from="wgRemoteDns" when="proxyWireguard" description="是否在隧道内解析 DNS。" />
+					<string name="congestion-control" from="sqCongestion" when="proxyShadowquic" description="ShadowQUIC 拥塞控制。" />
+					<boolean name="zero-rtt" from="sqZeroRtt" when="proxyShadowquic" description="ShadowQUIC 是否启用 0-RTT。" />
+					<string name="auth-key" from="tsAuthKey" secret="true" when="proxyTailscale" description="Tailscale 认证密钥，属于敏感信息。" />
+					<string name="hostname" from="tsHostname" transform="trim" when="tsHostnameShown" description="Tailscale 网络中的节点名。" />
+					<boolean name="ephemeral" from="tsEphemeral" when="proxyTailscale" description="进程退出时是否移除该节点。" />
+					<boolean name="quic" from="naiveQuic" when="proxyNaive" description="NaiveProxy 是否改用 QUIC；默认使用 HTTP/2。" />
+					<integer name="concurrency" from="concurrency" transform="integer" when="concurrencySet" description="NaiveProxy 同时保持的连接数。" />
+					<string name="ca-cert" from="caCert" transform="trim" when="caCertSet" description="NaiveProxy 信任的 CA 证书路径或内联 PEM。" />
+					<string name="cronet-lib-path" from="cronetLibPath" transform="trim" when="cronetLibSet" description="Cronet 动态库路径；省略时使用构建内附的版本。" />
+					<integer name="request-timeout" from="requestTimeout" transform="integer" when="requestTimeoutSet" description="NaiveProxy CONNECT 超时（毫秒）。" />
+				</object>
+			</list>
+			<list name="proxy-groups" from="/groups" omit-empty="true" description="代理组列表。">
+				<object description="一个代理组。">
+					<string name="name" from="name" transform="trim" description="代理组名称，规则按此名称引用。" />
+					<string name="type" from="type" description="代理组类型。" />
+					<list name="proxies" from="/groupMembers" where-field="group" equals-from="name" omit-empty="true" description="该组的成员代理名称，按组成员表顺序输出。">
+						<string from="proxy" transform="trim" description="一个成员代理或内置 DIRECT/REJECT。" />
+					</list>
+					<list name="use" from="/groupProviders" where-field="group" equals-from="name" omit-empty="true" description="该组引用的代理提供者。">
+						<string from="provider" transform="trim" description="一个代理提供者名称。" />
+					</list>
+					<string name="url" from="url" transform="trim" when="groupUrl" description="健康检查使用的测速地址。" />
+					<integer name="interval" from="interval" transform="integer" when="groupInterval" description="健康检查间隔（秒）。" />
+					<boolean name="lazy" from="lazy" when="groupHealthCheck" description="无流量时是否跳过健康检查。" />
+					<integer name="tolerance" from="tolerance" transform="integer" when="toleranceShown" description="切换首选代理所需的最小延迟改善（毫秒）。" />
+					<string name="strategy" from="strategy" when="groupLoadBalance" description="负载均衡策略。" />
+					<string name="icon" from="icon" transform="trim" when="iconSet" description="面板显示的图标地址。" />
+					<integer name="max-retries" from="maxRetries" transform="integer" when="maxRetriesShown" description="smart 组在标记失败前的最大重试次数。" />
+				</object>
+			</list>
+			<record name="proxy-providers" from="/proxyProviders" key="name" key-transform="trim" omit-empty="true" description="按名称索引的代理提供者。">
+				<object description="一个代理提供者。">
+					<string name="type" from="type" description="提供者类型：http 或 file。" />
+					<string name="url" from="url" transform="trim" when="providerHttp" description="订阅下载地址。" />
+					<string name="path" from="path" transform="trim" when="pathSet" description="本地文件或缓存路径。" />
+					<integer name="interval" from="interval" transform="integer" description="刷新间隔（秒）。" />
+				</object>
+			</record>
+			<record name="rule-providers" from="/ruleProviders" key="name" key-transform="trim" omit-empty="true" description="按名称索引的规则集提供者。">
+				<object description="一个规则集提供者。">
+					<string name="type" from="type" description="提供者类型：http 或 file。" />
+					<string name="url" from="url" transform="trim" when="providerHttp" description="规则集下载地址。" />
+					<string name="path" from="path" transform="trim" when="pathSet" description="本地文件或缓存路径。" />
+					<integer name="interval" from="interval" transform="integer" description="刷新间隔（秒）。" />
+					<string name="behavior" from="behavior" description="规则集行为：domain、ipcidr 或 classical。" />
+					<string name="format" from="format" description="规则集格式：yaml、text 或 mrs。" />
+				</object>
+			</record>
+			<list name="rules" from="/rules" omit-empty="true" description="自上而下匹配的路由规则，MATCH 应放在最后。">
+				<string from="rule" transform="trim" description="一条 Metacubex 风格的规则。" />
+			</list>
+			<record name="hosts" from="/hosts" key="host" key-transform="trim lowercase" omit-empty="true" description="静态域名解析表。">
+				<string from="address" transform="trim" description="该域名解析到的地址。" />
+			</record>
+			<object name="tun" when="tunEnabled" description="TUN 虚拟网卡与流量接管。">
+				<boolean name="enable" from="/tunEnable" description="启用 TUN 设备。" />
+				<string name="device-id" from="/tunDeviceId" transform="trim" description="TUN 设备标识。" />
+				<string name="stack" from="/tunStack" transform="trim" when="tunStackSet" description="Mihomo 兼容模式的网络栈选择。" />
+				<string name="gateway" from="/tunGateway" transform="trim" description="TUN 网卡的 IPv4 地址与前缀。" />
+				<string name="gateway-v6" from="/tunGatewayV6" transform="trim" when="tunGatewayV6Set" description="TUN 网卡的 IPv6 地址与前缀。" />
+				<boolean name="route-all" from="/tunRouteAll" description="是否安装指向 TUN 的默认路由。" />
+				<boolean name="auto-route" from="/tunAutoRoute" description="是否由路由地址列表接管目标网段。" />
+				<boolean name="auto-redirect" from="/tunAutoRedirect" description="是否启用自动重定向（Linux 上不能与 TUN 同时使用）。" />
+				<integer name="mtu" from="/tunMtu" transform="integer" when="tunMtuSet" description="TUN 网卡 MTU。" />
+				<boolean name="dns-hijack" from="/tunDnsHijack" description="是否把 TUN 内的 DNS 查询交给内置 DNS。" />
+				<integer name="so-mark" from="/tunSoMark" transform="integer" when="tunSoMarkSet" description="TUN 内数据包的 fwmark。" />
+				<integer name="route-table" from="/tunRouteTable" transform="integer" when="tunRouteTableSet" description="Linux 策略路由表编号。" />
+			</object>
+			<list name="listeners" from="/listeners" omit-empty="true" description="显式入站监听器，优先于顶层端口。">
+				<object description="一个入站监听器。">
+					<string name="name" from="name" transform="trim" description="监听器名称，必须唯一。" />
+					<string name="type" from="type" description="监听器类型。" />
+					<string name="listen" from="listen" transform="trim" description="监听地址。" />
+					<integer name="port" from="port" transform="integer" description="监听端口。" />
+					<boolean name="udp" from="udp" when="listenerUdp" description="是否接受 UDP。" />
+					<string name="target" from="target" transform="trim" when="listenerTunnel" description="隧道监听器转发的固定目标。" />
+					<list name="network" when="listenerTunnel" description="隧道监听器的网络类型；当前模板只生成 TCP，UDP 需手动加入 udp。">
+						<string value="tcp" description="隧道监听器默认只转发 TCP。" />
+					</list>
+					<string name="cipher" from="cipher" transform="trim" when="listenerShadowsocks" description="Shadowsocks 入站加密方式。" />
+					<string name="password" from="password" secret="true" when="listenerAuth" description="入站认证密码，属于敏感信息。" />
+					<integer name="fw-mark" from="fwMark" transform="integer" when="fwMarkSet" description="接受数据包的 fw-mark（Linux）。" />
+				</object>
+			</list>
+			<object name="profile" description="状态持久化选项。">
+				<boolean name="store-selected" from="/profileStoreSelected" description="是否把 select 组的选择写入 cache.db。" />
+				<boolean name="store-fake-ip" from="/profileStoreFakeIp" description="是否持久化 fake-ip 映射。" />
+				<boolean name="store-smart-stats" from="/profileStoreSmartStats" description="是否持久化 smart 组统计。" />
+			</object>
+			<object name="experimental" description="实验性缓冲与解析选项。">
+				<integer name="tcp-buffer-size" from="/tcpBufferSize" transform="integer" when="tcpBufferSet" description="双向 TCP 复制的缓冲区大小（字节）。" />
+				<boolean name="ignore-resolve-fail" from="/ignoreResolveFail" description="是否忽略解析失败继续启动。" />
+			</object>
+			<string name="mmdb" from="/mmdb" transform="trim" when="mmdbSet" description="GeoIP 数据库路径。" />
+			<string name="mmdb-download-url" from="/mmdbDownloadUrl" transform="trim" when="mmdbUrlSet" description="GeoIP 数据库下载地址。" />
+			<string name="asn-mmdb" from="/asnMmdb" transform="trim" when="asnMmdbSet" description="ASN 数据库路径。" />
+			<string name="asn-mmdb-download-url" from="/asnMmdbDownloadUrl" transform="trim" when="asnMmdbUrlSet" description="ASN 数据库下载地址。" />
+			<string name="geosite" from="/geosite" transform="trim" when="geositeSet" description="GeoSite 数据库路径。" />
+			<string name="geosite-download-url" from="/geositeDownloadUrl" transform="trim" when="geositeUrlSet" description="GeoSite 数据库下载地址。" />
+		</object>
+	</outputs>
+</config-dsl>

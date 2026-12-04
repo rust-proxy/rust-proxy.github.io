@@ -485,6 +485,7 @@ fn output(node: &Element, named: bool) -> Result<(), DslError> {
 						"from",
 						"where-field",
 						"equals",
+						"equals-from",
 						"omit-empty",
 						"description",
 					]
@@ -494,10 +495,11 @@ fn output(node: &Element, named: bool) -> Result<(), DslError> {
 				node.required("from")?;
 				node.required("key")?;
 			}
-			if node.attr("where-field").is_some() != node.attr("equals").is_some()
+			if node.attr("where-field").is_some() != (node.attr("equals").is_some() || node.attr("equals-from").is_some())
+				|| (node.attr("equals").is_some() && node.attr("equals-from").is_some())
 				|| (node.attr("where-field").is_some() && node.attr("from").is_none())
 			{
-				return Err(node.error("列表过滤需要 from、where-field 和 equals"));
+				return Err(node.error("列表过滤需要 from、where-field 和 equals 或 equals-from"));
 			}
 			output(node.single()?, false)?;
 		}
@@ -585,7 +587,7 @@ fn check_references(node: &Element, doc: &Document) -> Result<(), DslError> {
 	{
 		return Err(node.error("options 必须引用输入枚举"));
 	}
-	for attr in ["from", "index", "key", "where-field"] {
+	for attr in ["from", "index", "key", "where-field", "equals-from"] {
 		if attr == "key" && ["assert", "unique"].contains(&node.tag.as_str()) {
 			continue;
 		}
