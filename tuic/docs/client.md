@@ -36,7 +36,7 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ### QUIC 后端 {#quic-backends}
 
-`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.1.0 客户端仅支持 Quinn。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.2.0 客户端仅支持 Quinn。
 
 Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
@@ -56,15 +56,23 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 `skip_cert_verify = true` 会关闭服务端证书链及名称验证，仅用于受控测试。ECH 的客户端配置见 [ECH 配置](ech.md)。
 
+#### 后量子密钥交换 {#post-quantum}
+
+官方 v2.2.0 构建默认启用 `tls.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在已有的 `[tls]` 中设置 `prefer-post-quantum = false`。自定义 `ring` 构建默认关闭此项，使用 `ring` 的 Quinn 客户端无法启用它。
+
+### TLS 嗅探 {#tls-sniffer}
+
+如果应用只向本地 SOCKS5 提供目标 IP，可以在顶层 `[sniffer]` 中将 `enabled` 和 `override_destination` 都设为 `true`，用嗅探到的域名替换发给 TUIC 服务端的 TCP 目标。字段和默认值见[服务端配置](server.md#tls-sniffer)。
+
 ## 配置编辑器
 
 在编辑器表单填写常用配置项，预览区会实时生成配置。逐行悬浮或聚焦可查看字段说明。
 
 [在配置工作室中打开客户端模板](/config-studio/?schema=tuic-client){ .md-button .md-button--primary }
 
-编辑器默认输出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。Quiche、ECH、自定义信任证书、上游代理以及下表中的连接选项可手动加入配置。
+编辑器默认导出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。TLS 分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `tls.prefer-post-quantum`。Quiche、ECH、自定义信任证书、上游代理、TLS 嗅探及下表中的选项可在导出后手动配置。
 
-| 配置项 | v2.1.0 行为 |
+| 配置项 | v2.2.0 行为 |
 | --- | --- |
 | 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
 | 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |

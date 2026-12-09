@@ -1,8 +1,8 @@
-<config-dsl version="6" target-version="2.1.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.2.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.2.0" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
 			<entry name="section.authentication" text="用户认证" />
@@ -12,14 +12,16 @@
 			<entry name="section.transport" text="连接参数" />
 			<entry name="section.forwarding" text="端口转发" />
 			<entry name="section.backend" text="QUIC 后端" />
-			<entry name="notice.transport" text="客户端模板使用 Quinn。Quiche、ECH、自定义信任证书和上游 SOCKS5 请按客户端文档手动配置。" />
+			<entry name="notice.transport" text="客户端模板使用 Quinn。如需配置 Quiche、ECH、自定义信任证书、上游 SOCKS5 或 TLS 嗅探，请在导出后参照客户端手册修改配置。" />
+			<entry name="tls.pq.label" text="优先使用后量子密钥交换" />
+			<entry name="tls.pq.hint" text="优先提供 X25519MLKEM768，仍可协商传统组。使用 ring 构建的 Quinn 客户端时请关闭。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
 			<entry name="notice.exposedLocal" text="SOCKS5 正在监听非回环地址且未启用认证，请确认访问范围。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.1.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.2.0" />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
 			<entry name="section.authentication" text="Users" />
@@ -29,7 +31,9 @@
 			<entry name="section.transport" text="Connection settings" />
 			<entry name="section.forwarding" text="Port forwarding" />
 			<entry name="section.backend" text="QUIC backend" />
-			<entry name="notice.transport" text="The client template uses Quinn. See the client guide to configure Quiche, ECH, custom CA certificates, or an upstream SOCKS5 proxy manually." />
+			<entry name="notice.transport" text="The client template uses Quinn. For Quiche, ECH, custom CA certificates, an upstream SOCKS5 proxy, or TLS sniffing, follow the client guide to edit the exported config." />
+			<entry name="tls.pq.label" text="Prefer post-quantum key exchange" />
+			<entry name="tls.pq.hint" text="Offer X25519MLKEM768 first and keep classical groups available. Turn this off for Quinn clients built with ring." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
 			<entry name="notice.exposedLocal" text="SOCKS5 is listening on a non-loopback address without authentication; confirm the exposure scope." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
@@ -102,6 +106,7 @@
 		<field name="port" type="string" default="8443" section="addresses" label="连接端口" placeholder="8443" hint="UDP 端口，可与服务端监听端口不同。" widget="number" rule="port" />
 		<field name="sni" type="string" default="" section="tls" label="客户端 SNI" placeholder="tuic.example.com" hint="留空时使用连接域名；通过 IP 连接时需填写证书对应的 DNS 域名。" />
 		<field name="insecure" type="boolean" default="false" section="tls" label="跳过证书校验（仅测试）" hint="跳过校验后无法验证服务端身份。" />
+		<field name="preferPostQuantum" type="boolean" default="true" section="tls" label="@string/tls.pq.label" hint="@string/tls.pq.hint" />
 		<field name="local" type="string" default="127.0.0.1:1080" section="local" label="本地 SOCKS5 监听地址" placeholder="127.0.0.1:1080" hint="对外监听时建议启用认证。" rule="socket" />
 		<field name="localAuth" type="boolean" default="false" section="local" label="启用 SOCKS5 用户名和密码" />
 		<field name="localUsername" type="string" default="" section="local" label="SOCKS5 用户名" hint="与 TUIC 服务端认证相互独立。" when="localAuth" rule="socks-credential" />
@@ -212,7 +217,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.1.0 client configuration. -->
+	<!-- Output fields follow the TUIC v2.2.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">
@@ -248,6 +253,7 @@
 					<string value="h3" description="当前编辑器使用的 QUIC 应用层协议标识。" />
 				</list>
 				<boolean name="skip_cert_verify" from="/insecure" description="是否跳过证书链和主机名验证。生产环境必须保持 false；设为 true 会失去服务端身份保证，只能用于受控测试。" />
+				<boolean name="prefer-post-quantum" from="/preferPostQuantum" description="@string/tls.pq.hint" />
 			</object>
 			<object name="backend" description="客户端 QUIC 传输参数。">
 				<object name="quinn" description="客户端模板使用默认的 Quinn 后端。">

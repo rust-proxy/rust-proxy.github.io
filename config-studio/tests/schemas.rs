@@ -66,10 +66,13 @@ fn split_schemas_preserve_standalone_tuic_outputs() -> Result {
 		legacy_state["users"][0]["uuid"] = current_state["users"][0]["uuid"].clone();
 		legacy_state["users"][0]["password"] = current_state["users"][0]["password"].clone();
 
-		assert_eq!(
-			build_configs(current, &current_state)?[output],
-			build_configs(&legacy, &legacy_state)?[output]
-		);
+		let mut expected = build_configs(&legacy, &legacy_state)?[output].clone();
+		expected["tls"]["prefer-post-quantum"] = true.into();
+		assert_eq!(build_configs(current, &current_state)?[output], expected);
+
+		current_state["preferPostQuantum"] = false.into();
+		expected["tls"]["prefer-post-quantum"] = false.into();
+		assert_eq!(build_configs(current, &current_state)?[output], expected);
 	}
 	Ok(())
 }

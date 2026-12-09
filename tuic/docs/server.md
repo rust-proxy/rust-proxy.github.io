@@ -41,13 +41,15 @@ tuic-server --init
 
 编辑器默认输出 TOML，也可切换为 JSON 或 YAML，并可直接复制或下载。`rules`、`[dns]`、`[geodata]`、`[restful]`、`[masquerade]` 等段落同样可以在编辑器中配置。
 
+TLS 分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `tls.prefer-post-quantum`。如需启用 TLS 嗅探，请在导出的配置中添加顶层 `[sniffer]`。
+
 !!! note "预留字段"
 
     `udp_relay_ipv6` 和 `task_negotiation_timeout` 保留用于兼容旧配置。`dual_stack` 已接入两个后端，可手动在顶层设置，控制 IPv6 监听套接字是否接受 IPv4 流量，默认开启。
 
 ### QUIC 后端 {#quic-backends}
 
-默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.1.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
+默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.2.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
 
 Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
@@ -75,6 +77,20 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 需要访问内网时，只关闭对应限制，再用认证和路由规则约束可访问的目标。只要有一项目标限制开启，服务端就会解析 SOCKS5 出站的目标域名，并把检查后的 IP 交给 SOCKS5 上游。
 
+### TLS 嗅探 {#tls-sniffer}
+
+启用顶层 `[sniffer]` 后，服务端可读取代理 TCP 连接中 TLS ClientHello 的 SNI，用它匹配域名路由规则。以下示例检查目标端口 443，最多等待 300 毫秒，并保留原始连接目标。
+
+```toml
+[sniffer]
+enabled = true
+ports = [443]
+timeout = "300ms"
+override_destination = false
+```
+
+默认 `enabled = false`，其余三项采用示例中的值。启用后默认检查目标为 IP 的连接。要检查目标已是域名的连接，请设置 `rewrite_domain = true`。要让出站连接使用嗅探到的域名，请设置 `override_destination = true`。未取得可用 SNI 时，服务端按原目标处理。嗅探只检查 TCP，能读取 ClientHello 的外层 SNI，无法读取 ECH 加密的内部名称。
+
 ### 管理 API 与连接上限 {#management}
 
 `restful.enabled` 默认为 `false`，管理 API 的默认监听地址为 `127.0.0.1:13471`。设置 `restful.secret` 后，请求须携带 `Authorization: Bearer <令牌>`。留空会关闭鉴权，建议保持回环监听。
@@ -82,6 +98,8 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 `restful.maximum_clients_per_user` 按用户限制并发 TUIC 连接数，默认为 `0`（不限）。此限制独立于管理 API，`restful.enabled = false` 时也会执行。
 
 ## TLS 与证书 {#tls}
+
+官方 v2.2.0 构建默认启用 `tls.prefer-post-quantum`。Quinn 服务端按客户端提供的顺序选择双方均支持的密钥交换组。开启此选项时，Quiche 服务端优先选择 `X25519MLKEM768`，同时接受传统组。如何调整优先级及 `ring` 构建的限制见[后量子密钥交换](client.md#post-quantum)。
 
 TLS 是必需项，可通过以下方式之一提供证书。
 

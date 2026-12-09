@@ -31,7 +31,9 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
 
   await field(page, 'format').selectOption('toml');
   expect(await previewText(page)).toContain('[tls]');
+  expect(await previewText(page)).toContain('prefer-post-quantum = true');
   await field(page, 'format').selectOption('yaml');
+  expect(await previewText(page)).toContain('prefer-post-quantum: true');
   expect(await previewText(page)).toContain('skip_cert_verify: false');
   expect(await page.locator('.preview-doc__line code .token.atrule').count()).toBeGreaterThan(0);
   await field(page, 'format').selectOption('json');
@@ -39,6 +41,8 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   let client = await output(page);
   expect(client.server).toBe('tuic.example.com:8443');
   expect(client.tls.skip_cert_verify).toBe(false);
+  expect(client.tls['prefer-post-quantum']).toBe(true);
+  await field(page, 'preferPostQuantum').uncheck();
   await reveal(page).check();
   client = await output(page);
   expect(typeof client.password).toBe('string');
@@ -55,7 +59,9 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   expect(download.suggestedFilename()).toBe('client.json');
   const downloadPath = await download.path();
   expect(downloadPath).not.toBeNull();
-  expect(JSON.parse(readFileSync(downloadPath!, 'utf8')).password).toBe(client.password);
+  const downloaded = JSON.parse(readFileSync(downloadPath!, 'utf8'));
+  expect(downloaded.password).toBe(client.password);
+  expect(downloaded.tls['prefer-post-quantum']).toBe(false);
 
   await reveal(page).uncheck();
   expect((await output(page)).password).toBe('••••••••');
@@ -101,6 +107,9 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   expect(server.server).toBe('[::]:8443');
   expect(Object.keys(server.users).length).toBe(1);
   expect(server.tls.certificate).toBe('/etc/tuic/fullchain.pem');
+  expect(server.tls['prefer-post-quantum']).toBe(true);
+  await field(page, 'preferPostQuantum').uncheck();
+  expect((await output(page)).tls['prefer-post-quantum']).toBe(false);
   await expect(lineWith(page, '"certificate"')).toHaveAttribute('aria-label', /证书链文件路径/);
   await click(page, '＋ 添加用户');
   server = await output(page);

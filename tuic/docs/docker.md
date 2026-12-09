@@ -13,11 +13,11 @@
 镜像由 CI 从 `.github/Dockerfile` 构建并发布至 GitHub Container Registry。
 
 ```console
-docker pull ghcr.io/itsusinn/tuic-server:2.1.0
+docker pull ghcr.io/itsusinn/tuic-server:2.2.0
 ```
 
 - 同时提供 `linux/amd64` 与 `linux/arm64` 两种架构。
-- 部署示例固定为 `2.1.0`。发布流水线在推送 `v*` 标签时同时更新版本标签（省略 `v`）和可变标签 `latest`。
+- 部署示例固定为 `2.2.0`。发布流水线在推送 `v*` 标签时同时更新版本标签（省略 `v`）和可变标签 `latest`。
 - 镜像入口为 `/usr/bin/tuic-server`，默认命令为 `-d /etc/tuic`，因此会读取挂载到 `/etc/tuic` 的配置目录。
 - 容器的工作目录为 `/var/lib/tuic`。默认 `-d` 只查找扩展名受支持的文件。若需读取其他扩展名，请同时用 `-c` 指定路径、用 `TUIC_CONFIG_FORMAT` 指定解析格式。
 - 最终阶段基于 `gcr.io/distroless/cc`：包含 glibc 运行时与 CA 证书（可用于 ACME 申请），但不含 shell、包管理器及 `curl`/`wget` 等工具，因此无法 `docker exec` 进入容器调试。
@@ -28,7 +28,7 @@ docker pull ghcr.io/itsusinn/tuic-server:2.1.0
 
 ```console
 mkdir -p /etc/tuic
-docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server:2.1.0 --init
+docker run --rm -w /etc/tuic -v /etc/tuic:/etc/tuic ghcr.io/itsusinn/tuic-server:2.2.0 --init
 ```
 
 该命令在 `/etc/tuic` 下生成 `config.toml`，内含 5 个随机用户。若目录中已有 `config.toml`，命令会报错退出。也可从[快速入门](getting-started.md)的最小配置开始，或用[配置工作室](/config-studio/?schema=tuic-server)在浏览器本地生成配置。
@@ -46,13 +46,13 @@ docker run -d \
   -p 8443:8443/udp \
   -v /etc/tuic:/etc/tuic:ro \
   -v /var/lib/tuic:/var/lib/tuic \
-  ghcr.io/itsusinn/tuic-server:2.1.0
+  ghcr.io/itsusinn/tuic-server:2.2.0
 ```
 
 - `-p 8443:8443/udp` 必须显式指定 `/udp`；TUIC 不使用 TCP 监听端口。
 - `-v /etc/tuic:/etc/tuic:ro` 以只读方式挂载配置目录，与默认命令 `-d /etc/tuic` 对应。
 - `-v /var/lib/tuic:/var/lib/tuic` 以可写方式挂载数据目录，用于持久化 `data_dir`（ACME 证书等）；如不需要持久化可省略。
-- 如需使用不同的目录，请覆盖命令，例如 `ghcr.io/itsusinn/tuic-server:2.1.0 -d /config`，并把配置挂载到相应路径。
+- 如需使用不同的目录，请覆盖命令，例如 `ghcr.io/itsusinn/tuic-server:2.2.0 -d /config`，并把配置挂载到相应路径。
 
 容器的工作目录是 `/var/lib/tuic`。配置中的 `data_dir` 默认为空，会解析为该工作目录；TLS 证书与私钥的**相对路径**也基于 `data_dir` 解析，而不是配置文件所在目录。因此配置里应使用**绝对路径**，或显式设置 `data_dir`，否则相对路径会指向容器内临时的 `/var/lib/tuic`。如需持久化 ACME 等数据，请把宿主机目录挂载到该路径。
 
@@ -61,7 +61,7 @@ docker run -d \
 ```yaml
 services:
   tuic-server:
-    image: ghcr.io/itsusinn/tuic-server:2.1.0
+    image: ghcr.io/itsusinn/tuic-server:2.2.0
     container_name: tuic-server
     restart: unless-stopped
     ports:
