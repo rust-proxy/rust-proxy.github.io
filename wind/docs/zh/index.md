@@ -33,7 +33,7 @@ Wind 是一个使用 Rust（Edition 2024）编写的模块化代理框架与独�
 
 中英文规范保持章节编号与规范性要求严格同步：
 
-- **协议规范**：[TUIC v5](protocols/tuic.md) · [AnyTLS v2](protocols/anytls.md) · [NaïveProxy](protocols/naive.md) · [Hysteria 2](protocols/hysteria2.md) · [MASQUE](protocols/masque.md)
+- **协议规范**：[TUIC v5](protocols/tuic.md) · [AnyTLS v2](protocols/anytls.md) · [NaïveProxy](protocols/naive.md) · [Hysteria 2](protocols/hysteria2.md) · [MASQUE](protocols/masque.md) · [HTTP 代理](protocols/http.md)
 - **设计规范**：[ACL 中间表示](design/acl-ir.md) · [Config DSL v6](design/config-dsl.md) · [RFC 模板](design/rfc-template.md)
 
 ---

@@ -30,6 +30,7 @@ nav = [
       { "NaïveProxy" = "protocols/naive.md" },
       { "Hysteria 2" = "protocols/hysteria2.md" },
       { "MASQUE" = "protocols/masque.md" },
+      { "HTTP 代理" = "protocols/http.md" },
     ] },
     { "设计规范" = [
       { "ACL 中间表示" = "design/acl-ir.md" },
