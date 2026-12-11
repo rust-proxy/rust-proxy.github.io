@@ -29,6 +29,7 @@ nav = [
       { "AnyTLS v2" = "protocols/anytls.md" },
       { "NaïveProxy" = "protocols/naive.md" },
       { "Hysteria 2" = "protocols/hysteria2.md" },
+      { "MASQUE" = "protocols/masque.md" },
     ] },
     { "设计规范" = [
       { "ACL 中间表示" = "design/acl-ir.md" },
