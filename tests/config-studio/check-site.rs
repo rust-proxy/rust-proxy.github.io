@@ -56,15 +56,45 @@ fn run() -> Result<(), Box<dyn Error>> {
 		}
 	}
 
+	check_section_indexes(&site, &entries, &by_canonical, &mut errors)?;
 	check_editor(&site, &mut errors)?;
 
 	if !errors.is_empty() {
 		return Err(errors.join("\n").into());
 	}
 	println!(
-		"All local links and fragments passed across {} pages; standalone WASM assets present and analytics absent",
+		"All local links, section indexes, and fragments passed across {} pages; standalone WASM assets present and analytics absent",
 		entries.len()
 	);
+	Ok(())
+}
+
+fn check_section_indexes(
+	site: &Path,
+	entries: &[Entry],
+	by_canonical: &HashMap<PathBuf, usize>,
+	errors: &mut Vec<String>,
+) -> Result<(), Box<dyn Error>> {
+	let site_root = site.canonicalize()?;
+	let mut missing = BTreeSet::new();
+	for entry in entries {
+		let mut current = entry.canonical.parent();
+		while let Some(dir) = current {
+			if !dir.starts_with(&site_root) {
+				break;
+			}
+			let index = dir.join("index.html");
+			if !by_canonical.contains_key(&index) {
+				let relative = dir.strip_prefix(&site_root).unwrap_or(dir).to_string_lossy().replace('\\', "/");
+				missing.insert(format!("Missing directory index: /{relative}/index.html"));
+			}
+			if dir == site_root {
+				break;
+			}
+			current = dir.parent();
+		}
+	}
+	errors.extend(missing);
 	Ok(())
 }
 

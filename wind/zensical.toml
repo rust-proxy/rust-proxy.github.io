@@ -11,6 +11,7 @@ edit_uri = "https://github.com/rust-proxy/rust-proxy.github.io/edit/main/wind/do
 nav = [
   { "首页" = "index.md" },
   { "使用指南" = [
+    "guide/index.md",
     { "快速开始" = "guide/getting-started.md" },
     { "CLI 与配置" = "guide/cli-and-config.md" },
     { "入站与出站" = "guide/inbounds-and-outbounds.md" },
@@ -18,6 +19,7 @@ nav = [
     { "传输与构建" = "guide/building-and-transports.md" },
   ] },
   { "框架与工程" = [
+    "architecture/index.md",
     { "架构与 Crate 总览" = "architecture/overview.md" },
     { "路由与基础服务" = "architecture/routing-and-services.md" },
     { "运行时状态机" = "architecture/state-machines.md" },
@@ -25,6 +27,7 @@ nav = [
   ] },
   { "协议与设计规范" = [
     { "协议规范" = [
+      "protocols/index.md",
       { "TUIC v5" = "protocols/tuic.md" },
       { "AnyTLS v2" = "protocols/anytls.md" },
       { "NaïveProxy" = "protocols/naive.md" },
@@ -34,6 +37,7 @@ nav = [
       { "SOCKS" = "protocols/socks.md" },
     ] },
     { "设计规范" = [
+      "design/index.md",
       { "ACL 中间表示" = "design/acl-ir.md" },
       { "Config DSL" = "design/config-dsl.md" },
       { "RFC 模板" = "design/rfc-template.md" },
