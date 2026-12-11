@@ -33,7 +33,7 @@ For developers integrating Wind crates or contributing to the workspace:
 
 Chinese and English editions share identical section numbering and normative requirements:
 
-- **Protocol Specifications**: [TUIC v5](protocols/tuic.md) · [AnyTLS v2](protocols/anytls.md) · [NaïveProxy](protocols/naive.md) · [Hysteria 2](protocols/hysteria2.md) · [MASQUE](protocols/masque.md) · [HTTP Proxy](protocols/http.md)
+- **Protocol Specifications**: [TUIC v5](protocols/tuic.md) · [AnyTLS v2](protocols/anytls.md) · [NaïveProxy](protocols/naive.md) · [Hysteria 2](protocols/hysteria2.md) · [MASQUE](protocols/masque.md) · [HTTP Proxy](protocols/http.md) · [SOCKS](protocols/socks.md)
 - **Design Specifications**: [ACL IR](design/acl-ir.md) · [Config DSL v6](design/config-dsl.md) · [RFC Template](design/rfc-template.md)
 
 ---

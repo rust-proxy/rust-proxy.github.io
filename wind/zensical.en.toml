@@ -31,6 +31,7 @@ nav = [
       { "Hysteria 2" = "protocols/hysteria2.md" },
       { "MASQUE" = "protocols/masque.md" },
       { "HTTP Proxy" = "protocols/http.md" },
+      { "SOCKS" = "protocols/socks.md" },
     ] },
     { "Design Specifications" = [
       { "ACL IR" = "design/acl-ir.md" },
