@@ -35,11 +35,9 @@ fn run() -> Result<(), Box<dyn Error>> {
 
 	let manifest = std::fs::read_to_string(tuic.join("Cargo.toml"))?;
 	let parsed: toml::Value = toml::from_str(&manifest)?;
-	let patches = parsed
-		.get("patch")
-		.and_then(|patch| patch.get("crates-io"))
-		.and_then(toml::Value::as_table)
-		.ok_or("sibling TUIC Cargo.toml has no [patch.crates-io] table")?;
+	let rustls = parsed["workspace"]["dependencies"]["rustls"]
+		.as_table()
+		.ok_or("expected a workspace rustls dependency")?;
 
 	let mut lines = vec![
 		"[package]".to_owned(),
@@ -57,18 +55,11 @@ fn run() -> Result<(), Box<dyn Error>> {
 	}
 	lines.push("eyre = \"0.6\"".to_owned());
 	lines.push("tokio = { version = \"1\", features = [\"full\"] }".to_owned());
-	lines.push("rustls = { version = \"0.23\", features = [\"aws_lc_rs\"] }".to_owned());
-	lines.push("[patch.crates-io]".to_owned());
-	for (name, entry) in patches {
-		let path = entry
-			.get("path")
-			.and_then(toml::Value::as_str)
-			.ok_or_else(|| format!("[patch.crates-io].{name} has no path"))?;
-		lines.push(format!("{name} = {{ path = {} }}", quote_path(&tuic.join(path))));
-	}
+	lines.push("[dependencies.rustls]".to_owned());
+	lines.push(toml::to_string(rustls)?);
 	std::fs::write(target.join("Cargo.toml"), lines.join("\n") + "\n")?;
 	std::fs::copy(script_dir().join("config-check.rs"), target.join("main.rs"))?;
-	// Seed with TUIC's lock so Git revisions and existing versions match the baseline.
+	// Seed with TUIC's lock to match the release dependency versions.
 	std::fs::copy(tuic.join("Cargo.lock"), target.join("Cargo.lock"))?;
 
 	let fixtures = root.join(".cache").join("config-studio-fixtures");

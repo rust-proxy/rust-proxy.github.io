@@ -41,7 +41,7 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   let client = await output(page);
   expect(client.server).toBe('tuic.example.com:8443');
   expect(client.tls.skip_cert_verify).toBe(false);
-  expect(client.tls['prefer-post-quantum']).toBe(true);
+  expect(client.security['prefer-post-quantum']).toBe(true);
   await field(page, 'preferPostQuantum').uncheck();
   await reveal(page).check();
   client = await output(page);
@@ -61,7 +61,7 @@ test('client schema previews, exports, reveals secrets and edits users and forwa
   expect(downloadPath).not.toBeNull();
   const downloaded = JSON.parse(readFileSync(downloadPath!, 'utf8'));
   expect(downloaded.password).toBe(client.password);
-  expect(downloaded.tls['prefer-post-quantum']).toBe(false);
+  expect(downloaded.security['prefer-post-quantum']).toBe(false);
 
   await reveal(page).uncheck();
   expect((await output(page)).password).toBe('••••••••');
@@ -107,9 +107,9 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
   expect(server.server).toBe('[::]:8443');
   expect(Object.keys(server.users).length).toBe(1);
   expect(server.tls.certificate).toBe('/etc/tuic/fullchain.pem');
-  expect(server.tls['prefer-post-quantum']).toBe(true);
+  expect(server.security['prefer-post-quantum']).toBe(true);
   await field(page, 'preferPostQuantum').uncheck();
-  expect((await output(page)).tls['prefer-post-quantum']).toBe(false);
+  expect((await output(page)).security['prefer-post-quantum']).toBe(false);
   await expect(lineWith(page, '"certificate"')).toHaveAttribute('aria-label', /证书链文件路径/);
   await click(page, '＋ 添加用户');
   server = await output(page);
@@ -163,8 +163,8 @@ test('server schema previews TLS modes, backend and routing safely', async ({ pa
 });
 
 for (const [schema, sections] of [
-  ['tuic-server', ['日志', '连接参数', '出站', '访问控制（ACL）', '路由规则', 'DNS', 'GeoData', '管理 API', 'HTTP/3 伪装', '目标地址限制']],
-  ['tuic-client', ['日志', '连接参数', '端口转发']],
+  ['tuic-server', ['安全', '日志', '连接参数', '出站', '访问控制（ACL）', '路由规则', 'DNS', 'GeoData', '管理 API', 'HTTP/3 伪装']],
+  ['tuic-client', ['安全', '日志', '连接参数', '实验选项', '端口转发']],
 ] as const) {
   test(`${schema} settings have separate sections on desktop and mobile`, async ({ page }) => {
     await page.goto(`?schema=${schema}`);
@@ -279,4 +279,40 @@ test('a pending copy belongs to the schema that started it', async ({ page }) =>
   await page.evaluate(() => window.dispatchEvent(new Event('finish-copy')));
   await expect(copy).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('status-bar')).toBeEmpty();
+});
+
+test('TUIC 2.3 controls omit inactive settings from exports', async ({ page }) => {
+  await page.goto('?schema=tuic-client');
+  await waitReady(page);
+  await field(page, 'host').fill('tuic.example.com');
+  await field(page, 'disableHeartbeat').check();
+  await expect(field(page, 'clientHeartbeat')).not.toBeVisible();
+  await field(page, 'maxIdleTime').fill('0');
+  await field(page, 'idlePadding').check();
+  await field(page, 'idlePaddingThreshold').fill('12');
+  await field(page, 'zeroRtt').check();
+  await field(page, 'earlyAuth').check();
+  const client = await output(page);
+  expect(client.heartbeat).toBeUndefined();
+  expect(client.experimental).toMatchObject({
+    disable_heartbeat: true, max_idle_time: '0s', idle_padding_threshold: '12s',
+    early_auth: true, handshake_buffer: true, fast_handshake_recovery: true,
+  });
+  await field(page, 'zeroRtt').uncheck();
+  expect((await output(page)).experimental.early_auth).toBeUndefined();
+
+  await page.goto('?schema=tuic-server');
+  await waitReady(page);
+  await field(page, 'hostname').fill('tuic.example.com');
+  await field(page, 'zeroRtt').check();
+  await field(page, 'earlyAuth').check();
+  await field(page, 'handshakeCopy').check();
+  await field(page, 'handshakeCopyDelay').fill('0');
+  const server = await output(page);
+  expect(server.security).toMatchObject({ drop_loopback: true, drop_private: true });
+  expect(server.experimental.handshake_copy_delay).toBe('0ms');
+  await field(page, 'earlyAuth').uncheck();
+  expect((await output(page)).experimental.handshake_copy).toBeUndefined();
+  await field(page, 'zeroRtt').uncheck();
+  expect((await output(page)).experimental).toBeUndefined();
 });

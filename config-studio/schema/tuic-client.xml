@@ -1,8 +1,21 @@
-<config-dsl version="6" target-version="2.2.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.3.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.2.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="section.security" text="安全" />
+			<entry name="section.experimental" text="实验选项" />
+			<entry name="idle.hint" text="设为 0 可取消本端上限，对端仍可超时。" />
+			<entry name="earlyAuth.hint" text="两端开启后可在握手完成前连接目标、转发 TCP 和 UDP。早数据可能被重放。" />
+			<entry name="earlyAuth.label" text="提前认证" />
+			<entry name="handshakeBuffer.label" text="缓冲乱序握手包" />
+			<entry name="fastHandshakeRecovery.label" text="快速恢复丢失的握手包" />
+			<entry name="silence.hint" text="停止周期性保活。超时后有新业务才重连，关闭重连时不会自动恢复。" />
+			<entry name="padding.hint" text="静默后将首个符合条件的小数据报填充到 1,200 字节。空闲时不发包。" />
+			<entry name="disableHeartbeat.label" text="关闭心跳" />
+			<entry name="maxIdleTime.label" text="Quinn 空闲超时（秒）" />
+			<entry name="idlePadding.label" text="静默后填充首包" />
+			<entry name="idlePaddingThreshold.label" text="静默阈值（秒）" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
 			<entry name="section.addresses" text="连接信息" />
 			<entry name="section.authentication" text="用户认证" />
@@ -14,14 +27,27 @@
 			<entry name="section.backend" text="QUIC 后端" />
 			<entry name="notice.transport" text="客户端模板使用 Quinn。如需配置 Quiche、ECH、自定义信任证书、上游 SOCKS5 或 TLS 嗅探，请在导出后参照客户端手册修改配置。" />
 			<entry name="tls.pq.label" text="优先使用后量子密钥交换" />
-			<entry name="tls.pq.hint" text="优先提供 X25519MLKEM768，仍可协商传统组。使用 ring 构建的 Quinn 客户端时请关闭。" />
+			<entry name="tls.pq.hint" text="优先提供 X25519MLKEM768，仍可协商传统组。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
 			<entry name="notice.exposedLocal" text="SOCKS5 正在监听非回环地址且未启用认证，请确认访问范围。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.2.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="section.security" text="Security" />
+			<entry name="section.experimental" text="Experimental options" />
+			<entry name="idle.hint" text="Zero removes the local limit. The peer can still time out." />
+			<entry name="earlyAuth.hint" text="Enable on both peers to connect and forward TCP and UDP before the handshake completes. Early data can be replayed." />
+			<entry name="earlyAuth.label" text="Early authentication" />
+			<entry name="handshakeBuffer.label" text="Buffer out-of-order handshake packets" />
+			<entry name="fastHandshakeRecovery.label" text="Recover lost handshake packets early" />
+			<entry name="silence.hint" text="Stop keepalives. After timeout, reconnect on demand only if reconnection is enabled." />
+			<entry name="padding.hint" text="Pad the first eligible small datagram after silence to 1,200 bytes. No traffic is generated while idle." />
+			<entry name="disableHeartbeat.label" text="Disable heartbeats" />
+			<entry name="maxIdleTime.label" text="Quinn idle timeout (s)" />
+			<entry name="idlePadding.label" text="Pad the first datagram after silence" />
+			<entry name="idlePaddingThreshold.label" text="Silence threshold (s)" />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
 			<entry name="section.addresses" text="Connection" />
 			<entry name="section.authentication" text="Users" />
@@ -33,7 +59,7 @@
 			<entry name="section.backend" text="QUIC backend" />
 			<entry name="notice.transport" text="The client template uses Quinn. For Quiche, ECH, custom CA certificates, an upstream SOCKS5 proxy, or TLS sniffing, follow the client guide to edit the exported config." />
 			<entry name="tls.pq.label" text="Prefer post-quantum key exchange" />
-			<entry name="tls.pq.hint" text="Offer X25519MLKEM768 first and keep classical groups available. Turn this off for Quinn clients built with ring." />
+			<entry name="tls.pq.hint" text="Offer X25519MLKEM768 first and keep classical groups available." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
 			<entry name="notice.exposedLocal" text="SOCKS5 is listening on a non-loopback address without authentication; confirm the exposure scope." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
@@ -42,6 +68,7 @@
 	<ui title="@string/ui.title" brand="TUIC" mark="T" eyebrow="@string/ui.eyebrow" format-field="format" export-hint="@string/ui.export-hint">
 		<section name="addresses" label="@string/section.addresses" />
 		<section name="authentication" label="@string/section.authentication" />
+		<section name="security" label="@string/section.security" />
 		<section name="tls" label="@string/section.tls">
 		</section>
 		<section name="local" label="@string/section.local" />
@@ -50,6 +77,7 @@
 			<notice text="@string/notice.transport" />
 		</section>
 		<section name="forwarding" label="@string/section.forwarding" />
+		<section name="experimental" label="@string/section.experimental" />
 		<section name="backend" label="@string/section.backend" collapsed="true" />
 		<notice when="insecureClient" text="@string/notice.insecure" />
 		<notice when="exposedLocal" text="@string/notice.exposedLocal" />
@@ -63,6 +91,7 @@
 		<validator name="email" kind="email" message="请填写有效的邮箱地址。" />
 		<validator name="socks-credential" kind="length" nonblank="true" min="1" max="255" message="SOCKS5 认证字段必须为 1–255 字节。" />
 		<validator name="milliseconds" kind="integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（毫秒）。" />
+		<validator name="nonnegative" kind="integer" min="0" max="9007199254740991" message="请输入非负安全整数。" />
 		<validator name="seconds" kind="integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（秒）。" />
 		<validator name="optional-seconds" kind="optional-integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（秒），或留空使用默认值。" />
 		<validator name="endpoint" kind="endpoint" message="目标必须是域名或 IP 加端口。" />
@@ -106,7 +135,7 @@
 		<field name="port" type="string" default="8443" section="addresses" label="连接端口" placeholder="8443" hint="UDP 端口，可与服务端监听端口不同。" widget="number" rule="port" />
 		<field name="sni" type="string" default="" section="tls" label="客户端 SNI" placeholder="tuic.example.com" hint="留空时使用连接域名；通过 IP 连接时需填写证书对应的 DNS 域名。" />
 		<field name="insecure" type="boolean" default="false" section="tls" label="跳过证书校验（仅测试）" hint="跳过校验后无法验证服务端身份。" />
-		<field name="preferPostQuantum" type="boolean" default="true" section="tls" label="@string/tls.pq.label" hint="@string/tls.pq.hint" />
+		<field name="preferPostQuantum" type="boolean" default="true" section="security" label="@string/tls.pq.label" hint="@string/tls.pq.hint" />
 		<field name="local" type="string" default="127.0.0.1:1080" section="local" label="本地 SOCKS5 监听地址" placeholder="127.0.0.1:1080" hint="对外监听时建议启用认证。" rule="socket" />
 		<field name="localAuth" type="boolean" default="false" section="local" label="启用 SOCKS5 用户名和密码" />
 		<field name="localUsername" type="string" default="" section="local" label="SOCKS5 用户名" hint="与 TUIC 服务端认证相互独立。" when="localAuth" rule="socks-credential" />
@@ -119,6 +148,13 @@
 			<option value="error" label="error" />
 		</field>
 		<field name="zeroRtt" type="boolean" default="false" section="transport" label="启用 0-RTT" />
+		<field name="earlyAuth" type="boolean" default="false" section="experimental" label="@string/earlyAuth.label" hint="@string/earlyAuth.hint" when="zeroRtt" />
+		<field name="handshakeBuffer" type="boolean" default="true" section="experimental" label="@string/handshakeBuffer.label" when="zeroRtt" />
+		<field name="fastHandshakeRecovery" type="boolean" default="true" section="experimental" label="@string/fastHandshakeRecovery.label" when="zeroRtt" />
+		<field name="disableHeartbeat" type="boolean" default="false" section="experimental" label="@string/disableHeartbeat.label" hint="@string/silence.hint" />
+		<field name="maxIdleTime" type="string" default="30" section="experimental" label="@string/maxIdleTime.label" hint="@string/idle.hint" widget="number" rule="nonnegative" />
+		<field name="idlePadding" type="boolean" default="false" section="experimental" label="@string/idlePadding.label" hint="@string/padding.hint" />
+		<field name="idlePaddingThreshold" type="string" default="30" section="experimental" label="@string/idlePaddingThreshold.label" when="paddingEnabled" widget="number" rule="seconds" />
 		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="首次代理请求时才连接服务端。" />
 		<field name="reconnect" type="boolean" default="true" section="transport" label="断线自动重连" hint="重试间隔按退避策略增加。" />
 		<field name="initialBackoff" type="string" default="500" section="transport" label="首次重连等待（毫秒）" placeholder="500" widget="number" when="reconnect" rule="milliseconds" />
@@ -127,7 +163,7 @@
 			<option value="native" label="native" description="UDP 转发模式，native 为默认。" />
 			<option value="quic" label="quic" description="quic 使用 QUIC 流承载 UDP。" />
 		</field>
-		<field name="clientHeartbeat" type="string" default="3" section="transport" label="心跳间隔（秒）" placeholder="3" widget="number" rule="seconds" />
+		<field name="clientHeartbeat" when="heartbeatEnabled" type="string" default="3" section="transport" label="心跳间隔（秒）" placeholder="3" widget="number" rule="seconds" />
 		<field name="clientGcInterval" type="string" default="3" section="transport" label="UDP 分片回收间隔（秒）" placeholder="3" widget="number" rule="seconds" />
 		<field name="clientGcLifetime" type="string" default="15" section="transport" label="UDP 分片保留时间（秒）" placeholder="15" widget="number" rule="seconds" />
 		<field name="clientController" type="enum" default="bbr" section="backend" label="客户端拥塞控制">
@@ -164,6 +200,8 @@
 				<truthy from="/reconnect" />
 			</all>
 		</condition>
+		<condition name="heartbeatEnabled"><not><truthy from="/disableHeartbeat" /></not></condition>
+		<condition name="paddingEnabled"><truthy from="/idlePadding" /></condition>
 		<condition name="zeroRtt">
 			<truthy from="/zeroRtt" />
 		</condition>
@@ -217,7 +255,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.2.0 client configuration. -->
+	<!-- Output fields follow the TUIC v2.3.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">
@@ -240,20 +278,31 @@
 			<enum name="log_level" from="/logLevel" options="logLevel" description="客户端日志级别。排障时可暂时提高到 debug 或 trace，但日志量会明显增加。" />
 			<enum name="udp_relay_mode" from="/udpRelayMode" options="udpRelayMode" />
 			<boolean name="zero_rtt_handshake" value="true" when="zeroRtt" description="是否在恢复会话时发送 0-RTT 早期数据。设为 true 需服务端同时开启，并接受早期数据可能被重放的风险。" />
-			<string name="heartbeat" from="/clientHeartbeat" transform="integer" unit="s" description="保持连接活跃的心跳周期。" />
+			<string name="heartbeat" from="/clientHeartbeat" when="heartbeatEnabled" transform="integer" unit="s" description="保持连接活跃的心跳周期。" />
 			<string name="gc_interval" from="/clientGcInterval" transform="integer" unit="s" description="UDP 分片垃圾回收周期。" />
 			<string name="gc_lifetime" from="/clientGcLifetime" transform="integer" unit="s" description="UDP 分片在回收前保留的时间。" />
 			<boolean name="reconnect" from="/reconnect" description="连接中断后是否自动重试。长期运行的本地代理通常保持开启；由外部进程管理器控制时可关闭。" />
 			<boolean name="lazy" from="/lazy" description="按需建立到服务端的连接；首次代理请求到来前不主动连接。" />
 			<string name="reconnect_initial_backoff" from="/initialBackoff" transform="integer" unit="ms" when="reconnect" description="首次重试前的等待时间。短暂网络抖动时，退避可以避免立即反复建连。" />
 			<string name="reconnect_max_backoff" from="/maxBackoff" transform="integer" unit="ms" when="reconnect" description="指数退避允许增长到的最大等待时间，必须不小于首次等待。" />
+			<object name="security" description="@string/section.security">
+				<boolean name="prefer-post-quantum" from="/preferPostQuantum" description="@string/tls.pq.hint" />
+			</object>
+			<object name="experimental" description="@string/section.experimental">
+				<boolean name="early_auth" from="/earlyAuth" when="zeroRtt" description="@string/earlyAuth.hint" />
+				<boolean name="handshake_buffer" from="/handshakeBuffer" when="zeroRtt" description="@string/handshakeBuffer.label" />
+				<boolean name="fast_handshake_recovery" from="/fastHandshakeRecovery" when="zeroRtt" description="@string/fastHandshakeRecovery.label" />
+				<boolean name="disable_heartbeat" from="/disableHeartbeat" description="@string/silence.hint" />
+				<string name="max_idle_time" from="/maxIdleTime" transform="integer" unit="s" description="@string/idle.hint" />
+				<boolean name="idle_padding" from="/idlePadding" description="@string/padding.hint" />
+				<string name="idle_padding_threshold" from="/idlePaddingThreshold" transform="integer" unit="s" when="paddingEnabled" description="@string/idlePaddingThreshold.label" />
+			</object>
 			<object name="tls" description="客户端 TLS 验证与协议协商配置。">
 				<string name="sni" ref="clientSni" description="TLS SNI 与证书主机名。即使通过 IP 连接，也应填写证书对应的 DNS 名称。" />
 				<list name="alpn" description="客户端提出的 ALPN 列表，必须与服务端一致。">
 					<string value="h3" description="当前编辑器使用的 QUIC 应用层协议标识。" />
 				</list>
 				<boolean name="skip_cert_verify" from="/insecure" description="是否跳过证书链和主机名验证。生产环境必须保持 false；设为 true 会失去服务端身份保证，只能用于受控测试。" />
-				<boolean name="prefer-post-quantum" from="/preferPostQuantum" description="@string/tls.pq.hint" />
 			</object>
 			<object name="backend" description="客户端 QUIC 传输参数。">
 				<object name="quinn" description="客户端模板使用默认的 Quinn 后端。">

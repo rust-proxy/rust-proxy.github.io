@@ -67,11 +67,22 @@ fn split_schemas_preserve_standalone_tuic_outputs() -> Result {
 		legacy_state["users"][0]["password"] = current_state["users"][0]["password"].clone();
 
 		let mut expected = build_configs(&legacy, &legacy_state)?[output].clone();
-		expected["tls"]["prefer-post-quantum"] = true.into();
+		if mode == "server" {
+			expected["security"] = expected
+				.as_object_mut()
+				.ok_or("legacy output")?
+				.remove("experimental")
+				.ok_or("legacy restrictions")?;
+		} else {
+			expected["experimental"] = serde_json::json!({
+				"disable_heartbeat": false, "max_idle_time": "30s", "idle_padding": false
+			});
+		}
+		expected["security"]["prefer-post-quantum"] = true.into();
 		assert_eq!(build_configs(current, &current_state)?[output], expected);
 
 		current_state["preferPostQuantum"] = false.into();
-		expected["tls"]["prefer-post-quantum"] = false.into();
+		expected["security"]["prefer-post-quantum"] = false.into();
 		assert_eq!(build_configs(current, &current_state)?[output], expected);
 	}
 	Ok(())
@@ -146,6 +157,55 @@ fn generated_tuic_configs_are_annotated_across_formats() -> Result {
 				.collect::<Vec<_>>()
 				.join("\n");
 			assert_eq!(serde_json::from_str::<serde_json::Value>(&json_text)?, *config);
+		}
+	}
+	Ok(())
+}
+
+#[test]
+fn tuic_experimental_options_follow_handshake_and_backend() -> Result {
+	for side in ["client", "server"] {
+		let doc = document_for(&format!("tuic-{side}"))?;
+		let mut state = doc.defaults();
+		state[if side == "client" { "host" } else { "hostname" }] = "tuic.example.com".into();
+		state["users"][0]["uuid"] = "00000000-0000-4000-8000-000000000001".into();
+		state["users"][0]["password"] = "test-password".into();
+		state["zeroRtt"] = true.into();
+		let enabled = &build_configs(doc, &state)?[side]["experimental"];
+		assert_eq!(enabled["handshake_buffer"], true);
+		assert_eq!(enabled["fast_handshake_recovery"], true);
+		assert_eq!(enabled["early_auth"], false);
+		assert!(enabled.get("handshake_copy").is_none());
+		state["earlyAuth"] = true.into();
+		if side == "server" {
+			state["handshakeCopy"] = true.into();
+			state["handshakeCopyDelay"] = "0".into();
+			state["quinnMaxIdleTime"] = "0".into();
+			let cfg = &build_configs(doc, &state)?[side];
+			assert_eq!(cfg["experimental"]["handshake_copy_delay"], "0ms");
+			assert_eq!(cfg["backend"]["quinn"]["max_idle_time"], "0s");
+			state["backendMode"] = "quiche".into();
+			assert!(build_configs(doc, &state)?[side].get("experimental").is_none());
+		} else {
+			state["disableHeartbeat"] = true.into();
+			state["idlePadding"] = true.into();
+			state["idlePaddingThreshold"] = "0".into();
+			assert!(build_configs(doc, &state).is_err());
+			state["idlePaddingThreshold"] = "12".into();
+			let cfg = &build_configs(doc, &state)?[side];
+			assert!(cfg.get("heartbeat").is_none());
+			assert_eq!(cfg["experimental"]["idle_padding_threshold"], "12s");
+			state["idlePadding"] = false.into();
+			state["zeroRtt"] = false.into();
+			let hidden = &build_configs(doc, &state)?[side]["experimental"];
+			for key in [
+				"early_auth",
+				"fast_handshake_recovery",
+				"handshake_buffer",
+				"idle_padding_threshold",
+			] {
+				assert!(hidden.get(key).is_none(), "{key}");
+			}
 		}
 	}
 	Ok(())

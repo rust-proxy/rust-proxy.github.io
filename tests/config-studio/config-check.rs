@@ -43,14 +43,24 @@ async fn main() -> Result<()> {
 		let path = item?.path();
 		let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
 		if name.contains("-server.") {
-			let _ = server_config(path).await?;
+			let cfg = server_config(path.clone()).await?;
+			if name.starts_with("current-") {
+				ensure!(cfg.experimental.early_auth && cfg.experimental.handshake_copy == Some(true));
+				ensure!(
+					cfg.experimental.handshake_copy_delay.is_zero() && cfg.security.drop_loopback && cfg.security.drop_private
+				);
+			}
 			count += 1;
 		} else if name.contains("-client.") {
-			let _ = client_config(path)?;
+			let cfg = client_config(path.clone())?;
+			if name.starts_with("current-") {
+				ensure!(cfg.relay.early_auth && cfg.relay.disable_heartbeat && cfg.relay.idle_padding);
+				ensure!(cfg.relay.max_idle_time.is_zero());
+			}
 			count += 1;
 		}
 	}
-	ensure!(count == 72, "expected 72 parser fixtures");
+	ensure!(count == 78, "expected 78 parser fixtures");
 	println!("Real TUIC parsers accepted {count} generated configurations");
 	tokio::time::timeout(Duration::from_secs(30), smoke(&dir)).await??;
 	Ok(())
@@ -58,13 +68,13 @@ async fn main() -> Result<()> {
 
 async fn smoke(dir: &Path) -> Result<()> {
 	let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-	let mut cfg = server_config(dir.join("bbr-self-server.toml")).await?;
+	let mut cfg = server_config(dir.join("current-server.toml")).await?;
 	cfg.server = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
 	// Only the in-memory test configuration allows the loopback echo target.
-	cfg.experimental.drop_loopback = false;
-	cfg.experimental.drop_private = false;
+	cfg.security.drop_loopback = false;
+	cfg.security.drop_private = false;
 	let server = tuic_server::run(cfg).await?;
-	let mut cfg = client_config(dir.join("bbr-self-client.toml"))?;
+	let mut cfg = client_config(dir.join("current-client.toml"))?;
 	cfg.relay.server = ("localhost".to_owned(), server.local_addr.port());
 	cfg.relay.ip = Some(IpAddr::V4(Ipv4Addr::LOCALHOST));
 	cfg.local.server = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
