@@ -6,7 +6,6 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
   { "文章" = "index.md" },
-  { "TUIC 的第一个字节" = "tuic-first-byte.md" },
   { "项目首页" = "/" },
 ]
 
