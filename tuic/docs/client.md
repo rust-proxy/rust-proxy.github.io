@@ -36,11 +36,13 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ### QUIC 后端 {#quic-backends}
 
-`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.2.0 客户端仅支持 Quinn。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.3.0 客户端仅支持 Quinn。
 
 Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
 顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
+
+客户端可在 `[experimental]` 中设置 `disable_heartbeat = true` 停止保活，用 `max_idle_time` 调整 Quinn 空闲上限。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[安全与实验选项](experimental.md)。
 
 ### TLS 证书与 SNI {#tls}
 
@@ -58,7 +60,7 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 #### 后量子密钥交换 {#post-quantum}
 
-官方 v2.2.0 构建默认启用 `tls.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在已有的 `[tls]` 中设置 `prefer-post-quantum = false`。自定义 `ring` 构建默认关闭此项，使用 `ring` 的 Quinn 客户端无法启用它。
+官方 v2.3.0 构建默认启用 `security.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在 `[security]` 中设置 `prefer-post-quantum = false`。
 
 ### TLS 嗅探 {#tls-sniffer}
 
@@ -70,9 +72,9 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 [在配置工作室中打开客户端模板](/config-studio/?schema=tuic-client){ .md-button .md-button--primary }
 
-编辑器默认导出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。TLS 分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `tls.prefer-post-quantum`。Quiche、ECH、自定义信任证书、上游代理、TLS 嗅探及下表中的选项可在导出后手动配置。
+编辑器默认导出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。安全分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `security.prefer-post-quantum`。Quiche、ECH、自定义信任证书、上游代理、TLS 嗅探及下表中的选项可在导出后手动配置。
 
-| 配置项 | v2.2.0 行为 |
+| 配置项 | v2.3.0 行为 |
 | --- | --- |
 | 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
 | 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |

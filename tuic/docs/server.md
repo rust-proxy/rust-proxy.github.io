@@ -41,7 +41,7 @@ tuic-server --init
 
 编辑器默认输出 TOML，也可切换为 JSON 或 YAML，并可直接复制或下载。`rules`、`[dns]`、`[geodata]`、`[restful]`、`[masquerade]` 等段落同样可以在编辑器中配置。
 
-TLS 分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `tls.prefer-post-quantum`。如需启用 TLS 嗅探，请在导出的配置中添加顶层 `[sniffer]`。
+安全分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `security.prefer-post-quantum`。如需启用 TLS 嗅探，请在导出的配置中添加顶层 `[sniffer]`。
 
 !!! note "预留字段"
 
@@ -49,7 +49,7 @@ TLS 分区默认勾选「优先使用后量子密钥交换」，导出时会将�
 
 ### QUIC 后端 {#quic-backends}
 
-默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.2.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
+默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche；v2.3.0 的 LoongArch64 构建只提供 Quinn。传输参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
 
 Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
@@ -64,6 +64,8 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 0-RTT 默认关闭，可通过顶层 `zero_rtt_handshake` 启用。Quiche 也接受 `backend.quiche.zero_rtt`。客户端仍需启用 0-RTT 且会话可恢复，早期数据可能被重放。
 
+Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_copy`，空闲上限仍由 `backend.quinn.max_idle_time` 指定。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[安全与实验选项](experimental.md)。
+
 ### 出站与 ACL
 
 - `[outbound.default]` 是默认出站，省略时直连。`[outbound.<name>]` 定义 ACL 或 `rules` 可引用的具名出站。
@@ -73,7 +75,7 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 #### 目标地址限制 {#destination-restrictions}
 
-`experimental.drop_loopback` 和 `experimental.drop_private` 默认均为 `true`。前者拒绝回环与未指定地址（如 `127.0.0.1`、`::1`、`0.0.0.0`、`::`），后者拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。限制覆盖 TCP 与 UDP，包括域名解析得到的目标，允许出站的路由规则无法覆盖这些检查。
+`security.drop_loopback` 和 `security.drop_private` 默认均为 `true`。前者拒绝回环与未指定地址（如 `127.0.0.1`、`::1`、`0.0.0.0`、`::`），后者拒绝私有、链路本地、IPv6 ULA 和 IPv4 CGNAT 地址。限制覆盖 TCP 与 UDP，包括域名解析得到的目标，允许出站的路由规则无法覆盖这些检查。
 
 需要访问内网时，只关闭对应限制，再用认证和路由规则约束可访问的目标。只要有一项目标限制开启，服务端就会解析 SOCKS5 出站的目标域名，并把检查后的 IP 交给 SOCKS5 上游。
 
@@ -99,7 +101,7 @@ override_destination = false
 
 ## TLS 与证书 {#tls}
 
-官方 v2.2.0 构建默认启用 `tls.prefer-post-quantum`。Quinn 服务端按客户端提供的顺序选择双方均支持的密钥交换组。开启此选项时，Quiche 服务端优先选择 `X25519MLKEM768`，同时接受传统组。如何调整优先级及 `ring` 构建的限制见[后量子密钥交换](client.md#post-quantum)。
+官方 v2.3.0 构建默认启用 `security.prefer-post-quantum`。Quinn 服务端按客户端提供的顺序选择双方均支持的密钥交换组。开启此选项时，Quiche 服务端优先选择 `X25519MLKEM768`，同时接受传统组。调整优先级的方法见[后量子密钥交换](client.md#post-quantum)。
 
 TLS 是必需项，可通过以下方式之一提供证书。
 
