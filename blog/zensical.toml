@@ -1,0 +1,32 @@
+[project]
+site_name = "rust-proxy 开发博客"
+site_url = "https://rust-proxy.github.io/blog/"
+site_description = "记录 rust-proxy 项目的实验、性能测量与实现取舍。"
+docs_dir = "docs"
+site_dir = "site"
+nav = [
+  { "文章" = "index.md" },
+  { "TUIC 的第一个字节" = "tuic-first-byte.md" },
+  { "项目首页" = "/" },
+]
+
+[project.theme]
+variant = "modern"
+language = "zh"
+features = ["navigation.top", "navigation.footer", "toc.follow"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+toggle = { icon = "lucide/moon", name = "切换到深色模式" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+toggle = { icon = "lucide/sun", name = "切换到浅色模式" }
+
+[project.markdown_extensions]
+tables = {}
+toc = { permalink = true }

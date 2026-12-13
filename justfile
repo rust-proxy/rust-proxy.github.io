@@ -48,6 +48,10 @@ check:
     npm run check --prefix config-studio
     npm run test --prefix config-studio
 
+# Build the engineering blog.
+build-blog:
+    uvx '{{zensical}}' build --clean -f blog/zensical.toml
+
 # Build the TUIC documentation site into tuic/site/.
 build-docs-tuic:
     uvx '{{zensical}}' build --clean -f tuic/zensical.toml
@@ -64,9 +68,10 @@ build-editor:
     npm run build --prefix config-studio -- --base /config-studio/
 
 # Build every documentation site and the standalone editor under site/.
-build: build-docs-tuic build-docs-wind build-editor
+build: build-blog build-docs-tuic build-docs-wind build-editor
     rm -rf site
     mkdir -p site
+    cp -r blog/site site/blog
     cp -r tuic/site site/tuic
     cp -r wind/site site/wind
     cp -r config-studio/dist site/config-studio
