@@ -4,7 +4,7 @@
 set windows-shell := ["bash", "-c"]
 
 # Pinned Zensical version, run on demand with `uvx`.
-zensical := 'zensical==0.1.4'
+zensical := 'zensical==0.1.6'
 
 # Show the available repository tasks.
 default:
