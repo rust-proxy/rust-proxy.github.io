@@ -14,11 +14,19 @@
 tuic-client -c /etc/tuic/client.toml
 ```
 
-客户端默认按需连接（`lazy = true`），收到第一个代理请求时才建立 QUIC 连接。连接中断后会自动重连。将应用的 SOCKS5 代理设为 `local.server` 指定的地址。
+客户端默认在收到第一个请求时连接服务端。本地 SOCKS5 和 TCP/UDP 端口转发共享同一条中继连接。将应用的 SOCKS5 代理设为 `local.server` 指定的地址。
 
 ```console
 curl --socks5-hostname 127.0.0.1:1080 https://example.com
 ```
+
+### 重连与域名解析 {#reconnect}
+
+`lazy` 和 `reconnect` 默认均为 `true`。首次按需连接暂时失败时，客户端会把错误返回给等待这次连接的请求。新请求会触发下一次尝试，若退避时间尚未结束，则先等待剩余时间。等待时间默认从 500 毫秒开始，连续失败时翻倍，最长 30 秒。本地 TLS 配置错误不会触发重试，需要修正配置后重启。
+
+设置 `reconnect = false` 可关闭自动重试。设置 `lazy = false` 时，客户端在启动时立即连接，首次连接失败就退出。
+
+Quinn 和 Quiche 都会在重拨前重新解析服务端域名。显式指定 `ip` 或直接使用 IP 地址时跳过解析。通过 [SOCKS5 上游](#socks5-upstream)连接时，服务端域名由上游解析。
 
 ## 配置
 
@@ -36,7 +44,9 @@ curl --socks5-hostname 127.0.0.1:1080 https://example.com
 
 ### QUIC 后端 {#quic-backends}
 
-`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.3.0 客户端仅支持 Quinn。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.4.0 客户端仅支持 Quinn。
+
+从 v2.4.0 起，可以直接在 `[backend]` 下设置 `send_window` 和 `receive_window`。这两项分别优先于后端子表和旧 `[relay]` 中的同名字段。示例及两个后端的具体行为见[收发窗口](server.md#transport-windows)。
 
 Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
 
@@ -60,7 +70,7 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 #### 后量子密钥交换 {#post-quantum}
 
-官方 v2.3.0 构建默认启用 `security.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在 `[security]` 中设置 `prefer-post-quantum = false`。
+官方 v2.4.0 构建默认启用 `security.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在 `[security]` 中设置 `prefer-post-quantum = false`。
 
 ### TLS 嗅探 {#tls-sniffer}
 
@@ -72,9 +82,11 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 [在配置工作室中打开客户端模板](/config-studio/?schema=tuic-client){ .md-button .md-button--primary }
 
-编辑器默认导出 TOML，也可切换为 JSON 或 YAML。客户端模板使用 Quinn。安全分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `security.prefer-post-quantum`。Quiche、ECH、自定义信任证书、上游代理、TLS 嗅探及下表中的选项可在导出后手动配置。
+编辑器默认导出 TOML，也可切换为 JSON 或 YAML。客户端模板默认使用 Quinn，也可切换到 Quiche。切换时保留 `[backend]` 的收发窗口，并只导出当前后端适用的选项。空闲超时留空时由客户端按[心跳设置](experimental.md)选择默认值。
 
-| 配置项 | v2.3.0 行为 |
+安全分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `security.prefer-post-quantum`。ECH、自定义信任证书（仅 Quinn）、上游代理、TLS 嗅探及下表中的选项需在导出后手动配置。
+
+| 配置项 | v2.4.0 行为 |
 | --- | --- |
 | 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
 | 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |

@@ -1,6 +1,6 @@
 # 安全与实验选项
 
-TUIC v2.3.0 的正式构建已包含以下选项。示例只列出需要合并的字段。顶层字段写在第一个表头之前，已有的表请直接补充字段。示例开启了 0-RTT，默认配置仍关闭 0-RTT 和提前认证。
+TUIC v2.4.0 的正式构建已包含以下选项。示例只列出需要合并的字段。顶层字段写在第一个表头之前，已有的表请直接补充字段。示例开启了 0-RTT，默认配置仍关闭 0-RTT 和提前认证。
 
 ## 安全设置
 
@@ -39,9 +39,17 @@ idle_padding = true
 idle_padding_threshold = "30s"
 ```
 
-- `disable_heartbeat` 默认关闭。启用后停发周期性 TUIC 心跳，静默期间不会靠定时 PING 维持连接。连接仍有效时可迁移到新路径。连接空闲超时后，下一笔业务按需尝试重连和会话恢复。设置 `reconnect = false` 则不会自动重连。原有流不会复活。`lazy` 仍决定是否等首次业务到达后才建立连接。
-- `max_idle_time` 是 Quinn 客户端的空闲上限，默认 30 秒。零仅关闭本端上限。服务端仍在 `[backend.quinn]` 设置同名字段，实际生效的是双方非零上限的较小值。两端都设为 `"0s"` 才会取消协商的空闲上限。NAT 映射仍可能过期。Quiche 在各自的 `[backend.quiche]` 中设置。
-- `idle_padding` 默认关闭。超过 `idle_padding_threshold` 后，Quinn 将首个符合条件的小数据报填充到 1,200 字节，无业务时不主动发包。阈值默认 30 秒，启用时必须为正。
+客户端默认每 3 秒发送一次心跳。`disable_heartbeat = true` 会停止周期性保活。连接超时后，有新业务时才按需重连，已经中断的流无法恢复。`reconnect = false` 会关闭自动重连。
+
+| 客户端未显式设置的选项 | 保留心跳 | 关闭心跳 |
+| --- | --- | --- |
+| Quinn 的 `experimental.max_idle_time` | 30 秒 | 5 分钟 |
+| Quiche 的 `backend.quiche.max_idle_time` | 30 秒 | 5 分钟 |
+| Quinn 的 `experimental.idle_padding` | 关闭 | 开启 |
+
+显式填写的值优先，包括 `"30s"`、`"0s"` 和 `false`。空闲超时设为 `"0s"` 只取消本端上限。双方协商时取非零上限中的较小值。服务端默认 30 秒，如需保持 5 分钟，请同时调整服务端所用后端的 `max_idle_time`。NAT 映射仍可能更早过期。
+
+启用 `idle_padding` 时，Quinn 会将静默后首个符合条件的小数据报填充到 1,200 字节，空闲时不会主动发包。`idle_padding_threshold` 默认 30 秒，启用填充时必须为正。
 
 ## 服务端
 
