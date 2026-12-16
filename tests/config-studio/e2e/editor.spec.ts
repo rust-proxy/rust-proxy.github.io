@@ -281,14 +281,39 @@ test('a pending copy belongs to the schema that started it', async ({ page }) =>
   await expect(page.getByTestId('status-bar')).toBeEmpty();
 });
 
-test('TUIC 2.3 controls omit inactive settings from exports', async ({ page }) => {
+for (const side of ['client', 'server']) {
+  test(`TUIC 2.4 ${side} exports one pair of windows across backend switches`, async ({ page }) => {
+    await page.goto(`?schema=tuic-${side}`);
+    await waitReady(page);
+    await field(page, side === 'client' ? 'host' : 'hostname').fill('tuic.example.com');
+    await section(page, 'QUIC 后端').click();
+    const defaults = (await output(page)).backend;
+    expect(defaults).toMatchObject({ mode: 'quinn', send_window: 20971520, receive_window: 8388608 });
+    expect(defaults.quinn.send_window).toBeUndefined();
+    expect(defaults.quinn.receive_window).toBeUndefined();
+    await field(page, 'sendWindow').fill('4194304');
+    await field(page, 'receiveWindow').fill('4294967296');
+    await expect(page.getByRole('button', { name: '复制配置', exact: true })).toBeDisabled();
+    await field(page, 'receiveWindow').fill('65536');
+    for (const mode of ['quiche', 'quinn']) {
+      await field(page, 'backendMode').selectOption(mode);
+      const { backend } = await output(page);
+      expect(backend).toMatchObject({ mode, send_window: 4194304, receive_window: 65536 });
+      expect(backend[mode].send_window).toBeUndefined();
+      expect(backend[mode].receive_window).toBeUndefined();
+      expect(backend[mode === 'quiche' ? 'quinn' : 'quiche']).toBeUndefined();
+    }
+  });
+}
+
+test('TUIC controls omit inactive settings from exports', async ({ page }) => {
   await page.goto('?schema=tuic-client');
   await waitReady(page);
   await field(page, 'host').fill('tuic.example.com');
   await field(page, 'disableHeartbeat').check();
   await expect(field(page, 'clientHeartbeat')).not.toBeVisible();
   await field(page, 'maxIdleTime').fill('0');
-  await field(page, 'idlePadding').check();
+  await expect(field(page, 'silentIdlePadding')).toBeChecked();
   await field(page, 'idlePaddingThreshold').fill('12');
   await field(page, 'zeroRtt').check();
   await field(page, 'earlyAuth').check();
@@ -300,6 +325,12 @@ test('TUIC 2.3 controls omit inactive settings from exports', async ({ page }) =
   });
   await field(page, 'zeroRtt').uncheck();
   expect((await output(page)).experimental.early_auth).toBeUndefined();
+  await section(page, 'QUIC 后端').click();
+  await field(page, 'backendMode').selectOption('quiche');
+  await expect(field(page, 'silentIdlePadding')).toBeHidden();
+  const quiche = await output(page);
+  expect(quiche.experimental).toEqual({ disable_heartbeat: true });
+  expect(quiche.backend.quiche.max_idle_time).toEqual('0s');
 
   await page.goto('?schema=tuic-server');
   await waitReady(page);

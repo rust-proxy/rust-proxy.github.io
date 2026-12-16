@@ -42,8 +42,20 @@ async fn main() -> Result<()> {
 	for item in std::fs::read_dir(&dir)? {
 		let path = item?.path();
 		let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+		let windows = if name.starts_with("current-") {
+			Some((20u64 << 20, 8u32 << 20))
+		} else if name.starts_with("quiche-") {
+			Some((4u64 << 20, 65536u32))
+		} else {
+			None
+		};
 		if name.contains("-server.") {
 			let cfg = server_config(path.clone()).await?;
+			if let Some((send, receive)) = windows {
+				ensure!((cfg.backend.quinn.send_window, cfg.backend.quinn.receive_window) == (send, receive));
+				ensure!((cfg.backend.quiche.send_window, cfg.backend.quiche.receive_window) == (send, receive.into()));
+				ensure!((cfg.backend.mode == tuic_server::config::BackendMode::Quiche) == name.starts_with("quiche-"));
+			}
 			if name.starts_with("current-") {
 				ensure!(cfg.experimental.early_auth && cfg.experimental.handshake_copy == Some(true));
 				ensure!(
@@ -53,6 +65,15 @@ async fn main() -> Result<()> {
 			count += 1;
 		} else if name.contains("-client.") {
 			let cfg = client_config(path.clone())?;
+			if let Some((send, receive)) = windows {
+				ensure!((cfg.relay.send_window, cfg.relay.receive_window) == (send, receive));
+				ensure!((cfg.relay.quiche.send_window, cfg.relay.quiche.receive_window) == (send, receive.into()));
+				ensure!((cfg.relay.backend_mode == tuic_client::config::BackendMode::Quiche) == name.starts_with("quiche-"));
+			}
+			if name.starts_with("quiche-") {
+				ensure!(cfg.relay.disable_heartbeat && !cfg.relay.early_auth && !cfg.relay.idle_padding);
+				ensure!(cfg.relay.quiche.max_idle_time == Duration::from_secs(300));
+			}
 			if name.starts_with("current-") {
 				ensure!(cfg.relay.early_auth && cfg.relay.disable_heartbeat && cfg.relay.idle_padding);
 				ensure!(cfg.relay.max_idle_time.is_zero());
@@ -60,21 +81,30 @@ async fn main() -> Result<()> {
 			count += 1;
 		}
 	}
-	ensure!(count == 78, "expected 78 parser fixtures");
+	ensure!(count == 84, "expected 84 parser fixtures");
 	println!("Real TUIC parsers accepted {count} generated configurations");
-	tokio::time::timeout(Duration::from_secs(30), smoke(&dir)).await??;
+	let modes = if cfg!(target_arch = "loongarch64") {
+		&["current"][..]
+	} else {
+		&["current", "quiche"][..]
+	};
+	for &client in modes {
+		for &server in modes {
+			tokio::time::timeout(Duration::from_secs(30), smoke(&dir, client, server)).await??;
+		}
+	}
 	Ok(())
 }
 
-async fn smoke(dir: &Path) -> Result<()> {
+async fn smoke(dir: &Path, client_mode: &str, server_mode: &str) -> Result<()> {
 	let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-	let mut cfg = server_config(dir.join("current-server.toml")).await?;
+	let mut cfg = server_config(dir.join(format!("{server_mode}-server.toml"))).await?;
 	cfg.server = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
 	// Only the in-memory test configuration allows the loopback echo target.
 	cfg.security.drop_loopback = false;
 	cfg.security.drop_private = false;
 	let server = tuic_server::run(cfg).await?;
-	let mut cfg = client_config(dir.join("current-client.toml"))?;
+	let mut cfg = client_config(dir.join(format!("{client_mode}-client.toml")))?;
 	cfg.relay.server = ("localhost".to_owned(), server.local_addr.port());
 	cfg.relay.ip = Some(IpAddr::V4(Ipv4Addr::LOCALHOST));
 	cfg.local.server = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
@@ -114,6 +144,6 @@ async fn smoke(dir: &Path) -> Result<()> {
 	echo_task.await??;
 	client.shutdown().await;
 	server.shutdown().await;
-	println!("Loopback SOCKS5 / TUIC / TCP echo passed");
+	println!("Loopback SOCKS5 / TUIC / TCP echo passed ({client_mode} -> {server_mode})");
 	Ok(())
 }

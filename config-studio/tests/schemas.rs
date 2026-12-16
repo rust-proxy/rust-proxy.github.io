@@ -55,6 +55,7 @@ fn split_schemas_preserve_standalone_tuic_outputs() -> Result {
 		("tuic-client", "client", "host", "tuic.example.com", "client"),
 	] {
 		let current = document_for(schema)?;
+		assert_eq!(current.target_version, "2.4.0");
 		let mut current_state = current.defaults();
 		current_state[required] = value.into();
 		current_state["users"][0]["uuid"] = "00000000-0000-4000-8000-000000000001".into();
@@ -75,9 +76,16 @@ fn split_schemas_preserve_standalone_tuic_outputs() -> Result {
 				.ok_or("legacy restrictions")?;
 		} else {
 			expected["experimental"] = serde_json::json!({
-				"disable_heartbeat": false, "max_idle_time": "30s", "idle_padding": false
+				"disable_heartbeat": false, "idle_padding": false
 			});
 		}
+		let backend = &mut expected["backend"];
+		backend["mode"] = "quinn".into();
+		let quinn = backend["quinn"].as_object_mut().ok_or("legacy Quinn settings")?;
+		quinn.remove("send_window");
+		quinn.remove("receive_window");
+		backend["send_window"] = 20971520.into();
+		backend["receive_window"] = 8388608.into();
 		expected["security"]["prefer-post-quantum"] = true.into();
 		assert_eq!(build_configs(current, &current_state)?[output], expected);
 
@@ -187,17 +195,22 @@ fn tuic_experimental_options_follow_handshake_and_backend() -> Result {
 			state["backendMode"] = "quiche".into();
 			assert!(build_configs(doc, &state)?[side].get("experimental").is_none());
 		} else {
-			state["disableHeartbeat"] = true.into();
 			state["idlePadding"] = true.into();
+			assert_eq!(build_configs(doc, &state)?[side]["experimental"]["idle_padding"], true);
+			state["idlePadding"] = false.into();
+			state["disableHeartbeat"] = true.into();
+			assert_eq!(build_configs(doc, &state)?[side]["experimental"]["idle_padding"], true);
 			state["idlePaddingThreshold"] = "0".into();
 			assert!(build_configs(doc, &state).is_err());
 			state["idlePaddingThreshold"] = "12".into();
 			let cfg = &build_configs(doc, &state)?[side];
 			assert!(cfg.get("heartbeat").is_none());
 			assert_eq!(cfg["experimental"]["idle_padding_threshold"], "12s");
-			state["idlePadding"] = false.into();
+			state["silentIdlePadding"] = false.into();
 			state["zeroRtt"] = false.into();
 			let hidden = &build_configs(doc, &state)?[side]["experimental"];
+			assert_eq!(hidden["idle_padding"], false);
+			assert!(hidden.get("max_idle_time").is_none());
 			for key in [
 				"early_auth",
 				"fast_handshake_recovery",
@@ -207,6 +220,49 @@ fn tuic_experimental_options_follow_handshake_and_backend() -> Result {
 				assert!(hidden.get(key).is_none(), "{key}");
 			}
 		}
+	}
+	Ok(())
+}
+
+#[test]
+fn tuic_windows_survive_backend_changes_and_reject_out_of_range_values() -> Result {
+	for side in ["client", "server"] {
+		let doc = document_for(&format!("tuic-{side}"))?;
+		let mut state = doc.defaults();
+		state[if side == "client" { "host" } else { "hostname" }] = "tuic.example.com".into();
+		state["users"][0]["uuid"] = uuid::Uuid::new_v4().to_string().into();
+		state["users"][0]["password"] = uuid::Uuid::new_v4().simple().to_string().into();
+		state["sendWindow"] = (1u64 << 32).into();
+		state["receiveWindow"] = u32::MAX.into();
+		if side == "client" {
+			state["zeroRtt"] = true.into();
+			state["earlyAuth"] = true.into();
+			state["disableHeartbeat"] = true.into();
+			state["maxIdleTime"] = "45".into();
+		}
+		for (active, inactive) in [("quinn", "quiche"), ("quiche", "quinn"), ("quinn", "quiche")] {
+			assert!(doc.write_field(&mut state, "backendMode", active));
+			let cfg = &build_configs(doc, &state)?[side];
+			let backend = &cfg["backend"];
+			assert_eq!(backend["mode"], active);
+			assert_eq!(backend["send_window"], 1u64 << 32);
+			assert_eq!(backend["receive_window"], u32::MAX);
+			assert!(backend.get(inactive).is_none());
+			assert!(backend[active].get("send_window").is_none());
+			assert!(backend[active].get("receive_window").is_none());
+			if side == "client" {
+				if active == "quiche" {
+					assert_eq!(cfg["experimental"], serde_json::json!({"disable_heartbeat": true}));
+					assert_eq!(backend[active]["max_idle_time"], "45s");
+				} else {
+					assert_eq!(cfg["experimental"]["idle_padding"], true);
+					assert_eq!(cfg["experimental"]["early_auth"], true);
+					assert_eq!(cfg["experimental"]["max_idle_time"], "45s");
+				}
+			}
+		}
+		state["receiveWindow"] = (1u64 << 32).into();
+		assert!(build_configs(doc, &state).is_err());
 	}
 	Ok(())
 }

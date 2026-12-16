@@ -57,6 +57,20 @@ fn run() -> Result<(), Box<dyn Error>> {
 	lines.push("tokio = { version = \"1\", features = [\"full\"] }".to_owned());
 	lines.push("[dependencies.rustls]".to_owned());
 	lines.push(toml::to_string(rustls)?);
+	// Cargo only reads patches from the workspace root. Resolve local paths
+	// relative to TUIC before copying them to the isolated parser project.
+	if let Some(mut patches) = parsed.get("patch").and_then(toml::Value::as_table).cloned() {
+		for (_, source) in &mut patches {
+			for (_, spec) in source.as_table_mut().ok_or("expected patch entries")? {
+				if let Some(path) = spec.get_mut("path") {
+					let relative = path.as_str().ok_or("expected a patch path")?;
+					*path = toml::Value::String(tuic.join(relative).to_string_lossy().into_owned());
+				}
+			}
+		}
+		let patch = toml::Table::from_iter([("patch".into(), toml::Value::Table(patches))]);
+		lines.push(toml::to_string(&patch)?);
+	}
 	std::fs::write(target.join("Cargo.toml"), lines.join("\n") + "\n")?;
 	std::fs::copy(script_dir().join("config-check.rs"), target.join("main.rs"))?;
 	// Seed with TUIC's lock to match the release dependency versions.

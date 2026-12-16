@@ -109,18 +109,29 @@ fn main() -> Result<(), Box<dyn Error>> {
 			state["insecure"] = true.into();
 			state["disableHeartbeat"] = true.into();
 			state["maxIdleTime"] = "0".into();
-			state["idlePadding"] = true.into();
+			state["silentIdlePadding"] = true.into();
 		}
-		let configs = config_studio::model::build_configs(doc, &state)?;
-		let config = &configs[side];
-		let mut formats = serde_json::Map::new();
-		for (format, _) in options("format") {
-			let text = serialize(config, format)?;
-			fs::write(dir.join(format!("current-{side}.{format}")), &text)?;
-			formats.insert(format.clone(), text.into());
-			count += 1;
+		for prefix in ["current", "quiche"] {
+			if prefix == "quiche" {
+				state["backendMode"] = "quiche".into();
+				state["sendWindow"] = 4194304.into();
+				state["receiveWindow"] = 65536.into();
+				if side == "client" {
+					// Let TUIC pick the idle timeout with heartbeats disabled.
+					state["maxIdleTime"] = "".into();
+				}
+			}
+			let configs = config_studio::model::build_configs(doc, &state)?;
+			let config = &configs[side];
+			let mut formats = serde_json::Map::new();
+			for (format, _) in options("format") {
+				let text = serialize(config, format)?;
+				fs::write(dir.join(format!("{prefix}-{side}.{format}")), &text)?;
+				formats.insert(format.clone(), text.into());
+				count += 1;
+			}
+			cases.push(json!({ "name": format!("{prefix}/{side}"), "expected": config, "formats": formats }));
 		}
-		cases.push(json!({ "name": format!("current/{side}"), "expected": config, "formats": formats }));
 	}
 	fs::write(dir.join("roundtrip.json"), serde_json::to_vec(&cases)?)?;
 	println!("Generated {count} ephemeral parser fixtures");

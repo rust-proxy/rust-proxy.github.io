@@ -1,8 +1,17 @@
-<config-dsl version="6" target-version="2.3.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.4.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
+			<entry name="send.label" text="连接发送窗口（字节）" />
+			<entry name="send.hint" text="同一连接的可靠流共享发送额度，默认 20 MiB。原生 DATAGRAM 不计入额度。设为 0 会阻塞流数据。" />
+			<entry name="receive.label" text="单流接收窗口（字节）" />
+			<entry name="receive.hint" text="默认每条流 8 MiB、每条连接 20 MiB。改为其他值后，Quinn 只设置单流窗口，Quiche 同时设置流与连接的初始窗口。" />
+			<entry name="receive.error" text="请输入 0 到 4294967295 之间的整数。" />
+			<entry name="backend.label" text="服务端 QUIC 后端" />
+			<entry name="backend.quinn" text="Quinn（默认）" />
+			<entry name="backend.quiche" text="Quiche（实验性）" />
+			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 会将 BBRv3 回退为 BBR。" />
 			<entry name="ui.title" text="服务端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
 			<entry name="section.security" text="安全" />
 			<entry name="section.experimental" text="实验选项" />
 			<entry name="idle.hint" text="设为 0 可取消本端上限，对端仍可超时。" />
@@ -39,8 +48,17 @@
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 		</locale>
 		<locale code="en">
+			<entry name="send.label" text="Connection send window (bytes)" />
+			<entry name="send.hint" text="Reliable streams share 20 MiB per connection by default. Native DATAGRAM frames do not count. Zero blocks stream data." />
+			<entry name="receive.label" text="Stream receive window (bytes)" />
+			<entry name="receive.hint" text="The default is 8 MiB per stream and 20 MiB per connection. Other values set the stream window in Quinn and both initial windows in Quiche." />
+			<entry name="receive.error" text="Enter an integer from 0 to 4294967295." />
+			<entry name="backend.label" text="Server QUIC backend" />
+			<entry name="backend.quinn" text="Quinn (default)" />
+			<entry name="backend.quiche" text="Quiche (experimental)" />
+			<entry name="backend.warning" text="LoongArch64 supports Quinn only. Quiche falls back to BBR for BBRv3." />
 			<entry name="ui.title" text="Server configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
 			<entry name="section.security" text="Security" />
 			<entry name="section.experimental" text="Experimental options" />
 			<entry name="idle.hint" text="Zero removes the local limit. The peer can still time out." />
@@ -109,6 +127,7 @@
 		<notice when="zeroRtt" text="@string/notice.zeroRtt" />
 	</ui>
 	<validators>
+		<validator name="receive-window" kind="integer" min="0" max="4294967295" message="@string/receive.error" />
 		<validator name="required" kind="required" message="请填写此项。" />
 		<validator name="host" kind="host" message="请输入可连接的域名或 IP，不含端口、路径或通配监听地址。" />
 		<validator name="port" kind="integer" min="1" max="65535" message="端口必须是 1–65535 的整数。" />
@@ -187,10 +206,12 @@
 		<field name="handshakeCopyDelay" type="string" default="10" section="experimental" label="@string/handshakeCopyDelay.label" when="copyEnabled" widget="number" rule="nonnegative" />
 		<field name="serverAuthTimeout" type="string" default="3" section="transport" label="认证超时（秒）" placeholder="3" widget="number" rule="seconds" />
 		<field name="serverStreamTimeout" type="string" default="60" section="transport" label="流超时（秒）" placeholder="60" hint="TCP/UDP I/O 任务的保留时间。" widget="number" rule="seconds" />
-		<field name="backendMode" type="enum" default="quinn" section="backend" label="服务端 QUIC 后端">
-			<option value="quinn" label="Quinn（默认）" description="选择 Quinn 作为 QUIC 后端。" />
-			<option value="quiche" label="Quiche（实验性）" description="选择 Quiche 作为 QUIC 后端。v2.3.0 的 LoongArch64 构建只支持 Quinn。" />
+		<field name="backendMode" type="enum" default="quinn" section="backend" label="@string/backend.label">
+			<option value="quinn" label="@string/backend.quinn" description="@string/backend.quinn" />
+			<option value="quiche" label="@string/backend.quiche" description="@string/backend.warning" />
 		</field>
+		<field name="sendWindow" type="integer" default="20971520" section="backend" label="@string/send.label" hint="@string/send.hint" rule="nonnegative" />
+		<field name="receiveWindow" type="integer" default="8388608" section="backend" label="@string/receive.label" hint="@string/receive.hint" rule="receive-window" />
 		<field name="controller" type="enum" default="bbr" section="backend" label="服务端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
 			<option value="bbr3" label="BBRv3" description="Quinn 使用 BBRv3。Quiche 会记录警告并使用 BBR。" />
@@ -202,14 +223,10 @@
 		<field name="quinnMinMtu" type="integer" default="1200" section="backend" label="最小 MTU" when="backendQuinn" />
 		<field name="quinnGso" type="boolean" default="true" section="backend" label="启用 GSO" hint="UDP Generic Segmentation Offload。" when="backendQuinn" />
 		<field name="quinnPmtu" type="boolean" default="true" section="backend" label="启用 PMTU 发现" when="backendQuinn" />
-		<field name="quinnSendWindow" type="integer" default="16777216" section="backend" label="发送窗口（字节）" hint="未经确认可发送的最大字节数。" when="backendQuinn" />
-		<field name="quinnReceiveWindow" type="integer" default="8388608" section="backend" label="接收窗口（字节）" hint="每条流可接收的最大字节数。" when="backendQuinn" />
 		<field name="quinnMaxIdleTime" type="string" default="30" section="backend" label="空闲超时（秒）" placeholder="30" widget="number" when="backendQuinn" hint="@string/idle.hint" rule="nonnegative" />
-		<field name="quicheMaxIdleTime" type="string" default="30" section="backend" label="quiche 空闲超时（秒）" placeholder="30" widget="number" when="backendQuiche" rule="seconds" />
+		<field name="quicheMaxIdleTime" type="string" default="30" section="backend" label="quiche 空闲超时（秒）" placeholder="30" widget="number" when="backendQuiche" hint="@string/idle.hint" rule="nonnegative" />
 		<field name="quicheBiStreams" type="integer" default="100" section="backend" label="最大并发双向流数" when="backendQuiche" />
 		<field name="quicheUniStreams" type="integer" default="100" section="backend" label="最大并发单向流数" when="backendQuiche" />
-		<field name="quicheSendWindow" type="integer" default="16777216" section="backend" label="quiche 发送窗口（字节）" hint="未经确认可发送的最大字节数。" when="backendQuiche" />
-		<field name="quicheReceiveWindow" type="integer" default="8388608" section="backend" label="quiche 接收窗口（字节）" hint="每条流可接收的最大字节数。" when="backendQuiche" />
 		<field name="quicheZeroRtt" type="boolean" default="false" section="backend" label="quiche 启用 0-RTT" hint="早期数据可能被重放。" when="backendQuiche" />
 		<field name="dnsEnabled" type="boolean" default="false" section="dns" label="配置 DNS 解析" hint="默认使用操作系统解析器。" />
 		<field name="dnsMode" type="enum" default="system" section="dns" label="DNS 模式" when="dnsEnabled">
@@ -381,7 +398,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.3.0 server configuration. -->
+	<!-- Output fields follow the TUIC v2.4.0 server configuration. -->
 	<outputs>
 		<object name="server" label="服务端" filename="server" command="tuic-server -c {filename}">
 			<string name="server" from="/listen" transform="trim" description="TUIC 服务端监听的 UDP 地址。IPv6 监听地址需要方括号；防火墙也必须放行对应 UDP 端口。" />
@@ -422,6 +439,8 @@
 			</object>
 			<object name="backend" description="底层 QUIC 实现及其传输参数。">
 				<enum name="mode" from="/backendMode" options="backendMode" />
+				<integer name="send_window" from="/sendWindow" description="@string/send.hint" />
+				<integer name="receive_window" from="/receiveWindow" description="@string/receive.hint" />
 				<object name="quinn" when="backendQuinn" description="Quinn 后端的专属配置命名空间。">
 					<object name="congestion_control" description="拥塞控制配置，决定发送速率如何响应网络容量和丢包。">
 						<enum name="controller" from="/controller" options="controller" />
@@ -431,8 +450,6 @@
 					<integer name="min_mtu" from="/quinnMinMtu" description="网络保证支持的最小 UDP 载荷，须不小于 1200 且不大于 initial_mtu。" />
 					<boolean name="gso" from="/quinnGso" description="启用通用分段卸载（GSO）。" />
 					<boolean name="pmtu" from="/quinnPmtu" description="启用路径 MTU 发现。" />
-					<integer name="send_window" from="/quinnSendWindow" description="未确认情况下允许发送的最大字节数。" />
-					<integer name="receive_window" from="/quinnReceiveWindow" description="对端每条流未确认情况下允许发送的最大字节数。" />
 					<string name="max_idle_time" from="/quinnMaxIdleTime" transform="integer" unit="s" description="空闲连接关闭前的等待时间。" />
 				</object>
 				<object name="quiche" when="backendQuiche" description="quiche 后端的专属配置命名空间。">
@@ -442,8 +459,6 @@
 					<string name="max_idle_time" from="/quicheMaxIdleTime" transform="integer" unit="s" description="空闲连接关闭前的等待时间。" />
 					<integer name="max_concurrent_bi_streams" from="/quicheBiStreams" description="允许的并发双向流数量。" />
 					<integer name="max_concurrent_uni_streams" from="/quicheUniStreams" description="允许的并发单向流数量。" />
-					<integer name="send_window" from="/quicheSendWindow" description="未确认情况下允许发送的最大字节数。" />
-					<integer name="receive_window" from="/quicheReceiveWindow" description="对端每条流未确认情况下允许发送的最大字节数。" />
 					<boolean name="zero_rtt" from="/quicheZeroRtt" description="quiche 后端的 0-RTT 早期数据开关。" />
 				</object>
 			</object>

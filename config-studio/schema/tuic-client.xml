@@ -1,11 +1,20 @@
-<config-dsl version="6" target-version="2.3.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.4.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
+			<entry name="send.label" text="连接发送窗口（字节）" />
+			<entry name="send.hint" text="同一连接的可靠流共享发送额度，默认 20 MiB。原生 DATAGRAM 不计入额度。设为 0 会阻塞流数据。" />
+			<entry name="receive.label" text="单流接收窗口（字节）" />
+			<entry name="receive.hint" text="默认每条流 8 MiB、每条连接 20 MiB。改为其他值后，Quinn 只设置单流窗口，Quiche 同时设置流与连接的初始窗口。" />
+			<entry name="receive.error" text="请输入 0 到 4294967295 之间的整数。" />
+			<entry name="backend.label" text="客户端 QUIC 后端" />
+			<entry name="backend.quinn" text="Quinn（默认）" />
+			<entry name="backend.quiche" text="Quiche（实验性）" />
+			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 会将 BBRv3 回退为 BBR。" />
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
 			<entry name="section.security" text="安全" />
 			<entry name="section.experimental" text="实验选项" />
-			<entry name="idle.hint" text="设为 0 可取消本端上限，对端仍可超时。" />
+			<entry name="idle.hint" text="留空时默认 30 秒，关闭心跳后默认 300 秒。0 仅取消本端上限。" />
 			<entry name="earlyAuth.hint" text="两端开启后可在握手完成前连接目标、转发 TCP 和 UDP。早数据可能被重放。" />
 			<entry name="earlyAuth.label" text="提前认证" />
 			<entry name="handshakeBuffer.label" text="缓冲乱序握手包" />
@@ -13,7 +22,7 @@
 			<entry name="silence.hint" text="停止周期性保活。超时后有新业务才重连，关闭重连时不会自动恢复。" />
 			<entry name="padding.hint" text="静默后将首个符合条件的小数据报填充到 1,200 字节。空闲时不发包。" />
 			<entry name="disableHeartbeat.label" text="关闭心跳" />
-			<entry name="maxIdleTime.label" text="Quinn 空闲超时（秒）" />
+			<entry name="maxIdleTime.label" text="空闲超时（秒）" />
 			<entry name="idlePadding.label" text="静默后填充首包" />
 			<entry name="idlePaddingThreshold.label" text="静默阈值（秒）" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码。" />
@@ -25,7 +34,7 @@
 			<entry name="section.transport" text="连接参数" />
 			<entry name="section.forwarding" text="端口转发" />
 			<entry name="section.backend" text="QUIC 后端" />
-			<entry name="notice.transport" text="客户端模板使用 Quinn。如需配置 Quiche、ECH、自定义信任证书、上游 SOCKS5 或 TLS 嗅探，请在导出后参照客户端手册修改配置。" />
+			<entry name="notice.transport" text="如需配置 ECH、自定义信任证书（仅 Quinn）、上游 SOCKS5 或 TLS 嗅探，请在导出后参照客户端手册修改配置。" />
 			<entry name="tls.pq.label" text="优先使用后量子密钥交换" />
 			<entry name="tls.pq.hint" text="优先提供 X25519MLKEM768，仍可协商传统组。" />
 			<entry name="notice.insecure" text="当前客户端配置跳过证书校验，仅适合受控测试。" />
@@ -33,11 +42,20 @@
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 		</locale>
 		<locale code="en">
+			<entry name="send.label" text="Connection send window (bytes)" />
+			<entry name="send.hint" text="Reliable streams share 20 MiB per connection by default. Native DATAGRAM frames do not count. Zero blocks stream data." />
+			<entry name="receive.label" text="Stream receive window (bytes)" />
+			<entry name="receive.hint" text="The default is 8 MiB per stream and 20 MiB per connection. Other values set the stream window in Quinn and both initial windows in Quiche." />
+			<entry name="receive.error" text="Enter an integer from 0 to 4294967295." />
+			<entry name="backend.label" text="Client QUIC backend" />
+			<entry name="backend.quinn" text="Quinn (default)" />
+			<entry name="backend.quiche" text="Quiche (experimental)" />
+			<entry name="backend.warning" text="LoongArch64 supports Quinn only. Quiche falls back to BBR for BBRv3." />
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.3.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
 			<entry name="section.security" text="Security" />
 			<entry name="section.experimental" text="Experimental options" />
-			<entry name="idle.hint" text="Zero removes the local limit. The peer can still time out." />
+			<entry name="idle.hint" text="Leave blank for 30 seconds, or 300 seconds with heartbeats off. Zero removes only the local limit." />
 			<entry name="earlyAuth.hint" text="Enable on both peers to connect and forward TCP and UDP before the handshake completes. Early data can be replayed." />
 			<entry name="earlyAuth.label" text="Early authentication" />
 			<entry name="handshakeBuffer.label" text="Buffer out-of-order handshake packets" />
@@ -45,7 +63,7 @@
 			<entry name="silence.hint" text="Stop keepalives. After timeout, reconnect on demand only if reconnection is enabled." />
 			<entry name="padding.hint" text="Pad the first eligible small datagram after silence to 1,200 bytes. No traffic is generated while idle." />
 			<entry name="disableHeartbeat.label" text="Disable heartbeats" />
-			<entry name="maxIdleTime.label" text="Quinn idle timeout (s)" />
+			<entry name="maxIdleTime.label" text="Idle timeout (s)" />
 			<entry name="idlePadding.label" text="Pad the first datagram after silence" />
 			<entry name="idlePaddingThreshold.label" text="Silence threshold (s)" />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords." />
@@ -57,7 +75,7 @@
 			<entry name="section.transport" text="Connection settings" />
 			<entry name="section.forwarding" text="Port forwarding" />
 			<entry name="section.backend" text="QUIC backend" />
-			<entry name="notice.transport" text="The client template uses Quinn. For Quiche, ECH, custom CA certificates, an upstream SOCKS5 proxy, or TLS sniffing, follow the client guide to edit the exported config." />
+			<entry name="notice.transport" text="For ECH, custom CA certificates (Quinn only), an upstream SOCKS5 proxy, or TLS sniffing, follow the client guide to edit the exported config." />
 			<entry name="tls.pq.label" text="Prefer post-quantum key exchange" />
 			<entry name="tls.pq.hint" text="Offer X25519MLKEM768 first and keep classical groups available." />
 			<entry name="notice.insecure" text="This client configuration skips certificate verification and is only suitable for controlled testing." />
@@ -78,12 +96,15 @@
 		</section>
 		<section name="forwarding" label="@string/section.forwarding" />
 		<section name="experimental" label="@string/section.experimental" />
-		<section name="backend" label="@string/section.backend" collapsed="true" />
+		<section name="backend" label="@string/section.backend" collapsed="true">
+			<notice when="backendQuiche" text="@string/backend.warning" />
+		</section>
 		<notice when="insecureClient" text="@string/notice.insecure" />
 		<notice when="exposedLocal" text="@string/notice.exposedLocal" />
 		<notice when="zeroRtt" text="@string/notice.zeroRtt" />
 	</ui>
 	<validators>
+		<validator name="receive-window" kind="integer" min="0" max="4294967295" message="@string/receive.error" />
 		<validator name="required" kind="required" message="请填写此项。" />
 		<validator name="host" kind="host" message="请输入可连接的域名或 IP，不含端口、路径或通配监听地址。" />
 		<validator name="port" kind="integer" min="1" max="65535" message="端口必须是 1–65535 的整数。" />
@@ -92,6 +113,7 @@
 		<validator name="socks-credential" kind="length" nonblank="true" min="1" max="255" message="SOCKS5 认证字段必须为 1–255 字节。" />
 		<validator name="milliseconds" kind="integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（毫秒）。" />
 		<validator name="nonnegative" kind="integer" min="0" max="9007199254740991" message="请输入非负安全整数。" />
+		<validator name="optional-idle" kind="optional-integer" min="0" max="9007199254740991" message="请输入非负整数（秒），或留空使用默认值。" />
 		<validator name="seconds" kind="integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（秒）。" />
 		<validator name="optional-seconds" kind="optional-integer" min="1" max="9007199254740991" message="请输入大于 0 的安全整数（秒），或留空使用默认值。" />
 		<validator name="endpoint" kind="endpoint" message="目标必须是域名或 IP 加端口。" />
@@ -148,14 +170,15 @@
 			<option value="error" label="error" />
 		</field>
 		<field name="zeroRtt" type="boolean" default="false" section="transport" label="启用 0-RTT" />
-		<field name="earlyAuth" type="boolean" default="false" section="experimental" label="@string/earlyAuth.label" hint="@string/earlyAuth.hint" when="zeroRtt" />
-		<field name="handshakeBuffer" type="boolean" default="true" section="experimental" label="@string/handshakeBuffer.label" when="zeroRtt" />
-		<field name="fastHandshakeRecovery" type="boolean" default="true" section="experimental" label="@string/fastHandshakeRecovery.label" when="zeroRtt" />
+		<field name="earlyAuth" type="boolean" default="false" section="experimental" label="@string/earlyAuth.label" hint="@string/earlyAuth.hint" when="quinnRtt" />
+		<field name="handshakeBuffer" type="boolean" default="true" section="experimental" label="@string/handshakeBuffer.label" when="quinnRtt" />
+		<field name="fastHandshakeRecovery" type="boolean" default="true" section="experimental" label="@string/fastHandshakeRecovery.label" when="quinnRtt" />
 		<field name="disableHeartbeat" type="boolean" default="false" section="experimental" label="@string/disableHeartbeat.label" hint="@string/silence.hint" />
-		<field name="maxIdleTime" type="string" default="30" section="experimental" label="@string/maxIdleTime.label" hint="@string/idle.hint" widget="number" rule="nonnegative" />
-		<field name="idlePadding" type="boolean" default="false" section="experimental" label="@string/idlePadding.label" hint="@string/padding.hint" />
+		<field name="maxIdleTime" type="string" default="" section="experimental" label="@string/maxIdleTime.label" hint="@string/idle.hint" widget="number" rule="optional-idle" />
+		<field name="idlePadding" type="boolean" default="false" when="quinnHeartbeat" section="experimental" label="@string/idlePadding.label" hint="@string/padding.hint" />
+		<field name="silentIdlePadding" type="boolean" default="true" when="quinnSilent" section="experimental" label="@string/idlePadding.label" hint="@string/padding.hint" />
 		<field name="idlePaddingThreshold" type="string" default="30" section="experimental" label="@string/idlePaddingThreshold.label" when="paddingEnabled" widget="number" rule="seconds" />
-		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="首次代理请求时才连接服务端。" />
+		<field name="lazy" type="boolean" default="true" section="transport" label="按需连接" hint="首次请求时连接。开启重连后，首拨暂时失败时可在退避后由新请求重试。" />
 		<field name="reconnect" type="boolean" default="true" section="transport" label="断线自动重连" hint="重试间隔按退避策略增加。" />
 		<field name="initialBackoff" type="string" default="500" section="transport" label="首次重连等待（毫秒）" placeholder="500" widget="number" when="reconnect" rule="milliseconds" />
 		<field name="maxBackoff" type="string" default="30000" section="transport" label="最大重连等待（毫秒）" placeholder="30000" hint="应大于或等于首次等待时间。" widget="number" when="reconnect" rule="milliseconds" />
@@ -166,14 +189,18 @@
 		<field name="clientHeartbeat" when="heartbeatEnabled" type="string" default="3" section="transport" label="心跳间隔（秒）" placeholder="3" widget="number" rule="seconds" />
 		<field name="clientGcInterval" type="string" default="3" section="transport" label="UDP 分片回收间隔（秒）" placeholder="3" widget="number" rule="seconds" />
 		<field name="clientGcLifetime" type="string" default="15" section="transport" label="UDP 分片保留时间（秒）" placeholder="15" widget="number" rule="seconds" />
+		<field name="backendMode" type="enum" default="quinn" section="backend" label="@string/backend.label">
+			<option value="quinn" label="@string/backend.quinn" description="@string/backend.quinn" />
+			<option value="quiche" label="@string/backend.quiche" description="@string/backend.warning" />
+		</field>
+		<field name="sendWindow" type="integer" default="20971520" section="backend" label="@string/send.label" hint="@string/send.hint" rule="nonnegative" />
+		<field name="receiveWindow" type="integer" default="8388608" section="backend" label="@string/receive.label" hint="@string/receive.hint" rule="receive-window" />
 		<field name="clientController" type="enum" default="bbr" section="backend" label="客户端拥塞控制">
 			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
-			<option value="bbr3" label="BBRv3" description="选择 Quinn 的 BBRv3 拥塞控制器。" />
+			<option value="bbr3" label="BBRv3" description="Quinn 使用 BBRv3。Quiche 会记录警告并使用 BBR。" />
 			<option value="cubic" label="CUBIC" description="CUBIC 是常见的基于丢包的拥塞控制。" />
 			<option value="newreno" label="New Reno" description="New Reno 是较保守的基于丢包算法。" />
 		</field>
-		<field name="clientSendWindow" type="integer" default="16777216" section="backend" label="客户端发送窗口（字节）" hint="未经确认可发送的最大字节数。" />
-		<field name="clientReceiveWindow" type="integer" default="8388608" section="backend" label="客户端接收窗口（字节）" hint="每条流可接收的最大字节数。" />
 		<field name="activeUser" type="integer" default="0" section="internal" label="客户端使用的用户" />
 		<collection name="users" initial-items="1" min-items="1" label="用户" section="authentication" add-label="＋ 添加用户" generate-label="生成凭据" hint="选择一个服务端已配置的用户凭据。" selected-by="activeUser">
 			<field name="uuid" type="string" default="" label="UUID" rule="uuid" generator="uuid-v4" />
@@ -201,7 +228,19 @@
 			</all>
 		</condition>
 		<condition name="heartbeatEnabled"><not><truthy from="/disableHeartbeat" /></not></condition>
-		<condition name="paddingEnabled"><truthy from="/idlePadding" /></condition>
+		<condition name="backendQuinn"><eq from="/backendMode" value="quinn" /></condition>
+		<condition name="backendQuiche"><eq from="/backendMode" value="quiche" /></condition>
+		<condition name="quinnRtt"><all><use ref="backendQuinn" /><use ref="zeroRtt" /></all></condition>
+		<condition name="quinnHeartbeat"><all><use ref="backendQuinn" /><use ref="heartbeatEnabled" /></all></condition>
+		<condition name="quinnSilent"><all><use ref="backendQuinn" /><truthy from="/disableHeartbeat" /></all></condition>
+		<condition name="customIdle"><not><eq from="/maxIdleTime" value="" /></not></condition>
+		<condition name="quinnIdle"><all><use ref="backendQuinn" /><use ref="customIdle" /></all></condition>
+		<condition name="paddingEnabled">
+			<any>
+				<all><use ref="quinnHeartbeat" /><truthy from="/idlePadding" /></all>
+				<all><use ref="quinnSilent" /><truthy from="/silentIdlePadding" /></all>
+			</any>
+		</condition>
 		<condition name="zeroRtt">
 			<truthy from="/zeroRtt" />
 		</condition>
@@ -255,7 +294,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.3.0 client configuration. -->
+	<!-- Output fields follow the TUIC v2.4.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">
@@ -289,12 +328,17 @@
 				<boolean name="prefer-post-quantum" from="/preferPostQuantum" description="@string/tls.pq.hint" />
 			</object>
 			<object name="experimental" description="@string/section.experimental">
-				<boolean name="early_auth" from="/earlyAuth" when="zeroRtt" description="@string/earlyAuth.hint" />
-				<boolean name="handshake_buffer" from="/handshakeBuffer" when="zeroRtt" description="@string/handshakeBuffer.label" />
-				<boolean name="fast_handshake_recovery" from="/fastHandshakeRecovery" when="zeroRtt" description="@string/fastHandshakeRecovery.label" />
+				<boolean name="early_auth" from="/earlyAuth" when="quinnRtt" description="@string/earlyAuth.hint" />
+				<boolean name="handshake_buffer" from="/handshakeBuffer" when="quinnRtt" description="@string/handshakeBuffer.label" />
+				<boolean name="fast_handshake_recovery" from="/fastHandshakeRecovery" when="quinnRtt" description="@string/fastHandshakeRecovery.label" />
 				<boolean name="disable_heartbeat" from="/disableHeartbeat" description="@string/silence.hint" />
-				<string name="max_idle_time" from="/maxIdleTime" transform="integer" unit="s" description="@string/idle.hint" />
-				<boolean name="idle_padding" from="/idlePadding" description="@string/padding.hint" />
+				<string name="max_idle_time" when="quinnIdle" from="/maxIdleTime" transform="integer" unit="s" description="@string/idle.hint" />
+				<boolean name="idle_padding" when="backendQuinn" description="@string/padding.hint">
+					<coalesce>
+						<source from="/idlePadding" when="quinnHeartbeat" />
+						<source from="/silentIdlePadding" when="quinnSilent" />
+					</coalesce>
+				</boolean>
 				<string name="idle_padding_threshold" from="/idlePaddingThreshold" transform="integer" unit="s" when="paddingEnabled" description="@string/idlePaddingThreshold.label" />
 			</object>
 			<object name="tls" description="客户端 TLS 验证与协议协商配置。">
@@ -305,12 +349,19 @@
 				<boolean name="skip_cert_verify" from="/insecure" description="是否跳过证书链和主机名验证。生产环境必须保持 false；设为 true 会失去服务端身份保证，只能用于受控测试。" />
 			</object>
 			<object name="backend" description="客户端 QUIC 传输参数。">
-				<object name="quinn" description="客户端模板使用默认的 Quinn 后端。">
+				<enum name="mode" from="/backendMode" options="backendMode" />
+				<integer name="send_window" from="/sendWindow" description="@string/send.hint" />
+				<integer name="receive_window" from="/receiveWindow" description="@string/receive.hint" />
+				<object name="quiche" when="backendQuiche" description="Quiche 后端的传输参数。">
 					<object name="congestion_control" description="拥塞控制算法。">
 						<enum name="controller" from="/clientController" options="clientController" />
 					</object>
-					<integer name="send_window" from="/clientSendWindow" description="未经确认可发送的最大字节数。" />
-					<integer name="receive_window" from="/clientReceiveWindow" description="每条流可接收的最大字节数。" />
+					<string name="max_idle_time" when="customIdle" from="/maxIdleTime" transform="integer" unit="s" description="@string/idle.hint" />
+				</object>
+				<object name="quinn" when="backendQuinn" description="Quinn 后端的传输参数。">
+					<object name="congestion_control" description="拥塞控制算法。">
+						<enum name="controller" from="/clientController" options="clientController" />
+					</object>
 				</object>
 			</object>
 			<object name="local" description="本地代理监听与静态端口转发配置。">
