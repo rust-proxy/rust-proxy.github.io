@@ -6,9 +6,13 @@ hide:
 
 # TUIC
 
-TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.4.0 正式版为基准。该版本实现 TUIC v5 协议，默认关闭 0-RTT。[发布说明](https://github.com/Itsusinn/tuic/releases/tag/v2.4.0) · [协议规范](/wind/zh/protocols/tuic/)
+TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.5.0 正式版为基准。该版本实现 TUIC v5 协议，默认关闭 0-RTT。[发布说明](https://github.com/Itsusinn/tuic/releases/tag/v2.5.0) · [协议规范](/wind/zh/protocols/tuic/)
 
-v2.4.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client.md#post-quantum)，同时兼容只支持传统密钥交换的对端。[TLS 嗅探](server.md#tls-sniffer)默认关闭，客户端和服务端均可按需开启。
+v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client.md#post-quantum)，同时兼容只支持传统密钥交换的对端。[TLS 嗅探](server.md#tls-sniffer)默认关闭，客户端和服务端均可按需开启。
+
+## 从 2.4.x 升级
+
+原有配置可继续使用。v2.5.0 新增 [`bbr3-lfn` 拥塞控制](server.md#congestion-control)，供 Quinn 客户端和服务端按需选择。两端默认仍使用 `bbr`。如果对端仍在使用旧版，只在已升级的一端配置新算法即可。
 
 ## 从 2.3.x 升级
 

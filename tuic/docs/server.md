@@ -49,9 +49,7 @@ tuic-server --init
 
 ### QUIC 后端 {#quic-backends}
 
-默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche。v2.4.0 的 LoongArch64 构建只提供 Quinn。后端专用参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
-
-Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
+默认使用 Quinn。设定 `[backend]` 中的 `mode = "quiche"` 可切换到 Quiche。v2.5.0 的 LoongArch64 构建只提供 Quinn。后端专用参数分别放在 `[backend.quinn]` 和 `[backend.quiche]`。
 
 以下 Quiche 服务端参数可手动加入配置，省略时使用后端默认值。
 
@@ -65,6 +63,29 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 0-RTT 默认关闭，可通过顶层 `zero_rtt_handshake` 启用。Quiche 也接受 `backend.quiche.zero_rtt`。客户端仍需启用 0-RTT 且会话可恢复，早期数据可能被重放。
 
 Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_copy`，空闲上限仍由 `backend.quinn.max_idle_time` 指定。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[安全与实验选项](experimental.md)。
+
+#### 拥塞控制 {#congestion-control}
+
+客户端和服务端分别控制本端的发送速率，默认算法为 `bbr`。要调整下载方向，在服务端配置。要调整上传方向，在客户端配置。两端无需选择相同的算法。
+
+v2.5.0 新增的 `bbr3-lfn` 面向高带宽、长时延链路，在排队时延较低时提高对丢包的容忍度。使用默认的 Quinn 后端时，将以下片段合并到需要调整的一端。
+
+```toml
+[backend.quinn.congestion_control]
+controller = "bbr3-lfn"
+```
+
+使用 Quiche 时，表名改为 `[backend.quiche.congestion_control]`。Config Studio 会在切换后端时保留所选的 `controller`，下表列出运行时实际使用的算法。
+
+| `controller` | Quinn | Quiche |
+| --- | --- | --- |
+| `bbr` | BBR | BBR（`bbr2_gcongestion`） |
+| `bbr3`、`bbr3-lfn` | BBRv3、BBRv3 LFN | 记录警告并回退到 BBR |
+| `vivace-loss`、`vivace-latency` | PCC Vivace 丢包模式、时延敏感模式 | 记录警告并回退到 BBR |
+| `cubic` | CUBIC | CUBIC |
+| `newreno` | New Reno | Reno |
+
+Quinn 服务端的 `initial_window` 默认是 1 MiB，单位为字节。两种 Vivace 模式不使用这个参数。
 
 #### 收发窗口 {#transport-windows}
 
@@ -123,7 +144,7 @@ override_destination = false
 
 ## TLS 与证书 {#tls}
 
-官方 v2.4.0 构建默认启用 `security.prefer-post-quantum`。Quinn 服务端按客户端提供的顺序选择双方均支持的密钥交换组。开启此选项时，Quiche 服务端优先选择 `X25519MLKEM768`，同时接受传统组。调整优先级的方法见[后量子密钥交换](client.md#post-quantum)。
+官方 v2.5.0 构建默认启用 `security.prefer-post-quantum`。Quinn 服务端按客户端提供的顺序选择双方均支持的密钥交换组。开启此选项时，Quiche 服务端优先选择 `X25519MLKEM768`，同时接受传统组。调整优先级的方法见[后量子密钥交换](client.md#post-quantum)。
 
 TLS 是必需项，可通过以下方式之一提供证书。
 

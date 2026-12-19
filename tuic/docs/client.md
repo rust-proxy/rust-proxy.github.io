@@ -44,11 +44,11 @@ Quinn 和 Quiche 都会在重拨前重新解析服务端域名。显式指定 `i
 
 ### QUIC 后端 {#quic-backends}
 
-`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.4.0 客户端仅支持 Quinn。
+`[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.5.0 客户端仅支持 Quinn。
 
 从 v2.4.0 起，可以直接在 `[backend]` 下设置 `send_window` 和 `receive_window`。这两项分别优先于后端子表和旧 `[relay]` 中的同名字段。示例及两个后端的具体行为见[收发窗口](server.md#transport-windows)。
 
-Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.controller = "bbr3"` 回退到 BBR，并记录警告。日志中的实际算法名为 `bbr2_gcongestion`。
+客户端的拥塞控制影响上传方向，默认使用 `bbr`。在 `[backend.quinn.congestion_control]` 中设置 `controller = "bbr3-lfn"` 可启用 v2.5.0 新增的 BBRv3 LFN。Quiche 会记录警告并回退到 BBR。完整选项和两端共用的示例见[拥塞控制](server.md#congestion-control)。
 
 顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
 
@@ -70,7 +70,7 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 #### 后量子密钥交换 {#post-quantum}
 
-官方 v2.4.0 构建默认启用 `security.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在 `[security]` 中设置 `prefer-post-quantum = false`。
+官方 v2.5.0 构建默认启用 `security.prefer-post-quantum`。Quinn 和 Quiche 客户端会优先提供混合密钥交换组 `X25519MLKEM768`，同时保留传统组供对端协商。要恢复 TLS 后端的默认组顺序，请在 `[security]` 中设置 `prefer-post-quantum = false`。
 
 ### TLS 嗅探 {#tls-sniffer}
 
@@ -86,7 +86,7 @@ Quinn 支持独立的 BBRv3 拥塞控制。Quiche 将 `congestion_control.contro
 
 安全分区默认勾选「优先使用后量子密钥交换」，导出时会将开关状态写入 `security.prefer-post-quantum`。ECH、自定义信任证书（仅 Quinn）、上游代理、TLS 嗅探及下表中的选项需在导出后手动配置。
 
-| 配置项 | v2.4.0 行为 |
+| 配置项 | v2.5.0 行为 |
 | --- | --- |
 | 顶层 `ipstack_prefer` | 客户端解析 TUIC 服务端域名时的地址族偏好。默认 `"v4first"`，也可设为 `"v6first"`、`"v4only"` 或 `"v6only"`。显式设置 `ip` 或由 SOCKS5 上游解析时，TUIC 目标不走客户端的域名解析。 |
 | 顶层 `timeout` | 默认 `"8s"`，用于创建 TUIC 出站及重连时的本地服务端域名解析。UDP 端口转发的空闲超时由各条规则的 `timeout` 设置。 |
