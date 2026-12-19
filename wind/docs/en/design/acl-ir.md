@@ -55,7 +55,7 @@ Rust snippets are illustrative and mirror public types in `crates/wind-acl/src/m
 
 The `apernet` → raw `rules` → `clash` precedence is normative for `AclEngine`: when multiple sources match a flow, the earlier source wins.
 
-`AclEngine` automatically populates `MatchContext` with destination domain/IP, destination port, source IP/port, network protocol, inbound port, inbound name, inbound type, and UTF-8 `IN-USER`, and binds `geoip_lookup` and `geosite_lookup` when `AclEngineBuilder::geodata(Arc<GeoData>)` is configured. `IP-ASN`/`SRC-IP-ASN` callbacks and process metadata (`PROCESS-*`, `UID`, `DSCP`) are not populated automatically unless a caller evaluates a `Ruleset` with a fuller `MatchContext`.
+`AclEngine` obtains addresses, ports, network protocol, inbound name and type, and UTF-8 user identity from `FlowContext`. `AclEngineBuilder::geodata` binds GeoIP, GeoSite and ASN data. Callers must supply metadata such as `PROCESS-*`, `UID` and `DSCP` separately.
 
 ## 4. Data Model
 
@@ -95,7 +95,7 @@ By standard boolean convention, `All([])` is true and `Any([])` is false, though
 
 `DOMAIN`, `DOMAIN-SUFFIX`, and `DOMAIN-KEYWORD` values MUST be non-empty. An empty keyword degenerates into a universal match and an empty suffix virtually never matches, silently defeating subsequent rules including `REJECT`. `wind_rule::Rule::parse` therefore rejects empty values at parse time.
 
-`Predicate` is the compatibility escape hatch and MUST be evaluated by delegating to `Rule::matches(ctx)`, preserving `wind_rule` semantics verbatim (including `RULE-SET` evaluating to `false` and `SUB-RULE` retaining legacy nested-rule semantics).
+`Predicate` MUST delegate to `Rule::matches(ctx)` to preserve `wind_rule` semantics. Direct evaluation of `RULE-SET` uses `MatchContext::rule_set_lookup` and returns false when the callback is absent.
 
 ### 4.2. Sets
 
@@ -291,14 +291,14 @@ Hysteria 2's function-call dialect `outbound(address[, proto/port[, hijack]])` i
 | IPv4 / IPv6 literal | `IP-CIDR` `/32` or `/128` |
 | CIDR (v4/v6) | `IP-CIDR` |
 | `geoip:<cc>` | `GEOIP,<cc>` |
-| `geosite:<name>[@attr...]` | `GEOSITE,<name>` (attributes dropped with warning) |
+| `geosite:<name>[@attr...]` | `GEOSITE,<name>[@attr...]` |
 | `suffix:<domain>` | `DOMAIN-SUFFIX,<domain>` |
 | domain containing `*` (e.g. `*.example.com`) | `DOMAIN-WILDCARD,<pattern>` |
 | exact domain | `DOMAIN,<domain>` |
 
 `suffix:` matches apex and subdomains; `*.example.com` matches subdomains only, not the bare apex. Port lowering (`<proto>` ∈ `{tcp, udp, *}`, `<port>` ∈ `{*, single, lo-hi}`): omitted/`*`/`*/*` adds no constraint; `tcp`/`tcp/*` (and `udp`) → `NETWORK`; `*/<port>` → `DST-PORT`; `tcp/<port>` (and `udp`) → `AND(NETWORK, DST-PORT)`; start port `0` is an any-port sentinel.
 
-Outbound names pass verbatim to Section 6 mapping. Both `@attr` filters on `geosite:` and the optional third `hijack` parameter are parsed but dropped with a warning during v1 lowering. Degenerate inputs (empty address, whitespace-only arguments, literal `)` inside arguments) are rejected strictly; `?` inside `*` patterns acts as a single-character wildcard, matching performs no IDNA `ToUnicode`, and case folding is ASCII-only.
+Outbound names pass verbatim to Section 6 mapping. `geosite:name@attr` retains its attribute filter. The third `hijack` argument is ignored with a warning. Degenerate inputs (empty address, whitespace-only arguments, literal `)` inside arguments) are rejected strictly; `?` inside `*` patterns acts as a single-character wildcard, matching performs no IDNA `ToUnicode`, and case folding is ASCII-only.
 
 ## 8. Order-Preserving Optimization
 
@@ -339,9 +339,8 @@ v1 performs no non-adjacent hoisting, IP/domain verdict maps, or cross-chain opt
 
 ## 9. Scope and Extensions
 
-- `RULE-SET` remains a `Predicate` evaluating to `false`; `SUB-RULE` retains legacy nested-rule semantics.
-- `GEOIP`, `SRC-GEOIP`, and `GEOSITE` are wired automatically via `AclEngineBuilder::geodata` backed by `wind-geodata` (omitting geodata emits a build-time warning and rules never match).
-- `IP-ASN` / `SRC-IP-ASN` have no built-in lookup provider yet (build-time warning; never match).
+- `RULE-SET` can reference a snapshot built with `GeoDataBuilder::rule_set` or an in-memory set imported with `AclEngineBuilder::rule_set_bytes`. Duplicate or unknown names fail the build.
+- `GEOIP`, `SRC-GEOIP`, `GEOSITE`, `IP-ASN` and `SRC-IP-ASN` use `AclEngineBuilder::geodata`. Without a database, the builder warns and these rules never match.
 - Process metadata (`PROCESS-*`, `UID`, `DSCP`) requires caller-populated `MatchContext` fields.
 - `Statement::Dnat` and `Verdict::Drop` are modeled in the IR for future redirect and distinct-drop support.
 
@@ -349,7 +348,7 @@ v1 performs no non-adjacent hoisting, IP/domain verdict maps, or cross-chain opt
 
 - **Fail-closed optimizer**: Any transformation whose order-invariance cannot be proved MUST leave rule order intact so blocks cannot be silently bypassed.
 - **Missing context**: Rules reading absent `MatchContext` fields or callbacks evaluate to false; deployments relying on GeoIP/GeoSite, ASN, or process identity MUST supply the required data sources.
-- **Loopback and private guards (`GuardConfig`)**: Execute before IR evaluation and require a `Resolver` at build time when enabled. `drop_loopback` canonicalizes IPv4-mapped IPv6 addresses and rejects `127.0.0.0/8`, `::1`, and unspecified `0.0.0.0`/`::`. `drop_private` uses Verus-verified `wind_core::is_private_ip` covering RFC 1918, link-local, CGNAT, and IPv6 unique-local ranges. `AclEngine` pins the validated resolved IP via `route_with_target` to defeat DNS rebinding, and re-validates every subsequent UDP datagram via `prepare_udp_target`.
+- **Loopback and private guards (`GuardConfig`)**: Execute before IR evaluation and require a `Resolver` at build time when enabled. `drop_loopback` canonicalizes IPv4-mapped IPv6 addresses and rejects `127.0.0.0/8`, `::1`, and unspecified `0.0.0.0`/`::`. `drop_private` uses Verus-verified `wind_core::is_private_ip` covering RFC 1918, link-local, CGNAT, and IPv6 unique-local ranges. `AclEngine` puts the validated address in `RouteDecision::checked_target` to avoid a second DNS lookup. The dispatcher checks later datagrams with `RouteRequest::UdpPacket` while retaining the session outbound.
 - **Redirect behavior**: `hijack` is parsed but not executed; future `Dnat` execution SHOULD be explicitly opt-in and logged.
 - **Cycle limits**: Chain recursion caps at depth 64, and map lookups are bounded by table length.
 - **Reserved reject keywords**: `reject`, `block`, and `deny` (case-insensitive) always produce a reject verdict.

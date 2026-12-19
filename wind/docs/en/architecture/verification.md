@@ -45,7 +45,7 @@ From the `wind` repository root, using the Rust toolchain and Verus release pinn
 
 ```console
 cargo verus verify --locked \
-  -p wind-tuic -p wind-geodata -p wind-acl -p wind-naive \
+  -p wind-tuic -p wind-hysteria2 -p wind-geodata -p wind-acl -p wind-naive \
   -p wind-socks -p wind-core -p wind-base \
   --no-default-features --fwd-verus-args-to roots -- --no-cheating
 ```

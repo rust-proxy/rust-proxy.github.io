@@ -1,6 +1,6 @@
 # 传输后端与构建选项
 
-Wind 将底层传输实现解耦到独立 crate，允许消费方在编译期精确选择 QUIC 引擎、TLS 加密库和 Cronet 链接模式。
+Wind 将底层传输实现解耦到独立 crate，允许消费方在编译期精确选择 QUIC 引擎和 Cronet 链接模式。
 
 ## QUIC 双后端（`wind-quic` / `wind-tuic`） {#quic-backends}
 
@@ -10,17 +10,17 @@ Wind 将底层传输实现解耦到独立 crate，允许消费方在编译期精
 
 | Crate | Default Features | 说明 |
 | --- | --- | --- |
-| `wind-quic` | `["quiche"]` | 可按需启用 `quiche`、`quinn`、`aws-lc-rs`、`ring`、`h3` |
-| `wind-tuic` | `["server", "client", "quinn", "quiche", "aws-lc-rs", "masquerade"]` | `masquerade` 隐含 `server` 与 `wind-quic/h3` |
+| `wind-quic` | `["quiche"]` | 可按需启用 `quiche`、`quinn`、`h3` |
+| `wind-tuic` | `["server", "client", "quinn", "quiche", "masquerade"]` | `masquerade` 隐含 `server` 与 `wind-quic/h3` |
 
-若需要纯 Quinn 构建（无需编译 BoringSSL），关闭默认特性并显式指定 rustls 加密后端（`aws-lc-rs` 或 `ring`）：
+仅集成 Quinn 客户端时，关闭默认特性并启用 `client` 和 `quinn`。Quinn 使用 `wind-rustls` 和 AWS-LC。
 
 ```toml
 [dependencies]
-wind-tuic = { version = "0.2", default-features = false, features = ["client", "quinn", "ring"] }
+wind-tuic = { version = "0.5.0", default-features = false, features = ["client", "quinn"] }
 ```
 
-### Quiche 构建前提
+### 构建依赖与工具链
 
 启用 `quiche` 后端需要编译 BoringSSL：
 
@@ -28,19 +28,28 @@ wind-tuic = { version = "0.2", default-features = false, features = ["client", "
 - Windows 平台额外需要 NASM；
 - 交叉编译需准备好目标架构对应的编译器与 sysroot。
 
-工作区通过 `[patch.crates-io]` 将 `quiche`、`tokio-quiche` 和 `datagram-socket` 统一固定到同一修订版本的 `rust-proxy/quiche`，确保各消费方获得一致的跨平台补丁。仓库内的 `forks/quiche` 子模块仅作参考与编辑检出使用。
+`wind-quinn` 和 `wind-tokio-quiche` 来自 crates.io，后者固定匹配的 `wind-quiche` 与 `wind-datagram-socket` 版本。
+
+Wind 工作区用以下设置启用部分不稳定的 Rust 特性。Cargo 不继承依赖的配置，使用稳定版 Rust 的外部项目需将以下设置合并到自己的 `.cargo/config.toml`。
+
+```toml
+[env]
+RUSTC_BOOTSTRAP = "wind_core,wind_quic,wind_tuic,wind_socks,wind_naive"
+```
 
 ### 双后端能力对比
 
 | 能力 | Quinn 后端 | Quiche 后端 |
 | --- | --- | --- |
-| 加密库 | rustls（`aws-lc-rs` 或 `ring`） | BoringSSL |
-| 拥塞控制 | `Bbr`（默认，来自 `quinn-congestions`）、`Bbr3`、`Cubic`、`NewReno` | `Cubic`（默认）、`Bbr` / `BbrV2`（支持 26 项 `Bbr2gcConfig` 调优）、`Reno` |
+| 加密库 | `wind-rustls`（AWS-LC） | BoringSSL |
+| `wind-tuic` 拥塞控制 | `Bbr`（默认）、`Bbr3`、`Bbr3Lfn`、`VivaceLoss`、`VivaceLatency`、`Cubic`、`NewReno` | `Cubic`（库默认）、`Bbr`、`Reno` |
 | 流控调窗 | 固定流/连接接收窗口、支持 `initial_window` / GSO / PMTU | 支持初始与最大流/连接自动扩窗、HyStart++、`pacing` 限速 |
 | 证书热更新 | 通过 `TlsProvider::Resolver` 对接 `rustls::server::ResolvesServerCert`（如 `wind-acme`） | 通过 `CertStore::update` 原子切换，保留既有连接与 ECH 密钥 |
 | ECH（Encrypted Client Hello） | 不支持（传入 `ech_config_list` 直接报错） | 支持服务端 `CertStore::with_ech_key` 与客户端 `ech_config_list` 强制验收 |
 | 0-RTT 会话恢复 | 由 rustls / quinn 原生会话缓存处理 | 客户端自动抓取并缓存 `NewSessionTicket` 供重连复用 |
 | HTTP/3 伪装 | 支持（`masquerade` feature） | 支持（`masquerade` feature） |
+
+Wind 0.5.0 的 Quinn 入站和出站均支持 `CongestionControl::Bbr3Lfn`，适用于高带宽、长时延链路。出站还可用 `TuicOutboundBuilder::congestion_controller_factory` 覆盖枚举选择。每条新连接都会创建独立的控制器，已有连接继续使用原控制器。自定义实现应使用 `wind_tuic::quinn::congestion` 导出的接口。
 
 !!! note "ECH 强制验收语义"
     当 Quiche 客户端配置了 `ech_config_list` 时，连接要求 BoringSSL 明确确认 ECH 已被服务端接受，拒绝或无可用配置会直接返回错误，不会静默降级为明文 SNI，也不会自动采用服务端下发的 retry configs。
@@ -49,7 +58,7 @@ wind-tuic = { version = "0.2", default-features = false, features = ["client", "
 
 ## NaïveProxy 与 Cronet（`wind-naive`） {#naive-cronet}
 
-`wind-naive` 通过 [`cronet-rs`](https://github.com/rust-proxy/cronet-rs) 调用 Chromium Cronet C API 建立 HTTP/2 或 HTTP/3 `CONNECT` 隧道。
+`wind-naive` 通过 [`libcronet`](https://crates.io/crates/libcronet) 调用 Chromium Cronet C API 建立 HTTP/2 或 HTTP/3 `CONNECT` 隧道。
 
 ### 链接模式与 Feature 组合
 
@@ -85,22 +94,11 @@ cargo build --locked -p wind --features naive-static,naive-download
 
 ### 动态库默认搜索顺序
 
-动态加载模式下，若配置未设置 `cronet_lib_path`，加载器按以下顺序查找共享库：
+显式设置 `cronet_lib_path` 时，请使用可信共享库或目录的绝对路径。加载失败后初始化终止。省略时先尝试 `download` 提供的预编译库（如有），再依次尝试以下路径。加载器不搜索当前工作目录，也不使用裸库名。
 
-=== "Linux / macOS"
-
-    1. `<OUT_DIR>/libcronet-<platform>.so`（仅编译时启用了 `download` feature）
-    2. 系统默认路径与 `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH` 中的 `libcronet.so`（macOS 为 `.dylib`）
-    3. 当前工作目录 `./libcronet.so`（或 `.dylib`）
-    4. `/usr/local/lib/libcronet.so`
-    5. `/opt/cronet/libcronet.so`
-
-=== "Windows"
-
-    1. `<可执行文件所在目录>\libcronet.dll`
-    2. `<可执行文件所在目录>\cronet.dll`
-
-    Windows 默认**不会**搜索当前工作目录或 `PATH` 环境变量；如需从其他位置加载，请显式设置 `cronet_lib_path` 为 DLL 文件路径或目录路径。
+- Linux 使用 `/usr/local/lib/libcronet.so`、`/opt/cronet/libcronet.so`。
+- macOS 使用 `/usr/local/lib/libcronet.dylib`、`/opt/cronet/libcronet.dylib`。
+- Windows 只在可执行文件所在目录查找 `libcronet.dll`、`cronet.dll`。
 
 ### 库调用扩展能力
 

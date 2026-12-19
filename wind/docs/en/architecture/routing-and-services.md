@@ -13,7 +13,7 @@ Beyond core proxy protocols, Wind separates rule evaluation, ACL compilation, Ge
 - **Ports, network & metadata**: `DST-PORT`, `SRC-PORT` (single or inclusive ranges), `NETWORK` (`tcp`/`udp`), `IN-PORT`, `IN-TYPE`, `IN-USER`, `IN-NAME`, `PROCESS-PATH`, `PROCESS-PATH-REGEX`, `PROCESS-NAME`, `PROCESS-NAME-REGEX`, `UID`, `DSCP`.
 - **Combinators & fallback**: `AND`, `OR`, `NOT`, `MATCH`.
 
-Current boundaries: `RULE-SET` always evaluates to `false`; `SUB-RULE` retains legacy nested-rule semantics without external named sub-rule lookup.
+`RULE-SET` can reference a snapshot built with `GeoDataBuilder::rule_set` or an in-memory set imported with `AclEngineBuilder::rule_set_bytes`. Duplicate or unknown names fail the build.
 
 ### `wind-acl`: IR, Verified Optimization, and Guards
 
@@ -23,22 +23,22 @@ Current boundaries: `RULE-SET` always evaluates to `false`; `SUB-RULE` retains l
 - **Verus-verified optimization**: Two order-preserving passes run on the entry chain:
   1. Adjacent side-effect-free typed `Domain`/`Ip`/`Port` leaves sharing the same `(stmts, terminal_verdict)` (`Forward`/`Reject`/`Drop`/`Return`) fold into `NamedSet`s.
   2. Adjacent same-side `Port` rules with empty `stmts` and pairwise-disjoint ranges fold into a `VerdictMap`.
-- **Context and GeoData wiring**: `AclEngine` populates `MatchContext` from `FlowContext` (destination/source IP & port, network, inbound name/type/port, UTF-8 `IN-USER`) and automatically binds `geoip_lookup`/`geosite_lookup` when `AclEngineBuilder::geodata(Arc<GeoData>)` is set (emitting a build warning if Geo rules are configured without geodata). `IP-ASN`/`SRC-IP-ASN` and `PROCESS-*`/`UID`/`DSCP` are not populated automatically yet.
+- `AclEngine` obtains addresses, ports, network protocol, inbound name and type, and UTF-8 user identity from `FlowContext`. `AclEngineBuilder::geodata` binds GeoIP, GeoSite and ASN data. Callers must supply metadata such as `PROCESS-*`, `UID` and `DSCP` separately.
 - **Loopback and private guards (`GuardConfig`)**:
   - Run **before** IR evaluation and require a `Resolver` at build time when enabled;
   - `drop_loopback` canonicalizes IPv4-mapped IPv6 addresses and blocks `127.0.0.0/8`, `::1`, and unspecified `0.0.0.0`/`::`;
   - `drop_private` calls Verus-verified `wind_core::is_private_ip` covering RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, `fe80::/10`), CGNAT (`100.64/10`), and IPv6 unique-local (`fc00::/7`) plus IPv4-mapped forms;
-  - Pins the validated resolved IP via `Router::route_with_target` to defeat DNS rebinding, and re-validates every subsequent UDP datagram via `prepare_udp_target`.
+  - `AclEngine` puts the validated address in `RouteDecision::checked_target` to avoid a second DNS lookup. The dispatcher checks later datagrams with `RouteRequest::UdpPacket` while retaining the session outbound.
 
 ---
 
 ## Zero-Copy GeoData Snapshots (`wind-geodata`) {#wind-geodata}
 
-`wind-geodata` compiles V2Ray/sing-box `geosite.dat` and `geoip.dat` binaries into `memmap2`-backed snapshots for real-time ACL queries:
+`wind-geodata` compiles GeoSite, GeoIP, ASN and named rule sets into a memory-mapped v4 snapshot. The default import features are `dat` and `mmdb`. Enable `mrs`, `srs`, `clash-yaml`, `clash-text` or `sing-box-json` as needed, or select `all-formats` for all importers.
 
-- **Format and atomic build**: Uses a 16-byte aligned header (`MAGIC = "WINDGEO\0"`, `FORMAT_VERSION = 1`, 4 reserved bytes) followed by `rkyv 0.8` data. `build_and_open` writes a process-unique temporary file and publishes via atomic `rename`.
-- **Load-time validation**: Beyond `rkyv::access`, `validate_offsets()` checks all slice bounds, sorted category/country names, lexicographic domain order, and sorted disjoint IPv4/IPv6 intervals (verified in Verus). Queries run zero-copy binary searches and support IPs belonging to multiple overlapping tags.
-- **Current boundaries**: Supports GeoSite `Full` (exact), `Domain` (suffix), and `Plain` (keyword); does not support GeoSite regexes, `@attr` filtering, or built-in `.dat` downloading.
+- `GeoData::open` validates the header and directory. First use of each block checks its SHA-256, `rkyv` archive, offsets and ordering. Rule programs also require valid jump targets and row IDs. Subsequent bindings share the result.
+- `GEOSITE,media@ads@cn,REJECT` requires both `ads` and `cn` on the same domain entry. Attribute names ignore ASCII case. Regular expressions match the ASCII-lowercased host after removing one trailing DNS root dot.
+- Supply `AclEngineBuilder::resolver` when destination IP rules require DNS. Use `no-resolve` to avoid triggering a lookup for that rule.
 
 ---
 
@@ -62,12 +62,12 @@ Current boundaries: `RULE-SET` always evaluates to `false`; `SUB-RULE` retains l
 
 ## ACME and Self-Signed Certificates (`wind-acme`) {#wind-acme}
 
-`wind-acme` has no internal Wind dependencies and offers two independent feature-gated modes:
+`wind-acme` uses `aster_acme` for HTTP-01 validation. Both interfaces share the issuance workflow.
 
 | Feature | Target backend | Mechanism |
 | --- | --- | --- |
-| `resolver` (default) | rustls / Quinn | Built on `rustls-acme` fork; `start_acme_with_cert` returns `(Arc<dyn ResolvesServerCert>, watch::Receiver<Option<CertPem>>)` and starts an on-demand TCP port 80 HTTP-01 listener only during challenges |
-| `http01` | BoringSSL / Quiche or file-backed setups | Built on `instant-acme 0.8`; `ensure_acme_cert` (one-shot) and `watch_acme_cert` (continuous watcher emitting matched cert/key PEM pairs for `CertStore::update`), persisting account keys to `<key>.account.json` (`0600` on Unix, checked against `directory_url`) |
+| `resolver` (default) | rustls / Quinn | `start_acme_with_cert` provides a certificate resolver and PEM notifications so new connections can use renewed certificates |
+| `http01` | BoringSSL / Quiche or file-backed setups | `ensure_acme_cert` issues once. `watch_acme_cert` renews certificates and publishes matched certificate and key pairs for `CertStore::update` |
 
 The `http01` feature also provides `selfsigned::ensure_self_signed_cert_files` for generating and auto-renewing 45-day ECDSA P-256 end-entity self-signed certificates.
 

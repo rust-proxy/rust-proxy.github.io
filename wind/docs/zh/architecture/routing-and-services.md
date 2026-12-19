@@ -13,7 +13,7 @@
 - **端口、协议与元数据**：`DST-PORT`、`SRC-PORT`（支持闭区间范围）、`NETWORK`（`tcp`/`udp`）、`IN-PORT`、`IN-TYPE`、`IN-USER`、`IN-NAME`、`PROCESS-PATH`、`PROCESS-PATH-REGEX`、`PROCESS-NAME`、`PROCESS-NAME-REGEX`、`UID`、`DSCP`；
 - **组合与兜底**：`AND`、`OR`、`NOT`、`MATCH`。
 
-当前边界：`RULE-SET` 恒返回 `false`；`SUB-RULE` 仅作为包含子规则的占位条件，尚未支持按名称引用外部 sub-rule 块。
+`RULE-SET` 可引用 `GeoDataBuilder::rule_set` 写入的快照或 `AclEngineBuilder::rule_set_bytes` 导入的内存规则集。名称重复或引用未注册的名称会导致构建失败。
 
 ### `wind-acl`：中间表示、优化与防护
 
@@ -23,22 +23,22 @@
 - **保序优化**：编译器在入口链执行两趟经 Verus 形式化证明保序的优化：
   1. 连续同终结 verdict（`Forward`/`Reject`/`Drop`/`Return`）的强类型 `Domain`/`Ip`/`Port` 叶子折叠为 `NamedSet`；
   2. 连续、同侧、无语句且范围两两不相交的 `Port` 规则折叠为 `VerdictMap`。
-- **上下文与 GeoData 接线**：`AclEngine` 自动将 `FlowContext` 的目标/源地址、端口、网络协议、入站名称/类型与 UTF-8 `IN-USER` 填入 `MatchContext`；通过 `AclEngineBuilder::geodata(Arc<GeoData>)` 自动接入 `GEOIP`/`SRC-GEOIP`/`GEOSITE` 查找（若规则引用了 Geo 条件但未提供 `GeoData`，`build()` 会发出告警）。`IP-ASN`/`SRC-IP-ASN` 以及 `PROCESS-*`/`UID`/`DSCP` 当前尚未自动填充。
+- `AclEngine` 从 `FlowContext` 取得目标与源地址、端口、网络协议、入站名称和类型及 UTF-8 用户标识。`AclEngineBuilder::geodata` 可绑定 GeoIP、GeoSite 与 ASN 数据。调用方需另行提供 `PROCESS-*`、`UID` 和 `DSCP` 等元数据。
 - **环回与私网防护（`GuardConfig`）**：
   - 在 IR 规则求值**之前**执行；开启 `drop_loopback` 或 `drop_private` 时必须在构建阶段提供 `Resolver`，否则 `build()` 报错；
   - `drop_loopback` 规范化 IPv4-mapped IPv6 后拒绝 `127.0.0.0/8`、`::1` 及未指定地址 `0.0.0.0`/`::`；
   - `drop_private` 调用经 Verus 验证的 `wind_core::is_private_ip`，覆盖 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）、链路本地（`169.254/16`、`fe80::/10`）、CGNAT（`100.64/10`）与 IPv6 唯一本地地址（`fc00::/7`）及其 IPv4-mapped 形式；
-  - 通过 `Router::route_with_target` 钉住校验通过的解析 IP 传递给出站，防止二次 DNS 解析造成的 DNS rebinding；UDP 会话通过 `prepare_udp_target` 对每个后续数据报重复校验。
+  - `AclEngine` 将校验过的地址放入 `RouteDecision::checked_target`，避免出站重新解析域名。调度器以 `RouteRequest::UdpPacket` 检查后续数据报，保持会话出站不变。
 
 ---
 
 ## GeoData 零拷贝快照（`wind-geodata`） {#wind-geodata}
 
-`wind-geodata` 将 V2Ray / sing-box 格式的 `geosite.dat` 与 `geoip.dat` 编译为二进制快照缓存，以 `memmap2` 零拷贝映射供 ACL 实时查询：
+`wind-geodata` 将 GeoSite、GeoIP、ASN 和命名规则集编译为可内存映射的 v4 快照。默认启用 `dat` 和 `mmdb`。按需启用 `mrs`、`srs`、`clash-yaml`、`clash-text`、`sing-box-json`，或用 `all-formats` 启用全部导入器。
 
-- **文件格式与原子构建**：文件带 16 字节对齐头部（`MAGIC = "WINDGEO\0"`、`FORMAT_VERSION = 1` + 4 字节保留），主体使用 `rkyv 0.8` 序列化。`build_and_open` 先写入进程唯一的临时文件，再通过原子 `rename` 发布，避免并发损坏。
-- **加载期安全校验**：打开快照时除 `rkyv::access` 结构验证外，还会运行 `validate_offsets()` 校验全部切片偏移不溢出、分类/国家名有序、域名字典序以及 IPv4/IPv6 区间有序且两两不相交；查询期直接使用二分查找（逻辑经 Verus 证明），支持同一 IP 命中多个重叠国家/标签。
-- **当前边界**：支持 GeoSite 的精确匹配（`Full`）、后缀匹配（`Domain`）与关键字匹配（`Plain`），不支持正则规则和 `@attr` 属性过滤；不内置 `.dat` 文件下载逻辑。
+- `GeoData::open` 打开快照时校验文件头和目录。首次使用各数据块时才校验 SHA-256、`rkyv` 归档、偏移和排序。规则程序还需校验跳转目标与行号。后续绑定共享校验结果。
+- `GEOSITE,media@ads@cn,REJECT` 要求同一条域名记录同时具有 `ads` 和 `cn` 属性。属性名忽略 ASCII 大小写。正则表达式匹配去掉一个末尾根点并转为 ASCII 小写的主机名。
+- 目标 IP 规则需要通过 DNS 获取地址时，应通过 `AclEngineBuilder::resolver` 提供解析器。`no-resolve` 可避免为该规则触发解析。
 
 ---
 
@@ -62,12 +62,12 @@
 
 ## ACME 证书与自签管理（`wind-acme`） {#wind-acme}
 
-`wind-acme` 独立于其他 `wind-*` crate，针对两种 TLS 后端提供两种可按需裁剪的 feature 模式：
+`wind-acme` 基于 `aster_acme` 实现 HTTP-01 验证。两种接口共用签发流程。
 
 | Feature | 适用后端 | 工作机制 |
 | --- | --- | --- |
-| `resolver`（默认） | rustls / Quinn | 基于 `rustls-acme` fork，通过 `start_acme_with_cert` 返回 `(Arc<dyn ResolvesServerCert>, watch::Receiver<Option<CertPem>>)`，仅在需要响应 HTTP-01 challenge 时按需启动 TCP 80 端口服务，完成后自动关闭 |
-| `http01` | BoringSSL / Quiche 或文件落盘场景 | 基于 `instant-acme 0.8` 签发并续期证书文件；通过 `ensure_acme_cert`（单次）或 `watch_acme_cert`（持续监控并推送完整匹配 cert/key PEM 对供 `CertStore::update` 热更新），账户凭据持久化到 `<key>.account.json`（Unix `0600` 权限，按 `directory_url` 校验防 staging/prod 混用） |
+| `resolver`（默认） | rustls / Quinn | `start_acme_with_cert` 提供证书解析器和 PEM 更新通知，供新连接使用续期后的证书 |
+| `http01` | BoringSSL / Quiche 或文件部署 | `ensure_acme_cert` 单次签发，`watch_acme_cert` 持续续期并推送配对的证书与私钥，供 `CertStore::update` 热更新 |
 
 `http01` feature 同时提供 `selfsigned::ensure_self_signed_cert_files`，用于生成有效期 45 天的 ECDSA P-256 终端实体自签证书并在临期时自动重建。
 

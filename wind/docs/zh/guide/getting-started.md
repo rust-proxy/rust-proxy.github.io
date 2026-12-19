@@ -4,16 +4,14 @@
 
 ## 环境要求
 
-- **Rust 工具链**：1.85 及以上版本（工作区使用 Rust Edition 2024）。
-- **Git**：Cargo 会拉取 `quinn`、`quinn-congestions`、`rust-proxy/quiche` 等固定 Git 依赖。
-- **按需依赖**：
-  - 使用 `naive` 出站时，默认在运行时动态加载 Chromium `libcronet`，也可以在编译期启用预编译下载或静态链接；详见 [传输与构建](building-and-transports.md#naive-cronet)。
-  - 在库模式中启用 `quiche` 后端需要目标平台的 C/C++ 工具链、CMake、libclang（Windows 还需 NASM）；独立 `wind` 二进制默认仅依赖 `wind-tuic` 的 `quinn` 后端，无需额外构建 BoringSSL。
+- 使用当前稳定版 Rust，在仓库根目录执行构建命令，让 Cargo 读取工作区的 `.cargo/config.toml`。
+- 默认构建会编译 Quiche 及 BoringSSL。请安装目标平台的 C/C++ 工具链、CMake、libclang，Windows 还需 NASM。独立程序的 TUIC 出站运行时使用 Quinn。
+- 使用 `naive` 出站时，默认在运行时动态加载 Chromium `libcronet`，也可以在编译期启用预编译下载或静态链接；详见 [传输与构建](building-and-transports.md#naive-cronet)。
 
 ## 构建 `wind`
 
 ```console
-git clone https://github.com/rust-proxy/wind.git
+git clone --branch v0.5.0 https://github.com/rust-proxy/wind.git
 cd wind
 cargo build --locked --release -p wind
 ```

@@ -45,7 +45,7 @@ Wind 使用 **[Verus](https://github.com/verus-lang/verus)** 对核心协议状�
 
 ```console
 cargo verus verify --locked \
-  -p wind-tuic -p wind-geodata -p wind-acl -p wind-naive \
+  -p wind-tuic -p wind-hysteria2 -p wind-geodata -p wind-acl -p wind-naive \
   -p wind-socks -p wind-core -p wind-base \
   --no-default-features --fwd-verus-args-to roots -- --no-cheating
 ```

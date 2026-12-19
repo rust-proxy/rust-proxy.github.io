@@ -4,16 +4,14 @@ This page walks through building the standalone `wind` binary from source, gener
 
 ## Prerequisites
 
-- **Rust toolchain**: Rust 1.85 or later (the workspace uses Rust Edition 2024).
-- **Git**: Cargo fetches pinned Git dependencies including `quinn`, `quinn-congestions`, and `rust-proxy/quiche`.
-- **Optional dependencies**:
-  - The `naive` outbound dynamically loads Chromium `libcronet` at runtime by default, or can use build-time prebuilt downloads / static linking; see [Transports and Building](building-and-transports.md#naive-cronet).
-  - Enabling the `quiche` backend in library builds requires a target C/C++ toolchain, CMake, and `libclang` (plus NASM on Windows). The standalone `wind` binary uses `wind-tuic`'s `quinn` backend and does not require BoringSSL.
+- Use current stable Rust and build from the repository root so Cargo reads the workspace `.cargo/config.toml`.
+- The default build compiles Quiche and BoringSSL. Install a C/C++ toolchain for the target, CMake, libclang and, on Windows, NASM. The CLI uses Quinn for TUIC at runtime.
+- The `naive` outbound dynamically loads Chromium `libcronet` at runtime by default, or can use build-time prebuilt downloads / static linking; see [Transports and Building](building-and-transports.md#naive-cronet).
 
 ## Building `wind`
 
 ```console
-git clone https://github.com/rust-proxy/wind.git
+git clone --branch v0.5.0 https://github.com/rust-proxy/wind.git
 cd wind
 cargo build --locked --release -p wind
 ```

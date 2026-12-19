@@ -35,10 +35,11 @@ This page documents command-line flags, configuration discovery and merge preced
 
 ## Top-Level Structure
 
-A configuration file contains two top-level keys:
+The configuration accepts three top-level keys.
 
 | Key | Type | Required | Description |
 | --- | --- | --- | --- |
+| `sniffer` | Object | No (disabled by default) | TLS ClientHello inspection for proxied TCP streams |
 | `inbounds` | List | No (default empty) | Inbound listeners discriminated by `type` |
 | `outbounds` | List | Yes (at least 1) | Outbound handlers discriminated by `type` |
 
@@ -49,13 +50,32 @@ inbounds:
     listen_addr: "127.0.0.1:1080"
 
 outbounds:
-  - type: tuic    # socks | tuic | naive | load-balance
+  - type: tuic    # socks | tuic | hysteria2 | naive | load-balance
     tag: main-out
     server_addr: "203.0.113.10:8443"
     sni: "tuic.example.com"
     uuid: "00000000-0000-4000-8000-000000000001"
     password: "change-this-password"
 ```
+
+## TLS inspection (`sniffer`)
+
+Top-level `sniffer` inspection is off by default. Once enabled, it checks proxied TCP streams targeting an IP on port 443 by default. Wind reads up to 64 KiB and waits up to 300 ms for a complete ClientHello. On timeout or missing SNI, it forwards to the original target. All buffered bytes are replayed unchanged.
+
+Merge this snippet into the example above to replace the destination host with the SNI on `local-in` while retaining the port. This also works with a fixed outbound.
+
+```yaml
+sniffer:
+  enabled: true
+  inbounds: [local-in]
+  ports: [443]
+  timeout: 300ms
+  override_destination: true
+```
+
+- With the default `override_destination: false`, SNI is only available for rule matching. The CLI’s `DefaultRouter` does not select by domain. Fixed outbounds skip match-only inspection.
+- `skip_src_address` and `skip_dst_address` exclude IPs or CIDRs. `skip_domain` ignores matching names. With ECH only the outer name is visible. Use `ech_public_names` to ignore selected cover names.
+- `parse_pure_ip` defaults to true. For domain targets, use `rewrite_domain` or `force_domain` to select connections. `dns_mapping` supplies a local map and `force_dns_mapping` controls inspection of mapped connections. Define named lists in `rule_sets` or specify a [v4 snapshot](../architecture/routing-and-services.md#wind-geodata) in `geodata`.
 
 ## Default Routing and Static Validation
 
@@ -75,7 +95,7 @@ Components initialize in a deterministic sequence to support chained transports 
 
 1. Construct all `socks` outbounds.
 2. Bind and start `tunnel` inbounds pinned to those `socks` outbounds early (so eager transports can connect through them; see [Chained Proxies](chain-proxy.md)).
-3. Construct remaining outbounds (`tuic`, `naive`, `load-balance`) in topological order and start active health checks for non-`lazy` groups.
+3. Construct remaining outbounds (`tuic`, `hysteria2`, `naive`, `load-balance`) in topological order and start active health checks for non-`lazy` groups.
 4. Bind and start remaining inbound listeners.
 
-Early listeners are owned by `RunningInbound` guards; if a later step fails or startup is cancelled, already-bound ports and tasks are automatically stopped and released.
+The plugin starts dependent tunnels via `Startup::start_dependency`. Startup completes once all inbounds are ready. Failure, cancellation or timeout (30 seconds by default) rolls back the listeners and tasks.

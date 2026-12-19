@@ -1,6 +1,6 @@
 # 入站与出站
 
-独立 `wind` 进程支持 4 种入站类型和 4 种出站类型。本页列出每种类型的字段定义、默认值和运行时行为。
+独立 `wind` 进程支持 4 种入站类型和 5 种出站类型。本页列出每种类型的字段定义、默认值和运行时行为。
 
 ## 入站（`inbounds`）
 
@@ -96,6 +96,8 @@
 | `uuid` | UUID | 是 | — | 客户端认证 UUID |
 | `password` | 字符串 | 是 | — | 客户端认证密码 |
 | `zero_rtt_handshake` | 布尔 | 否 | `false` | 是否启用 QUIC 0-RTT 握手 |
+| `prefer-post-quantum` | 布尔 | 否 | `false` | 优先使用混合后量子密钥交换，也接受字段名 `prefer_post_quantum` |
+| `congestion_control` | 字符串 | 否 | `bbr` | 本端发送算法，可选 `bbr`、`bbr3`、`bbr3-lfn`、`vivace-loss`、`vivace-latency`、`cubic`、`newreno` |
 | `heartbeat_secs` | 整数（秒） | 否 | `10` | 心跳发送间隔（连续 3 次失败触发重连） |
 | `gc_interval_secs` | 整数（秒） | 否 | `20` | UDP 分片重组缓存清理间隔 |
 | `gc_lifetime_secs` | 整数（秒） | 否 | `20` | 未完成 UDP 分片组的保留时长 |
@@ -107,9 +109,36 @@
 
 独立 `wind` 中的 `tuic` 出站默认使用 BBR 拥塞控制和 `Native` UDP 中继模式（若对端未通告 QUIC DATAGRAM 支持会自动降级为单向流），并启用默认重连退避（首次立即重拨，随后从 `500ms` 指数退避至 `30s`）。如需 Quiche 后端、ECH 或自定义 TLS/传输参数，请通过 `wind-tuic` 库集成或使用 [TUIC 客户端](/tuic/client/)。
 
+在 `type: tuic` 出站中直接写 `congestion_control: bbr3-lfn`。独立 `wind` 使用字符串，`tuic-client` 使用[后端子表](/tuic/server/#congestion-control)。`heartbeat_secs`、`gc_interval_secs` 和 `gc_lifetime_secs` 都必须大于零。
+
+### `hysteria2`
+
+[Hysteria 2](../protocols/hysteria2.md) 客户端按需建立 QUIC 连接，供 TCP 流和 UDP 会话共用。UDP 需要服务端允许中继且连接支持 QUIC DATAGRAM。请使用单一 UDP 端口，当前不支持端口跳跃和混淆。
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `type` | 字符串 | 是 | — | 固定为 `hysteria2` |
+| `tag` | 字符串 | 是 | — | 唯一出站标签 |
+| `server_addr` | 字符串 | 是 | — | 域名或 IP 加非零端口 |
+| `password` | 字符串 | 是 | — | 非空，且可作为 HTTP 请求头值 |
+| `sni` | 字符串 | 否 | 服务器主机 | TLS 服务名。用 IP 连接时可填写证书对应的域名 |
+| `skip_cert_verify` | 布尔 | 否 | `false` | 跳过服务端证书校验 |
+| `upload_bytes_per_second` | 整数 | 否 | `0` | 上传速率（字节/秒）。本端填零或服务端要求自动时使用自动控制。否则使用 Brutal，受服务端非零接收上限约束 |
+| `download_bytes_per_second` | 整数 | 否 | `0` | 向服务端通告的接收速率（字节/秒），零表示自动 |
+| `disable_loss_compensation` | 布尔 | 否 | `false` | 禁用 Brutal 丢包补偿 |
+
+```yaml
+outbounds:
+  - type: hysteria2
+    tag: hy2-out
+    server_addr: "hy2.example.com:443"
+    password: "<password>"
+    skip_cert_verify: false
+```
+
 ### `naive`
 
-基于 Chromium Cronet（`cronet-rs`）实现的 NaïveProxy 出站，支持 HTTP/2 与 HTTP/3（QUIC）`CONNECT` 隧道，以及基于 sing-box UoT v2 的 UDP 中继。
+基于 Chromium Cronet（`libcronet`）实现的 NaïveProxy 出站，支持 HTTP/2 与 HTTP/3（QUIC）`CONNECT` 隧道，以及基于 sing-box UoT v2 的 UDP 中继。
 
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -125,7 +154,7 @@
 | `trusted_root_certificates` | 字符串 | 否 | 系统根证书 | 自定义 CA PEM 证书内容或路径配置 |
 | `ech_enabled` | 布尔 | 否 | `false` | 是否启用 Encrypted Client Hello |
 | `extra_headers` | 键值映射 | 否 | `{}` | 附加到 `CONNECT` 请求的额外 HTTP 头 |
-| `cronet_lib_path` | 字符串 | 否 | 自动搜索 | 显式指定 `libcronet` 共享库路径或目录（静态链接模式下无需设置） |
+| `cronet_lib_path` | 字符串 | 否 | 自动搜索 | 可信共享库或目录的绝对路径。指定后加载失败不会回退 |
 
 ```yaml
 outbounds:
@@ -186,6 +215,8 @@ outbounds:
 | `lazy` | 布尔 | 否 | `false` | 为 `true` 时关闭周期探测，将全部子出站视为健康 |
 
 #### 调度策略
+
+TCP 按连接选择子出站。UDP 按首包路由后的目标选择一次，后续数据报即使发往其他目标，也沿用同一子出站。旧版 UDP 固定轮询，升级后若需保留该行为，请显式设置 `strategy: round-robin`。
 
 | 策略名 | 别名 | 行为 |
 | --- | --- | --- |

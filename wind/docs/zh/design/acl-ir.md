@@ -55,7 +55,7 @@ IR 在形态上借鉴了 nftables 的集合、映射、有序链、语句与 ver
 
 `apernet` 先于原始 `rules`、原始 `rules` 先于 `clash` 的优先级对 `AclEngine` 是规范性的：当多种来源均可匹配同一连接时，顺序靠前的规则获胜。
 
-`AclEngine` 自动填充的 `MatchContext` 字段包括：目标域名或 IP、目标端口、源 IP 与源端口、网络协议、入站端口、入站名称、入站类型与 UTF-8 `IN-USER`；若构建时调用了 `AclEngineBuilder::geodata(Arc<GeoData>)`，还会自动绑定 `geoip_lookup` 与 `geosite_lookup`。`IP-ASN` / `SRC-IP-ASN` 查找函数以及进程元信息（`PROCESS-*`、`UID`、`DSCP`）不会自动填充，除非调用方直接构造更完整的 `MatchContext` 求值 `Ruleset`。
+`AclEngine` 从 `FlowContext` 取得目标与源地址、端口、网络协议、入站名称和类型及 UTF-8 用户标识。`AclEngineBuilder::geodata` 可绑定 GeoIP、GeoSite 与 ASN 数据。调用方需另行提供 `PROCESS-*`、`UID` 和 `DSCP` 等元数据。
 
 ## 4. 数据模型
 
@@ -95,7 +95,7 @@ enum DomainTest {
 
 `DOMAIN`、`DOMAIN-SUFFIX` 与 `DOMAIN-KEYWORD` 的值必须非空。空的 keyword 会退化为全匹配、空的 suffix 会几乎永不匹配，导致一条误写的规则行静默覆盖后续规则（包括 `REJECT`）。为此 `wind_rule::Rule::parse` 在解析阶段即拒绝空值。
 
-`Predicate` 是兼容性逃逸口，必须通过调用 `Rule::matches(ctx)` 求值，从而精确保留 `wind_rule` 的全部行为（包括 `RULE-SET` 当前恒为 `false`、`SUB-RULE` 沿用旧有包含子规则语义）。
+`Predicate` 必须通过 `Rule::matches(ctx)` 保留 `wind_rule` 的匹配语义。直接求值 `RULE-SET` 时使用 `MatchContext::rule_set_lookup`，未提供该回调时不匹配。
 
 ### 4.2. 集合
 
@@ -291,14 +291,14 @@ Ruleset {
 | IPv4 / IPv6 字面量 | `IP-CIDR` `/32` 或 `/128` |
 | CIDR（v4/v6） | `IP-CIDR` |
 | `geoip:<cc>` | `GEOIP,<cc>` |
-| `geosite:<name>[@attr...]` | `GEOSITE,<name>`（属性丢弃并告警） |
+| `geosite:<name>[@attr...]` | `GEOSITE,<name>[@attr...]` |
 | `suffix:<domain>` | `DOMAIN-SUFFIX,<domain>` |
 | 含 `*` 的域名（如 `*.example.com`） | `DOMAIN-WILDCARD,<pattern>` |
 | 精确域名 | `DOMAIN,<domain>` |
 
 `suffix:` 同时匹配根域名与子域；`*.example.com` 仅匹配子域而不匹配裸根域。端口降低规则（`<proto>` ∈ `{tcp, udp, *}`，`<port>` ∈ `{*, 单端口, lo-hi}`）：省略/`*`/`*/*` 不加约束；`tcp`/`tcp/*`（及 `udp`）转为 `NETWORK`；`*/<port>` 转为 `DST-PORT`；`tcp/<port>`（及 `udp`）转为 `AND(NETWORK, DST-PORT)`；起始端口为 `0` 视作任意端口哨兵。
 
-出站名称原样透传至第 6 节映射。`geosite:name@attr` 的 `@attr` 属性与第三参数 `hijack` 会被忠实解析，但 v1 降低时会丢弃并发出警告。对退化输入（空地址、空白参数、含字面量 `)` 的参数）解析器比上游更严格；含 `*` 模式中的 `?` 视为单字符通配，匹配不对主机做 IDNA `ToUnicode`，大小写折叠仅限 ASCII。
+出站名称原样透传至第 6 节映射。`geosite:name@attr` 保留属性过滤条件。第三参数 `hijack` 仍会被忽略并产生警告。对退化输入（空地址、空白参数、含字面量 `)` 的参数）解析器比上游更严格；含 `*` 模式中的 `?` 视为单字符通配，匹配不对主机做 IDNA `ToUnicode`，大小写折叠仅限 ASCII。
 
 ## 8. 保序优化
 
@@ -339,9 +339,8 @@ v1 不做非相邻规则上提、IP/域名 verdict map 或跨链优化。未来�
 
 ## 9. 实现范围与扩展
 
-- `RULE-SET` 仍作为 `Predicate` 恒返回 `false`；`SUB-RULE` 沿用旧有包含子规则语义；
-- `GEOIP`、`SRC-GEOIP` 与 `GEOSITE` 已可通过 `AclEngineBuilder::geodata` 接入 `wind-geodata` 自动求值（未配置时构建期告警且恒不匹配）；
-- `IP-ASN` / `SRC-IP-ASN` 尚无内置查找器，配置了相关规则时构建期告警且恒不匹配；
+- `RULE-SET` 可引用 `GeoDataBuilder::rule_set` 写入的快照或 `AclEngineBuilder::rule_set_bytes` 导入的内存规则集。名称重复或引用未注册的名称会导致构建失败。
+- `GEOIP`、`SRC-GEOIP`、`GEOSITE`、`IP-ASN` 和 `SRC-IP-ASN` 通过 `AclEngineBuilder::geodata` 接入。缺少数据库时，构建器发出警告，相关规则不匹配。
 - 进程元数据（`PROCESS-*`、`UID`、`DSCP`）需调用方自行填入 `MatchContext`；
 - `Statement::Dnat` 与 `Verdict::Drop` 已在 IR 中预留，分别等待未来重定向执行与独立 drop 动作支持。
 
@@ -349,7 +348,7 @@ v1 不做非相邻规则上提、IP/域名 verdict map 或跨链优化。未来�
 
 - **优化器 fail-closed**：无法证明保序的转换必须保持原始顺序，防止路由绕过或拦截失效。
 - **缺失上下文**：引用未填充 `MatchContext` 字段或查找器的规则恒不匹配；依赖 GeoIP/GeoSite、ASN 或进程身份的部署必须确认对应数据源已接入。
-- **环回与私网防护（`GuardConfig`）**：在 IR 求值之前运行。启用 `drop_loopback` 或 `drop_private` 时构建阶段要求提供 `Resolver`。`drop_loopback` 经 IPv4-mapped IPv6 规范化后拒绝 `127.0.0.0/8`、`::1` 及未指定地址 `0.0.0.0`/`::`；`drop_private` 覆盖 RFC 1918、链路本地、CGNAT 与 IPv6 唯一本地地址。`AclEngine` 通过 `route_with_target` 钉住校验通过的解析 IP 防止 DNS rebinding，并通过 `prepare_udp_target` 对 UDP 会话的每个后续数据报重复执行防护。
+- **环回与私网防护（`GuardConfig`）**：在 IR 求值之前运行。启用 `drop_loopback` 或 `drop_private` 时构建阶段要求提供 `Resolver`。`drop_loopback` 经 IPv4-mapped IPv6 规范化后拒绝 `127.0.0.0/8`、`::1` 及未指定地址 `0.0.0.0`/`::`；`drop_private` 覆盖 RFC 1918、链路本地、CGNAT 与 IPv6 唯一本地地址。`AclEngine` 将校验过的地址放入 `RouteDecision::checked_target`，避免出站重新解析域名。调度器以 `RouteRequest::UdpPacket` 检查后续数据报，保持会话出站不变。
 - **重定向行为**：`hijack` 当前仅解析不执行；未来启用 `Dnat` 应当显式开关并记录日志。
 - **链与映射防环**：最大链深度为 64，map 索引与跳转步数受表长约束。
 - **保留拒绝关键字**：`reject`、`block`、`deny`（大小写不敏感）始终映射为拒绝裁决。

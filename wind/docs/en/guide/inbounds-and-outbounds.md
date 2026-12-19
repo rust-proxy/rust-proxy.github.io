@@ -1,6 +1,6 @@
 # Inbounds and Outbounds
 
-The standalone `wind` binary supports four inbound types and four outbound types. This page lists every field, default value, and runtime behavior.
+The standalone `wind` binary supports four inbound types and five outbound types. This page lists every field, default value, and runtime behavior.
 
 ## Inbounds (`inbounds`)
 
@@ -96,6 +96,8 @@ Relays TCP and UDP traffic over TUIC v5 using the Quinn QUIC backend.
 | `uuid` | UUID | Yes | — | Client authentication UUID |
 | `password` | String | Yes | — | Client authentication password |
 | `zero_rtt_handshake` | Boolean | No | `false` | Enable QUIC 0-RTT resumption |
+| `prefer-post-quantum` | Boolean | No | `false` | Prefer hybrid post-quantum key exchange. Also accepts `prefer_post_quantum` |
+| `congestion_control` | String | No | `bbr` | Sender algorithm. One of `bbr`, `bbr3`, `bbr3-lfn`, `vivace-loss`, `vivace-latency`, `cubic` or `newreno` |
 | `heartbeat_secs` | Integer (s) | No | `10` | Heartbeat interval (3 consecutive failures trigger reconnect) |
 | `gc_interval_secs` | Integer (s) | No | `20` | UDP fragment reassembly GC interval |
 | `gc_lifetime_secs` | Integer (s) | No | `20` | Incomplete UDP fragment group lifetime |
@@ -107,9 +109,36 @@ Relays TCP and UDP traffic over TUIC v5 using the Quinn QUIC backend.
 
 Standalone `wind`'s `tuic` outbound uses BBR congestion control, `Native` UDP relay mode (automatically falling back to unidirectional streams if the peer does not advertise QUIC DATAGRAM support), and default reconnect backoff (immediate first retry, then exponential from `500ms` up to `30s`). For Quiche, ECH, or custom TLS/transport tuning, integrate `wind-tuic` directly or use [tuic-client](/tuic/client/).
 
+Set `congestion_control: bbr3-lfn` directly on the `type: tuic` outbound. Standalone `wind` uses a string here. `tuic-client` uses a [backend table](/tuic/server/#congestion-control). Set `heartbeat_secs`, `gc_interval_secs` and `gc_lifetime_secs` to positive values.
+
+### `hysteria2`
+
+The [Hysteria 2](../protocols/hysteria2.md) client opens a QUIC connection on demand and shares it across TCP streams and UDP sessions. UDP requires both server permission and QUIC DATAGRAM support. Use a single UDP port. Port hopping and obfuscation are unsupported.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `type` | String | Yes | — | `hysteria2` |
+| `tag` | String | Yes | — | Unique outbound tag |
+| `server_addr` | String | Yes | — | Domain or IP with a nonzero port |
+| `password` | String | Yes | — | Nonempty and valid as an HTTP header value |
+| `sni` | String | No | Server host | TLS server name. When dialing an IP, supply the hostname on the certificate |
+| `skip_cert_verify` | Boolean | No | `false` | Skip server certificate verification |
+| `upload_bytes_per_second` | Integer | No | `0` | Upload rate in bytes/s. Zero or a server request for automatic control disables Brutal. Otherwise a positive server receive limit caps the Brutal rate |
+| `download_bytes_per_second` | Integer | No | `0` | Receive rate advertised to the server in bytes/s. Zero selects automatic control |
+| `disable_loss_compensation` | Boolean | No | `false` | Disable Brutal loss compensation |
+
+```yaml
+outbounds:
+  - type: hysteria2
+    tag: hy2-out
+    server_addr: "hy2.example.com:443"
+    password: "<password>"
+    skip_cert_verify: false
+```
+
 ### `naive`
 
-NaïveProxy outbound backed by Chromium Cronet (`cronet-rs`), supporting HTTP/2 and HTTP/3 (QUIC) `CONNECT` tunnels plus sing-box UoT v2 UDP relaying.
+NaïveProxy outbound backed by Chromium Cronet (`libcronet`), supporting HTTP/2 and HTTP/3 (QUIC) `CONNECT` tunnels plus sing-box UoT v2 UDP relaying.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -125,7 +154,7 @@ NaïveProxy outbound backed by Chromium Cronet (`cronet-rs`), supporting HTTP/2 
 | `trusted_root_certificates` | String | No | System roots | Custom CA PEM |
 | `ech_enabled` | Boolean | No | `false` | Enable Encrypted Client Hello |
 | `extra_headers` | Map | No | `{}` | Additional headers sent on `CONNECT` requests |
-| `cronet_lib_path` | String | No | Auto-search | Explicit `libcronet` library or directory path (unneeded in static mode) |
+| `cronet_lib_path` | String | No | Auto-search | Absolute path to a trusted library or directory. An explicit path disables fallback |
 
 ```yaml
 outbounds:
@@ -186,6 +215,8 @@ Distributes connections across multiple child outbounds (including nested `load-
 | `lazy` | Boolean | No | `false` | When `true`, disables periodic probes and treats all children as healthy |
 
 #### Strategies
+
+TCP selects a child per connection. UDP selects once per session using the first packet’s routed destination. Later packets keep that child even when their destinations change. Set `strategy: round-robin` to retain the UDP rotation used in earlier versions.
 
 | Strategy | Aliases | Behavior |
 | --- | --- | --- |

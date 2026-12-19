@@ -1,6 +1,6 @@
 # Transports and Building
 
-Wind isolates transport engines into dedicated crates so consumers can select QUIC backends, TLS crypto providers, and Cronet linkage modes at compile time.
+Wind isolates transport engines into dedicated crates so consumers can select QUIC backends and Cronet linkage modes at compile time.
 
 ## QUIC Backends (`wind-quic` / `wind-tuic`) {#quic-backends}
 
@@ -10,17 +10,17 @@ Wind isolates transport engines into dedicated crates so consumers can select QU
 
 | Crate | Default features | Notes |
 | --- | --- | --- |
-| `wind-quic` | `["quiche"]` | Opt into `quiche`, `quinn`, `aws-lc-rs`, `ring`, `h3` |
-| `wind-tuic` | `["server", "client", "quinn", "quiche", "aws-lc-rs", "masquerade"]` | `masquerade` implies `server` and `wind-quic/h3` |
+| `wind-quic` | `["quiche"]` | Opt into `quiche`, `quinn`, `h3` |
+| `wind-tuic` | `["server", "client", "quinn", "quiche", "masquerade"]` | `masquerade` implies `server` and `wind-quic/h3` |
 
-For a Quinn-only build without BoringSSL, disable default features and pick a rustls crypto provider (`aws-lc-rs` or `ring`):
+For a Quinn-only client, disable the default features and enable `client` and `quinn`. Quinn uses `wind-rustls` with AWS-LC.
 
 ```toml
 [dependencies]
-wind-tuic = { version = "0.2", default-features = false, features = ["client", "quinn", "ring"] }
+wind-tuic = { version = "0.5.0", default-features = false, features = ["client", "quinn"] }
 ```
 
-### Quiche Build Prerequisites
+### Build Dependencies and Toolchain
 
 Building the `quiche` backend compiles BoringSSL and requires:
 
@@ -28,19 +28,28 @@ Building the `quiche` backend compiles BoringSSL and requires:
 - NASM on Windows;
 - Appropriate cross-compiler and sysroot for cross-compilation.
 
-The workspace patches `quiche`, `tokio-quiche`, and `datagram-socket` to the same pinned revision of `rust-proxy/quiche` via `[patch.crates-io]` so every backend consumer receives identical portability fixes. The `forks/quiche` submodule serves as the reference and editing checkout.
+Wind uses `wind-quinn` and `wind-tokio-quiche` from crates.io. The latter pins compatible releases of `wind-quiche` and `wind-datagram-socket`.
+
+The Wind workspace enables unstable Rust features for specific crates. Cargo does not inherit dependency settings. When using stable Rust, merge this setting into your project’s `.cargo/config.toml`.
+
+```toml
+[env]
+RUSTC_BOOTSTRAP = "wind_core,wind_quic,wind_tuic,wind_socks,wind_naive"
+```
 
 ### Backend Comparison
 
 | Capability | Quinn backend | Quiche backend |
 | --- | --- | --- |
-| TLS library | rustls (`aws-lc-rs` or `ring`) | BoringSSL |
-| Congestion control | `Bbr` (default, via `quinn-congestions`), `Bbr3`, `Cubic`, `NewReno` | `Cubic` (default), `Bbr` / `BbrV2` (26-field `Bbr2gcConfig`), `Reno` |
+| TLS library | `wind-rustls` (AWS-LC) | BoringSSL |
+| `wind-tuic` congestion control | `Bbr` (default), `Bbr3`, `Bbr3Lfn`, `VivaceLoss`, `VivaceLatency`, `Cubic`, `NewReno` | `Cubic` (library default), `Bbr`, `Reno` |
 | Flow control | Fixed stream/connection receive windows; `initial_window`, GSO, PMTU | Initial & max auto-tuned receive windows, HyStart++, pacing rate caps |
 | Certificate reload | Via `TlsProvider::Resolver` (`rustls::server::ResolvesServerCert`, e.g. `wind-acme`) | Atomic `CertStore::update` preserving active connections and ECH keys |
 | ECH (Encrypted Client Hello) | Unsupported (passing `ech_config_list` returns an error) | Server `CertStore::with_ech_key` and strict client `ech_config_list` verification |
 | 0-RTT resumption | Managed by rustls / quinn session cache | Client captures and replays `NewSessionTicket` across reconnects |
 | HTTP/3 masquerading | Supported (`masquerade` feature) | Supported (`masquerade` feature) |
+
+Wind 0.5.0 supports `CongestionControl::Bbr3Lfn` for both Quinn inbounds and outbounds on high-bandwidth, high-latency paths. For outbounds, `TuicOutboundBuilder::congestion_controller_factory` overrides the enum selection. Each new connection gets its own controller. Existing connections retain theirs. Implement custom controllers with the traits exported by `wind_tuic::quinn::congestion`.
 
 !!! note "Strict ECH enforcement"
     When a Quiche client sets `ech_config_list`, the driver requires BoringSSL to confirm that ECH was accepted by the server. Rejection or unusable configs fail the handshake rather than silently downgrading to plaintext SNI or adopting server retry configs.
@@ -49,7 +58,7 @@ The workspace patches `quiche`, `tokio-quiche`, and `datagram-socket` to the sam
 
 ## NaïveProxy and Cronet (`wind-naive`) {#naive-cronet}
 
-`wind-naive` wraps Chromium Cronet via [`cronet-rs`](https://github.com/rust-proxy/cronet-rs) to open HTTP/2 and HTTP/3 `CONNECT` tunnels.
+`wind-naive` wraps Chromium Cronet via [`libcronet`](https://crates.io/crates/libcronet) to open HTTP/2 and HTTP/3 `CONNECT` tunnels.
 
 ### Linkage Modes and Feature Matrix
 
@@ -83,22 +92,11 @@ cargo build --locked -p wind --features naive-static,naive-download
 
 ### Default Dynamic Library Search Order
 
-When `cronet_lib_path` is unset in dynamic mode, the loader tries candidates in order:
+Set `cronet_lib_path` to an absolute path to a trusted library or directory. An explicit load failure stops initialization. When omitted, the loader tries the `download` build artifact if available, then the following paths in order. It skips the current working directory and bare library names.
 
-=== "Linux / macOS"
-
-    1. `<OUT_DIR>/libcronet-<platform>.so` (only when built with `--features download`)
-    2. `libcronet.so` / `libcronet.dylib` via system paths and `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`
-    3. `./libcronet.so` (or `.dylib`) in the current working directory
-    4. `/usr/local/lib/libcronet.so`
-    5. `/opt/cronet/libcronet.so`
-
-=== "Windows"
-
-    1. `<executable directory>\libcronet.dll`
-    2. `<executable directory>\cronet.dll`
-
-    On Windows, the current working directory and `PATH` are **not** searched by default; pass a DLL path or directory via `cronet_lib_path` to override.
+- Linux uses `/usr/local/lib/libcronet.so`, then `/opt/cronet/libcronet.so`.
+- macOS uses `/usr/local/lib/libcronet.dylib`, then `/opt/cronet/libcronet.dylib`.
+- Windows checks only the executable directory for `libcronet.dll`, then `cronet.dll`.
 
 ### Library-Level Extensions
 
