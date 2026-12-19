@@ -1,8 +1,8 @@
-<config-dsl version="6" target-version="0.11.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="0.13.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="ui.title" text="ClashRS 配置文件编辑器" />
-			<entry name="ui.eyebrow" text="ClashRS 0.11.0" />
+			<entry name="ui.eyebrow" text="ClashRS 0.13.0" />
 			<entry name="ui.description" text="在本地生成 clash-rs 使用的 YAML 配置。" />
 			<entry name="ui.export-hint" text="复制和下载始终包含真实密码与令牌。" />
 			<entry name="section.inbound" text="入站与运行" />
@@ -23,14 +23,14 @@
 			<entry name="notice.tun" text="启用 TUN 通常需要管理员或 root 权限；Linux 上 auto-redirect 与已启用的 TUN 不能同时使用。" />
 			<entry name="notice.auth" text="入站认证每条格式为 用户名:密码，作用于 port、socks-port 与 mixed-port。" />
 			<entry name="notice.secret" text="API 令牌、密码和私钥在预览中脱敏，复制与下载保留原值。" />
-			<entry name="notice.listeners" text="监听器与顶层端口同时存在时以监听器为准；allow-lan 与 fw-mark 等高级选项请手动补充。" />
+			<entry name="notice.listeners" text="显式监听器与顶层端口合并使用，请避免地址与端口冲突。监听器默认继承全局 allow-lan。" />
 			<entry name="notice.feature" text="部分协议（如 SSH、ShadowQUIC、Tailscale、Tor、NaiveProxy）需要对应的 Cargo feature 编译产物；NaiveProxy 还需要可用的 Cronet 库。" />
 			<entry name="notice.dns" text="未启用 DNS 时使用系统解析器；fake-ip 网段不能与真实路由重叠。" />
 			<entry name="notice.controller" text="调度 API 监听非回环地址时务必设置令牌。" />
 		</locale>
 		<locale code="en">
 			<entry name="ui.title" text="ClashRS configuration editor" />
-			<entry name="ui.eyebrow" text="ClashRS 0.11.0" />
+			<entry name="ui.eyebrow" text="ClashRS 0.13.0" />
 			<entry name="ui.description" text="Generate the YAML configuration used by clash-rs locally." />
 			<entry name="ui.export-hint" text="Copy and download always include the real passwords and tokens." />
 			<entry name="section.inbound" text="Inbounds &amp; runtime" />
@@ -51,7 +51,7 @@
 			<entry name="notice.tun" text="TUN usually needs administrator or root privileges; on Linux auto-redirect cannot be combined with an active TUN." />
 			<entry name="notice.auth" text="Each inbound credential is user:password and applies to port, socks-port, and mixed-port." />
 			<entry name="notice.secret" text="API tokens, passwords, and private keys are redacted in the preview; copy and download keep the original values." />
-			<entry name="notice.listeners" text="Listeners take precedence over the top-level ports; add advanced options such as allow-lan and fw-mark manually." />
+			<entry name="notice.listeners" text="Listeners and top-level ports are combined. Avoid conflicting addresses and ports. Listeners inherit the global allow-lan setting by default." />
 			<entry name="notice.feature" text="Some protocols (SSH, ShadowQUIC, Tailscale, Tor, NaiveProxy) require a build with the matching Cargo feature; NaiveProxy also needs an available Cronet library." />
 			<entry name="notice.dns" text="Without DNS enabled the system resolver is used; the fake-ip range must not overlap real routes." />
 			<entry name="notice.controller" text="Always set a secret when the controller listens beyond loopback." />
@@ -134,8 +134,8 @@
 		<field name="mixedPort" type="string" default="7892" section="inbound" label="混合代理端口" placeholder="7892" widget="number" hint="同一端口同时接受 HTTP 与 SOCKS5。" rule="port" />
 		<field name="redirPort" type="string" default="" section="inbound" label="redir 透明代理端口" placeholder="留空禁用" widget="number" hint="Linux 重定向模式，需要 root。" rule="optionalPort" />
 		<field name="tproxyPort" type="string" default="" section="inbound" label="tproxy 透明代理端口" placeholder="留空禁用" widget="number" hint="Linux TPROXY，需要 CAP_NET_ADMIN。" rule="optionalPort" />
-		<field name="allowLan" type="boolean" default="false" section="inbound" label="允许局域网连接" hint="bind-address 设为非回环地址时会自动启用。" />
-		<field name="bindAddress" type="string" default="127.0.0.1" section="inbound" label="监听地址" placeholder="127.0.0.1" hint="可填 *、0.0.0.0、:: 或 localhost；非回环地址会自动开启 allow-lan。" />
+		<field name="allowLan" type="boolean" default="false" section="inbound" label="允许局域网连接" hint="默认关闭。允许其他主机连接还需监听非回环地址。" />
+		<field name="bindAddress" type="string" default="127.0.0.1" section="inbound" label="监听地址" placeholder="127.0.0.1" hint="监听非回环地址不会自动启用 allow-lan。" />
 		<field name="mode" type="enum" default="rule" section="inbound" label="路由模式">
 			<option value="rule" label="rule（按规则分流）" description="按 rules 逐条匹配决定出站。" />
 			<option value="global" label="global（全局代理）" description="所有流量走代理组中的第一个出站。" />
@@ -166,8 +166,12 @@
 		</field>
 		<field name="fakeIpRange" type="string" default="198.18.0.1/16" section="dns" label="fake-ip 网段" placeholder="198.18.0.1/16" when="fakeIpMode" hint="不能与真实路由网段重叠。" />
 		<field name="useHosts" type="boolean" default="true" section="dns" label="解析时使用 hosts" when="dnsEnabled" />
-		<field name="fallbackGeoip" type="boolean" default="true" section="dns" label="按 GeoIP 选用 fallback" when="dnsEnabled" />
-		<field name="fallbackGeoipCode" type="string" default="CN" section="dns" label="fallback GeoIP 国家码" placeholder="CN" when="dnsEnabled" />
+		<field name="orderedFallback" type="boolean" default="false" section="dns" label="按顺序匹配 DNS 回退规则" when="dnsEnabled" hint="开启后仅导出 fallback-filter.rules，关闭后恢复 GeoIP、网段与域名设置。" />
+		<collection name="fallbackRules" initial-items="1" min-items="1" when="orderedFallbackEnabled" section="dns" label="DNS 回退规则" add-label="＋ 添加回退规则" hint="首条匹配生效，目标为 nameserver 或 fallback。最后一条必须为 MATCH。导出后用 clash-rs -t 检查规则。">
+			<field name="rule" type="string" default="MATCH,nameserver" label="回退规则" placeholder="DOMAIN-SUFFIX,example.com,fallback" rule="required" />
+		</collection>
+		<field name="fallbackGeoip" type="boolean" default="true" section="dns" label="按 GeoIP 选用 fallback" when="legacyFallback" />
+		<field name="fallbackGeoipCode" type="string" default="CN" section="dns" label="fallback GeoIP 国家码" placeholder="CN" when="legacyFallback" />
 		<field name="ednsIpv4" type="string" default="" section="dns" label="EDNS 客户端子网 IPv4" placeholder="1.2.3.0/24" when="dnsEnabled" />
 		<field name="ednsIpv6" type="string" default="" section="dns" label="EDNS 客户端子网 IPv6" placeholder="2001:db8::/56" when="dnsEnabled" />
 		<collection name="fakeIpFilter" initial-items="0" when="dnsEnabled" section="dns" label="fake-ip 例外域名" add-label="＋ 添加域名" hint="匹配的域名不返回 fake-ip，支持 *.example.com 等写法。">
@@ -179,13 +183,13 @@
 		<collection name="nameserver" initial-items="1" min-items="0" when="dnsEnabled" section="dns" label="主 DNS 服务器" add-label="＋ 添加服务器" hint="支持纯 IP、tls://、https://、dhcp://，可用 #proxy=名称 指定出站。">
 			<field name="server" type="string" default="223.5.5.5" label="服务器" placeholder="tls://1.1.1.1:853" rule="required" />
 		</collection>
-		<collection name="fallback" initial-items="0" when="dnsEnabled" section="dns" label="Fallback DNS" add-label="＋ 添加服务器" hint="与主 DNS 并发查询，按 fallback-filter 决定是否采用。">
+		<collection name="fallback" initial-items="0" when="dnsEnabled" section="dns" label="Fallback DNS" add-label="＋ 添加服务器" hint="由 fallback-filter 决定何时使用备用 DNS。">
 			<field name="server" type="string" default="" label="服务器" placeholder="tls://8.8.8.8:853" rule="required" />
 		</collection>
-		<collection name="fallbackIpcidr" initial-items="0" when="dnsEnabled" section="dns" label="Fallback IP 网段" add-label="＋ 添加网段" hint="主 DNS 结果落在这些网段时优先采用 fallback 结果。">
+		<collection name="fallbackIpcidr" initial-items="0" when="legacyFallback" section="dns" label="Fallback IP 网段" add-label="＋ 添加网段" hint="主 DNS 结果落在这些网段时优先采用 fallback 结果。">
 			<field name="cidr" type="string" default="" label="CIDR" placeholder="240.0.0.0/4" rule="required" />
 		</collection>
-		<collection name="fallbackDomain" initial-items="0" when="dnsEnabled" section="dns" label="Fallback 域名" add-label="＋ 添加域名" hint="这些域名始终使用 fallback 结果。">
+		<collection name="fallbackDomain" initial-items="0" when="legacyFallback" section="dns" label="Fallback 域名" add-label="＋ 添加域名" hint="这些域名始终使用 fallback 结果。">
 			<field name="domain" type="string" default="" label="域名" placeholder="+.google.com" rule="required" />
 		</collection>
 		<collection name="proxyServerNameserver" initial-items="0" when="dnsEnabled" section="dns" label="代理服务器专用 DNS" add-label="＋ 添加服务器" hint="仅用于解析代理服务器主机名。">
@@ -234,6 +238,11 @@
 			</field>
 			<field name="tls" type="boolean" default="false" label="启用 TLS" when="proxyTls" />
 			<field name="sni" type="string" default="" label="SNI" placeholder="example.com" when="proxySni" />
+			<field name="idleCheck" type="string" default="" label="空闲会话检查间隔（秒）" hint="默认 30 秒，填 0–5 也使用默认值。" when="typeAnytls" widget="number" rule="optionalCount" />
+			<field name="idleTimeout" type="string" default="" label="空闲会话超时（秒）" hint="默认 30 秒，填 0–5 也使用默认值。" when="typeAnytls" widget="number" rule="optionalCount" />
+			<field name="minIdle" type="string" default="" label="超时后保留的空闲会话数" hint="默认 0。" when="typeAnytls" widget="number" rule="optionalCount" />
+			<field name="certFingerprint" type="string" default="" label="服务端证书指纹" hint="填写十六进制 SHA-256 证书指纹。" when="typeAnytls" />
+			<field name="clientFingerprint" type="string" default="" label="TLS 客户端指纹" hint="例如 chrome。未支持的值会被忽略并记录警告。" when="typeAnytls" />
 			<field name="skipCert" type="boolean" default="false" label="跳过证书校验" when="proxySkipCert" hint="仅用于自签名测试环境。" />
 			<field name="serverName" type="string" default="" label="服务器名称" placeholder="example.com" when="proxyServerName" hint="作为 TLS SNI 或 WebSocket Host。" />
 			<field name="network" type="enum" default="tcp" label="传输层" when="proxyNetwork">
@@ -278,8 +287,8 @@
 			<field name="tsEphemeral" type="boolean" default="false" label="临时节点" when="proxyTailscale" hint="进程退出时从 Tailscale 网络移除该节点。" />
 			<field name="naiveQuic" type="boolean" default="false" label="使用 QUIC" when="proxyNaive" hint="关闭时使用 HTTP/2；开启后改用 QUIC。" />
 			<field name="concurrency" type="string" default="" label="并发连接数" placeholder="留空使用默认值" widget="number" when="proxyNaive" rule="optionalPositive" />
-			<field name="caCert" type="string" default="" label="受信任 CA 证书" placeholder="/path/to/ca.pem" when="proxyNaive" hint="文件路径或内联 PEM；用于自签名或私有 CA 服务端。" />
-			<field name="cronetLibPath" type="string" default="" label="Cronet 库路径" placeholder="/path/to/libcronet.so" when="proxyNaive" hint="留空使用随构建提供的 Cronet。" />
+			<field name="caCert" type="string" default="" label="受信任 CA 证书" placeholder="./ca.pem" when="proxyNaive" hint="文件路径或内联 PEM；用于自签名或私有 CA 服务端。" />
+			<field name="cronetLibPath" type="string" default="" label="Cronet 库路径" placeholder="./libcronet.so" when="proxyNaive" hint="路径应位于工作目录或 SAFE_PATHS 允许的目录内。" />
 			<field name="requestTimeout" type="string" default="" label="连接超时（毫秒）" placeholder="留空使用默认值" widget="number" when="proxyNaive" rule="optionalPositive" />
 		</collection>
 		<collection name="groups" initial-items="1" section="groups" label="代理组" add-label="＋ 添加代理组">
@@ -356,12 +365,13 @@
 		<field name="tunGatewayV6" type="string" default="" section="tun" label="TUN IPv6 地址" placeholder="fd00:fac::1/64" when="tunEnabled" hint="填写后启用 TUN 内 IPv6。" />
 		<field name="tunRouteAll" type="boolean" default="true" section="tun" label="默认路由指向 TUN" when="tunEnabled" />
 		<field name="tunAutoRoute" type="boolean" default="false" section="tun" label="自动管理路由" when="tunEnabled" hint="启用后由路由地址列表决定接管范围。" />
+		<field name="tunStrictRoute" type="boolean" default="false" section="tun" label="严格路由（Windows）" when="tunRouting" hint="仅 Windows 自动路由生效。启用 DNS 截获时限制其他应用在 TUN 外访问 53 端口。无 TUN IPv6 网关时还会限制外部 IPv6 连接。" />
 		<field name="tunAutoRedirect" type="boolean" default="false" section="tun" label="自动重定向" when="tunEnabled" hint="Linux 上不能与已启用的 TUN 同时使用。" />
 		<field name="tunMtu" type="string" default="" section="tun" label="MTU" placeholder="1500" widget="number" when="tunEnabled" rule="optionalPositive" />
 		<field name="tunDnsHijack" type="boolean" default="false" section="tun" label="劫持 DNS 查询" when="tunEnabled" hint="把 TUN 内的 UDP 53 流量交给内置 DNS。" />
 		<field name="tunSoMark" type="string" default="" section="tun" label="so-mark" placeholder="0" widget="number" when="tunEnabled" rule="optionalCount" />
 		<field name="tunRouteTable" type="string" default="" section="tun" label="策略路由表" placeholder="2468" widget="number" when="tunEnabled" rule="optionalCount" />
-		<collection name="listeners" initial-items="0" section="listeners" label="监听器" add-label="＋ 添加监听器" hint="监听器优先于顶层端口，适合精细控制。">
+		<collection name="listeners" initial-items="0" section="listeners" label="监听器" add-label="＋ 添加监听器" hint="可单独设置监听地址、端口与局域网访问权限。">
 			<field name="name" type="string" default="http-in" label="名称" placeholder="http-in" rule="required" />
 			<field name="type" type="enum" default="http" label="类型">
 				<option value="http" label="http" />
@@ -373,12 +383,14 @@
 				<option value="shadowsocks" label="shadowsocks" />
 				<option value="anytls" label="anytls" />
 			</field>
-			<field name="listen" type="string" default="127.0.0.1" label="监听地址" placeholder="127.0.0.1" hint="可填 0.0.0.0 接受所有接口。" rule="required" />
+			<field name="listen" type="string" default="127.0.0.1" label="监听地址" placeholder="127.0.0.1" hint="0.0.0.0 监听所有 IPv4 接口，仍受 allow-lan 限制。" rule="required" />
 			<field name="port" type="string" default="7890" label="端口" placeholder="7890" widget="number" rule="port" />
 			<field name="udp" type="boolean" default="true" label="启用 UDP" when="listenerUdp" />
 			<field name="target" type="string" default="" label="转发目标" placeholder="192.168.1.1:80" when="listenerTunnel" rule="required" />
 			<field name="cipher" type="string" default="2022-blake3-aes-256-gcm" label="加密方式" placeholder="2022-blake3-aes-256-gcm" when="listenerShadowsocks" />
 			<field name="password" type="string" default="" label="密码" widget="password" when="listenerAuth" rule="required" />
+			<field name="overrideLan" type="boolean" default="false" label="覆盖全局局域网访问设置" />
+			<field name="listenerLan" type="boolean" default="false" label="允许局域网访问此监听器" when="listenerLanOverride" />
 			<field name="fwMark" type="string" default="" label="fw-mark" placeholder="0" widget="number" rule="optionalCount" />
 		</collection>
 		<collection name="hosts" initial-items="0" section="misc" label="静态 hosts" add-label="＋ 添加记录" hint="键为域名或通配模式，值为 IP。">
@@ -410,6 +422,12 @@
 		<condition name="dnsEnabled">
 			<truthy from="/dnsEnable" />
 		</condition>
+		<condition name="orderedFallbackEnabled">
+			<all><use ref="dnsEnabled" /><truthy from="/orderedFallback" /></all>
+		</condition>
+		<condition name="legacyFallback">
+			<all><use ref="dnsEnabled" /><not><truthy from="/orderedFallback" /></not></all>
+		</condition>
 		<condition name="dnsListenSet">
 			<valid from="/dnsListen" rule="socket" />
 		</condition>
@@ -436,6 +454,9 @@
 		</condition>
 		<condition name="tunEnabled">
 			<truthy from="/tunEnable" />
+		</condition>
+		<condition name="tunRouting">
+			<all><use ref="tunEnabled" /><truthy from="/tunAutoRoute" /></all>
 		</condition>
 		<condition name="tunStackSet">
 			<valid from="/tunStack" rule="required" />
@@ -514,6 +535,21 @@
 		</condition>
 		<condition name="typeHysteria2">
 			<eq from="type" value="hysteria2" />
+		</condition>
+		<condition name="idleCheckShown">
+			<all><use ref="typeAnytls" /><valid from="idleCheck" rule="count" /></all>
+		</condition>
+		<condition name="idleTimeoutShown">
+			<all><use ref="typeAnytls" /><valid from="idleTimeout" rule="count" /></all>
+		</condition>
+		<condition name="minIdleShown">
+			<all><use ref="typeAnytls" /><valid from="minIdle" rule="count" /></all>
+		</condition>
+		<condition name="certFingerprintShown">
+			<all><use ref="typeAnytls" /><valid from="certFingerprint" rule="required" /></all>
+		</condition>
+		<condition name="clientFingerprintShown">
+			<all><use ref="typeAnytls" /><valid from="clientFingerprint" rule="required" /></all>
 		</condition>
 		<condition name="typeAnytls">
 			<eq from="type" value="anytls" />
@@ -822,6 +858,7 @@
 				<eq from="type" value="anytls" />
 			</any>
 		</condition>
+		<condition name="listenerLanOverride"><truthy from="overrideLan" /></condition>
 		<condition name="fwMarkSet">
 			<valid from="fwMark" rule="count" />
 		</condition>
@@ -966,16 +1003,19 @@
 				<list name="nameserver" from="/nameserver" omit-empty="true" description="主 DNS 服务器列表，支持 IP、DoT、DoH 与 DHCP。">
 					<string from="server" transform="trim" description="主 DNS 服务器，可用 #proxy=名称 指定出站。" />
 				</list>
-				<list name="fallback" from="/fallback" omit-empty="true" description="与主 DNS 并发查询的备用服务器。">
+				<list name="fallback" from="/fallback" omit-empty="true" description="按 fallback-filter 规则使用的备用服务器。">
 					<string from="server" transform="trim" description="备用 DNS 服务器地址。" />
 				</list>
 				<object name="fallback-filter" description="决定何时采用 fallback 结果。">
-					<boolean name="geoip" from="/fallbackGeoip" description="按 IP 归属国家决定是否采用 fallback。" />
-					<string name="geoip-code" from="/fallbackGeoipCode" transform="trim" description="被视为本地的国家码。" />
-					<list name="ipcidr" from="/fallbackIpcidr" omit-empty="true" description="主 DNS 结果落在这些网段时采用 fallback。">
+					<list name="rules" from="/fallbackRules" when="orderedFallbackEnabled" description="依次选择主 DNS 或备用 DNS。">
+						<string from="rule" transform="trim" description="首条匹配生效，末条为 MATCH。" />
+					</list>
+					<boolean name="geoip" from="/fallbackGeoip" when="legacyFallback" description="按 IP 归属国家决定是否采用 fallback。" />
+					<string name="geoip-code" from="/fallbackGeoipCode" when="legacyFallback" transform="trim" description="被视为本地的国家码。" />
+					<list name="ipcidr" from="/fallbackIpcidr" when="legacyFallback" omit-empty="true" description="主 DNS 结果落在这些网段时采用 fallback。">
 						<string from="cidr" transform="trim" description="一个 CIDR 网段。" />
 					</list>
-					<list name="domain" from="/fallbackDomain" omit-empty="true" description="始终使用 fallback 的域名。">
+					<list name="domain" from="/fallbackDomain" when="legacyFallback" omit-empty="true" description="始终使用 fallback 的域名。">
 						<string from="domain" transform="trim" description="一个域名模式。" />
 					</list>
 				</object>
@@ -1004,6 +1044,11 @@
 					<string name="cipher" from="cipher" when="proxyCipher" description="Shadowsocks 加密方式或 VMess 加密算法。" />
 					<boolean name="tls" from="tls" when="proxyTls" description="是否使用 TLS 连接服务器。" />
 					<string name="sni" from="sni" transform="trim" when="sniShown" description="TLS 服务器名称指示。" />
+					<integer name="idle-session-check-interval" from="idleCheck" transform="integer" when="idleCheckShown" description="空闲会话检查间隔（秒）。" />
+					<integer name="idle-session-timeout" from="idleTimeout" transform="integer" when="idleTimeoutShown" description="空闲会话超时（秒）。" />
+					<integer name="min-idle-session" from="minIdle" transform="integer" when="minIdleShown" description="超时后保留的空闲会话数。" />
+					<string name="fingerprint" from="certFingerprint" transform="trim" when="certFingerprintShown" description="服务端证书指纹。" />
+					<string name="client-fingerprint" from="clientFingerprint" transform="trim" when="clientFingerprintShown" description="TLS 客户端指纹。" />
 					<boolean name="skip-cert-verify" from="skipCert" when="proxySkipCert" description="是否跳过证书校验；仅用于自签名测试。" />
 					<string name="server-name" from="serverName" transform="trim" when="serverNameShown" description="TLS SNI 或 WebSocket Host。" />
 					<string name="network" from="network" when="proxyNetwork" description="VMess/VLESS 传输层。" />
@@ -1092,13 +1137,14 @@
 				<string name="gateway-v6" from="/tunGatewayV6" transform="trim" when="tunGatewayV6Set" description="TUN 网卡的 IPv6 地址与前缀。" />
 				<boolean name="route-all" from="/tunRouteAll" description="是否安装指向 TUN 的默认路由。" />
 				<boolean name="auto-route" from="/tunAutoRoute" description="是否由路由地址列表接管目标网段。" />
+				<boolean name="strict-route" from="/tunStrictRoute" when="tunRouting" description="使用 Windows 过滤平台限制 TUN 外的 DNS 和 IPv6 流量。" />
 				<boolean name="auto-redirect" from="/tunAutoRedirect" description="是否启用自动重定向（Linux 上不能与 TUN 同时使用）。" />
 				<integer name="mtu" from="/tunMtu" transform="integer" when="tunMtuSet" description="TUN 网卡 MTU。" />
 				<boolean name="dns-hijack" from="/tunDnsHijack" description="是否把 TUN 内的 DNS 查询交给内置 DNS。" />
 				<integer name="so-mark" from="/tunSoMark" transform="integer" when="tunSoMarkSet" description="TUN 内数据包的 fwmark。" />
 				<integer name="route-table" from="/tunRouteTable" transform="integer" when="tunRouteTableSet" description="Linux 策略路由表编号。" />
 			</object>
-			<list name="listeners" from="/listeners" omit-empty="true" description="显式入站监听器，优先于顶层端口。">
+			<list name="listeners" from="/listeners" omit-empty="true" description="显式入站监听器，与顶层端口合并使用。">
 				<object description="一个入站监听器。">
 					<string name="name" from="name" transform="trim" description="监听器名称，必须唯一。" />
 					<string name="type" from="type" description="监听器类型。" />
@@ -1111,6 +1157,7 @@
 					</list>
 					<string name="cipher" from="cipher" transform="trim" when="listenerShadowsocks" description="Shadowsocks 入站加密方式。" />
 					<string name="password" from="password" secret="true" when="listenerAuth" description="入站认证密码，属于敏感信息。" />
+					<boolean name="allow-lan" from="listenerLan" when="listenerLanOverride" description="覆盖当前监听器的局域网访问权限。" />
 					<integer name="fw-mark" from="fwMark" transform="integer" when="fwMarkSet" description="接受数据包的 fw-mark（Linux）。" />
 				</object>
 			</list>

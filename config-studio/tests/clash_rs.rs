@@ -43,7 +43,7 @@ fn proxies(all: bool) -> Vec<(&'static str, &'static str, Value)> {
 		(
 			"at",
 			"anytls",
-			json!({"server":"i.example.com","port":"443","password":"anytls-pass","sni":"example.com","skipCert":true}),
+			json!({"server":"i.example.com","port":"443","password":"anytls-pass","sni":"example.com","idleCheck":"30","idleTimeout":"300","minIdle":"2","clientFingerprint":"chrome"}),
 		),
 		(
 			"sq",
@@ -58,7 +58,7 @@ fn proxies(all: bool) -> Vec<(&'static str, &'static str, Value)> {
 			("wg", "wireguard", json!({"server":"j.example.com","port":"51820","wgPrivateKey":"wg-private","wgPublicKey":"wg-public","wgPresharedKey":"wg-psk","wgIp":"10.0.0.2/32","wgIpv6":"fd86::2/128","wgMtu":"1420","wgRemoteDns":true})),
 			("sh", "ssh", json!({"server":"k.example.com","port":"22","username":"user","password":"ssh-pass"})),
 			("ts", "tailscale", json!({"tsAuthKey":"tskey","tsHostname":"clash-proxy","tsEphemeral":true})),
-			("nv", "naive", json!({"server":"n.example.com","port":"443","username":"user","password":"naive-pass","sni":"example.com","naiveQuic":true,"concurrency":"4","caCert":"/etc/ssl/ca.pem","cronetLibPath":"/usr/lib/libcronet.so","requestTimeout":"5000"})),
+			("nv", "naive", json!({"server":"n.example.com","port":"443","username":"user","password":"naive-pass","sni":"example.com","naiveQuic":true,"concurrency":"4","caCert":"./ca.pem","cronetLibPath":"./libcronet.so","requestTimeout":"5000"})),
 			("tor", "tor", json!({})),
 		]);
 	}
@@ -67,6 +67,7 @@ fn proxies(all: bool) -> Vec<(&'static str, &'static str, Value)> {
 
 fn generate(all: bool) -> Result<String> {
 	let doc = document_for("clash-rs")?;
+	assert_eq!(doc.target_version, "0.13.0");
 	let base = doc.defaults();
 	let proxy_template = base["proxies"][0].clone();
 	let group_template = base["groups"][0].clone();
@@ -123,7 +124,12 @@ fn generate(all: bool) -> Result<String> {
 	state["tunEnable"] = true.into();
 	state["tunDeviceId"] = "dev://tun0".into();
 	if all {
+		state["allowLan"] = true.into();
 		state["tunStack"] = "system".into();
+		state["tunAutoRoute"] = true.into();
+		state["tunStrictRoute"] = true.into();
+		state["orderedFallback"] = true.into();
+		state["fallbackRules"] = json!([{"rule":"DOMAIN-SUFFIX,example.com,fallback"}, {"rule":"MATCH,nameserver"}]);
 	}
 	state["tunGatewayV6"] = "fd00:fac::1/64".into();
 	state["tunMtu"] = "1500".into();
@@ -157,11 +163,11 @@ fn generate(all: bool) -> Result<String> {
 
 	let listener_template = json!({
 		"name": "x", "type": "http", "listen": "127.0.0.1", "port": "7890",
-		"udp": true, "target": "", "cipher": "2022-blake3-aes-256-gcm", "password": "", "fwMark": ""
+		"udp": true, "target": "", "cipher": "2022-blake3-aes-256-gcm", "password": "", "fwMark": "", "overrideLan": false, "listenerLan": false
 	});
 	state["listeners"] = if all {
 		vec![
-			json!({"name":"http-in","type":"http","listen":"127.0.0.1","port":"7890"}),
+			json!({"name":"http-in","type":"http","listen":"127.0.0.1","port":"7890","overrideLan":true}),
 			json!({"name":"socks-in","type":"socks","listen":"127.0.0.1","port":"7891","udp":true}),
 			json!({"name":"mixed-in","type":"mixed","listen":"127.0.0.1","port":"7892","udp":true}),
 			json!({"name":"tunnel-in","type":"tunnel","listen":"127.0.0.1","port":"7900","target":"192.168.1.1:80"}),
@@ -249,10 +255,18 @@ fn clash_rs_full_config_has_expected_structure() -> Result {
 	assert!(yaml.contains("congestion-controller: \"bbr\""));
 	assert!(yaml.contains("preshared-key: \"wg-psk\""));
 	assert!(yaml.contains("private-key: \"wg-private\""));
+	assert!(yaml.contains("allow-lan: true"));
+	assert!(yaml.contains("allow-lan: false"));
+	assert_eq!(yaml.matches("allow-lan:").count(), 2);
+	assert!(yaml.contains("strict-route: true"));
+	assert!(yaml.contains("MATCH,nameserver"));
+	assert!(!yaml.contains("geoip-code:"));
+	assert!(yaml.contains("idle-session-timeout: 300"));
+	assert!(yaml.contains("min-idle-session: 2"));
 	assert!(yaml.contains("quic: true"));
 	assert!(yaml.contains("concurrency: 4"));
-	assert!(yaml.contains("ca-cert: \"/etc/ssl/ca.pem\""));
-	assert!(yaml.contains("cronet-lib-path: \"/usr/lib/libcronet.so\""));
+	assert!(yaml.contains("ca-cert: \"./ca.pem\""));
+	assert!(yaml.contains("cronet-lib-path: \"./libcronet.so\""));
 	assert!(yaml.contains("request-timeout: 5000"));
 	assert!(!yaml.contains(": \"\""), "empty scalar leaked into the projection");
 	Ok(())
@@ -262,6 +276,9 @@ fn clash_rs_full_config_has_expected_structure() -> Result {
 fn clash_rs_supported_config_has_expected_structure() -> Result {
 	let yaml = generate(false)?;
 	write_fixture("clash-rs-supported.yaml", &yaml)?;
+	assert!(yaml.contains("geoip-code:"));
+	assert!(!yaml.contains("strict-route:"));
+	assert!(!yaml.contains("MATCH,nameserver"));
 	assert!(!yaml.contains("type: \"ss\""));
 	assert!(yaml.contains("type: \"shadowquic\""));
 	Ok(())

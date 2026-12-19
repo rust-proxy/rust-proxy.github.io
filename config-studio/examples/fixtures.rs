@@ -111,6 +111,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 			state["maxIdleTime"] = "0".into();
 			state["silentIdlePadding"] = true.into();
 		}
+		state[if side == "client" { "clientController" } else { "controller" }] = "bbr3-lfn".into();
 		for prefix in ["current", "quiche"] {
 			if prefix == "quiche" {
 				state["backendMode"] = "quiche".into();

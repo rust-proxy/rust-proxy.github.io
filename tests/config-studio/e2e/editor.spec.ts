@@ -246,12 +246,30 @@ test('clash-rs schema previews proxies, proxy groups and rules', async ({ page }
 	config = await output(page);
 	expect(config['proxy-groups'][0].proxies).toEqual(['proxy']);
 
+	await field(page, 'proxies.0.type').selectOption('anytls');
+	await field(page, 'proxies.0.idleTimeout').fill('300');
+	expect((await output(page)).proxies[0]['idle-session-timeout']).toBe(300);
 	await field(page, 'proxies.0.type').selectOption('trojan');
 	await field(page, 'proxies.0.sni').fill('example.com');
 	config = await output(page);
 	expect(config.proxies[0]).toMatchObject({ type: 'trojan', server: 'proxy.example.com', sni: 'example.com' });
+	expect(config.proxies[0]['idle-session-timeout']).toBeUndefined();
 	expect(config.proxies[0].cipher).toBeUndefined();
 	expect(config.proxies[0].udp).toBe(true);
+
+	await field(page, 'dnsEnable').check();
+	await field(page, 'orderedFallback').check();
+	expect((await output(page)).dns['fallback-filter']).toEqual({ rules: ['MATCH,nameserver'] });
+	await field(page, 'orderedFallback').uncheck();
+	expect((await output(page)).dns['fallback-filter']).toEqual({ geoip: true, 'geoip-code': 'CN' });
+
+	await section(page, 'TUN 与透明代理').click();
+	await field(page, 'tunEnable').check();
+	await field(page, 'tunAutoRoute').check();
+	await field(page, 'tunStrictRoute').check();
+	expect((await output(page)).tun['strict-route']).toBe(true);
+	await field(page, 'tunAutoRoute').uncheck();
+	expect((await output(page)).tun['strict-route']).toBeUndefined();
 
 	await field(page, 'format').selectOption('yaml');
 	const yaml = await previewText(page);
@@ -282,7 +300,7 @@ test('a pending copy belongs to the schema that started it', async ({ page }) =>
 });
 
 for (const side of ['client', 'server']) {
-  test(`TUIC 2.4 ${side} exports one pair of windows across backend switches`, async ({ page }) => {
+  test(`TUIC ${side} preserves congestion control and windows across backend switches`, async ({ page }) => {
     await page.goto(`?schema=tuic-${side}`);
     await waitReady(page);
     await field(page, side === 'client' ? 'host' : 'hostname').fill('tuic.example.com');
@@ -295,10 +313,14 @@ for (const side of ['client', 'server']) {
     await field(page, 'receiveWindow').fill('4294967296');
     await expect(page.getByRole('button', { name: '复制配置', exact: true })).toBeDisabled();
     await field(page, 'receiveWindow').fill('65536');
+    expect(defaults.quinn.congestion_control.controller).toBe('bbr');
+    await field(page, side === 'client' ? 'clientController' : 'controller').selectOption('bbr3-lfn');
     for (const mode of ['quiche', 'quinn']) {
       await field(page, 'backendMode').selectOption(mode);
       const { backend } = await output(page);
       expect(backend).toMatchObject({ mode, send_window: 4194304, receive_window: 65536 });
+      expect(backend[mode].congestion_control.controller).toBe('bbr3-lfn');
+      await expect(page.getByText(/Quiche 选择 .*bbr3-lfn/)).toBeVisible({ visible: mode === 'quiche' });
       expect(backend[mode].send_window).toBeUndefined();
       expect(backend[mode].receive_window).toBeUndefined();
       expect(backend[mode === 'quiche' ? 'quinn' : 'quiche']).toBeUndefined();

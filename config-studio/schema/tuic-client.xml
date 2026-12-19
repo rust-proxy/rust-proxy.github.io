@@ -1,4 +1,4 @@
-<config-dsl version="6" target-version="2.4.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.5.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="send.label" text="连接发送窗口（字节）" />
@@ -9,9 +9,17 @@
 			<entry name="backend.label" text="客户端 QUIC 后端" />
 			<entry name="backend.quinn" text="Quinn（默认）" />
 			<entry name="backend.quiche" text="Quiche（实验性）" />
-			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 会将 BBRv3 回退为 BBR。" />
+			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 选择 bbr3、bbr3-lfn、vivace-loss 或 vivace-latency 时会记录警告并回退到 BBR（bbr2_gcongestion）。" />
+			<entry name="cc.label" text="客户端拥塞控制" />
+			<entry name="cc.bbr" text="BBR 根据带宽和往返时延调节发送速率。" />
+			<entry name="cc.bbr3" text="Quinn 使用 BBRv3。Quiche 回退到 BBR。" />
+			<entry name="cc.lfn" text="Quinn 的 BBRv3 LFN 面向高带宽、长时延链路。Quiche 回退到 BBR。" />
+			<entry name="cc.loss" text="Quinn 使用基于丢包的 PCC Vivace。Quiche 回退到 BBR。" />
+			<entry name="cc.latency" text="Quinn 使用时延敏感的 PCC Vivace。Quiche 回退到 BBR。" />
+			<entry name="cc.cubic" text="CUBIC 根据丢包调整拥塞窗口。" />
+			<entry name="cc.reno" text="Quinn 使用 New Reno，Quiche 使用 Reno。" />
 			<entry name="ui.title" text="客户端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.5.0" />
 			<entry name="section.security" text="安全" />
 			<entry name="section.experimental" text="实验选项" />
 			<entry name="idle.hint" text="留空时默认 30 秒，关闭心跳后默认 300 秒。0 仅取消本端上限。" />
@@ -50,9 +58,17 @@
 			<entry name="backend.label" text="Client QUIC backend" />
 			<entry name="backend.quinn" text="Quinn (default)" />
 			<entry name="backend.quiche" text="Quiche (experimental)" />
-			<entry name="backend.warning" text="LoongArch64 supports Quinn only. Quiche falls back to BBR for BBRv3." />
+			<entry name="backend.warning" text="LoongArch64 supports Quinn only. For bbr3, bbr3-lfn, vivace-loss or vivace-latency, Quiche logs a warning and falls back to BBR (bbr2_gcongestion)." />
+			<entry name="cc.label" text="Client congestion control" />
+			<entry name="cc.bbr" text="BBR adjusts the sending rate based on bandwidth and round-trip time." />
+			<entry name="cc.bbr3" text="Quinn uses BBRv3. Quiche falls back to BBR." />
+			<entry name="cc.lfn" text="Quinn’s BBRv3 LFN targets high-bandwidth, high-latency paths. Quiche falls back to BBR." />
+			<entry name="cc.loss" text="Quinn uses loss-based PCC Vivace. Quiche falls back to BBR." />
+			<entry name="cc.latency" text="Quinn uses latency-sensitive PCC Vivace. Quiche falls back to BBR." />
+			<entry name="cc.cubic" text="CUBIC adjusts the congestion window in response to loss." />
+			<entry name="cc.reno" text="Quinn uses New Reno. Quiche uses Reno." />
 			<entry name="ui.title" text="Client configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.5.0" />
 			<entry name="section.security" text="Security" />
 			<entry name="section.experimental" text="Experimental options" />
 			<entry name="idle.hint" text="Leave blank for 30 seconds, or 300 seconds with heartbeats off. Zero removes only the local limit." />
@@ -195,11 +211,14 @@
 		</field>
 		<field name="sendWindow" type="integer" default="20971520" section="backend" label="@string/send.label" hint="@string/send.hint" rule="nonnegative" />
 		<field name="receiveWindow" type="integer" default="8388608" section="backend" label="@string/receive.label" hint="@string/receive.hint" rule="receive-window" />
-		<field name="clientController" type="enum" default="bbr" section="backend" label="客户端拥塞控制">
-			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
-			<option value="bbr3" label="BBRv3" description="Quinn 使用 BBRv3。Quiche 会记录警告并使用 BBR。" />
-			<option value="cubic" label="CUBIC" description="CUBIC 是常见的基于丢包的拥塞控制。" />
-			<option value="newreno" label="New Reno" description="New Reno 是较保守的基于丢包算法。" />
+		<field name="clientController" type="enum" default="bbr" section="backend" label="@string/cc.label">
+			<option value="bbr" label="BBR" description="@string/cc.bbr" />
+			<option value="bbr3" label="BBRv3" description="@string/cc.bbr3" />
+			<option value="bbr3-lfn" label="BBRv3 LFN" description="@string/cc.lfn" />
+			<option value="vivace-loss" label="PCC Vivace (loss)" description="@string/cc.loss" />
+			<option value="vivace-latency" label="PCC Vivace (latency)" description="@string/cc.latency" />
+			<option value="cubic" label="CUBIC" description="@string/cc.cubic" />
+			<option value="newreno" label="New Reno" description="@string/cc.reno" />
 		</field>
 		<field name="activeUser" type="integer" default="0" section="internal" label="客户端使用的用户" />
 		<collection name="users" initial-items="1" min-items="1" label="用户" section="authentication" add-label="＋ 添加用户" generate-label="生成凭据" hint="选择一个服务端已配置的用户凭据。" selected-by="activeUser">
@@ -294,7 +313,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.4.0 client configuration. -->
+	<!-- Output fields follow the TUIC v2.5.0 client configuration. -->
 	<outputs>
 		<object name="client" label="客户端" filename="client" command="tuic-client -c {filename}">
 			<string name="server" description="客户端连接的 TUIC 服务端地址，包含 UDP 端口；域名会在客户端解析，IPv6 地址使用方括号。">

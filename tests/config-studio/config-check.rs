@@ -54,6 +54,12 @@ async fn main() -> Result<()> {
 			if let Some((send, receive)) = windows {
 				ensure!((cfg.backend.quinn.send_window, cfg.backend.quinn.receive_window) == (send, receive));
 				ensure!((cfg.backend.quiche.send_window, cfg.backend.quiche.receive_window) == (send, receive.into()));
+				let controller = if name.starts_with("quiche-") {
+					cfg.backend.quiche.congestion_control.controller
+				} else {
+					cfg.backend.quinn.congestion_control.controller
+				};
+				ensure!(controller.effective_name() == "bbr3-lfn");
 				ensure!((cfg.backend.mode == tuic_server::config::BackendMode::Quiche) == name.starts_with("quiche-"));
 			}
 			if name.starts_with("current-") {
@@ -68,6 +74,12 @@ async fn main() -> Result<()> {
 			if let Some((send, receive)) = windows {
 				ensure!((cfg.relay.send_window, cfg.relay.receive_window) == (send, receive));
 				ensure!((cfg.relay.quiche.send_window, cfg.relay.quiche.receive_window) == (send, receive.into()));
+				let controller = if name.starts_with("quiche-") {
+					cfg.relay.quiche.congestion_control.controller
+				} else {
+					cfg.relay.congestion_control
+				};
+				ensure!(controller.effective_name() == "bbr3-lfn");
 				ensure!((cfg.relay.backend_mode == tuic_client::config::BackendMode::Quiche) == name.starts_with("quiche-"));
 			}
 			if name.starts_with("quiche-") {

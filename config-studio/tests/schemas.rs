@@ -55,7 +55,7 @@ fn split_schemas_preserve_standalone_tuic_outputs() -> Result {
 		("tuic-client", "client", "host", "tuic.example.com", "client"),
 	] {
 		let current = document_for(schema)?;
-		assert_eq!(current.target_version, "2.4.0");
+		assert_eq!(current.target_version, "2.5.0");
 		let mut current_state = current.defaults();
 		current_state[required] = value.into();
 		current_state["users"][0]["uuid"] = "00000000-0000-4000-8000-000000000001".into();
@@ -225,7 +225,7 @@ fn tuic_experimental_options_follow_handshake_and_backend() -> Result {
 }
 
 #[test]
-fn tuic_windows_survive_backend_changes_and_reject_out_of_range_values() -> Result {
+fn tuic_backend_switches_preserve_controller_and_validate_windows() -> Result {
 	for side in ["client", "server"] {
 		let doc = document_for(&format!("tuic-{side}"))?;
 		let mut state = doc.defaults();
@@ -245,6 +245,15 @@ fn tuic_windows_survive_backend_changes_and_reject_out_of_range_values() -> Resu
 			let cfg = &build_configs(doc, &state)?[side];
 			let backend = &cfg["backend"];
 			assert_eq!(backend["mode"], active);
+			let field = if side == "client" { "clientController" } else { "controller" };
+			for controller in ["bbr3-lfn", "vivace-loss", "vivace-latency", "bbr"] {
+				assert!(doc.write_field(&mut state, field, controller));
+				let output = build_configs(doc, &state)?;
+				assert_eq!(
+					output[side]["backend"][active]["congestion_control"]["controller"],
+					controller
+				);
+			}
 			assert_eq!(backend["send_window"], 1u64 << 32);
 			assert_eq!(backend["receive_window"], u32::MAX);
 			assert!(backend.get(inactive).is_none());

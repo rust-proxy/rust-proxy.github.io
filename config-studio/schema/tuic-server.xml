@@ -1,4 +1,4 @@
-<config-dsl version="6" target-version="2.4.0" locales="zh-CN en" default-locale="zh-CN">
+<config-dsl version="6" target-version="2.5.0" locales="zh-CN en" default-locale="zh-CN">
 	<strings>
 		<locale code="zh-CN">
 			<entry name="send.label" text="连接发送窗口（字节）" />
@@ -9,9 +9,17 @@
 			<entry name="backend.label" text="服务端 QUIC 后端" />
 			<entry name="backend.quinn" text="Quinn（默认）" />
 			<entry name="backend.quiche" text="Quiche（实验性）" />
-			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 会将 BBRv3 回退为 BBR。" />
+			<entry name="backend.warning" text="LoongArch64 仅支持 Quinn。Quiche 选择 bbr3、bbr3-lfn、vivace-loss 或 vivace-latency 时会记录警告并回退到 BBR（bbr2_gcongestion）。" />
+			<entry name="cc.label" text="服务端拥塞控制" />
+			<entry name="cc.bbr" text="BBR 根据带宽和往返时延调节发送速率。" />
+			<entry name="cc.bbr3" text="Quinn 使用 BBRv3。Quiche 回退到 BBR。" />
+			<entry name="cc.lfn" text="Quinn 的 BBRv3 LFN 面向高带宽、长时延链路。Quiche 回退到 BBR。" />
+			<entry name="cc.loss" text="Quinn 使用基于丢包的 PCC Vivace。Quiche 回退到 BBR。" />
+			<entry name="cc.latency" text="Quinn 使用时延敏感的 PCC Vivace。Quiche 回退到 BBR。" />
+			<entry name="cc.cubic" text="CUBIC 根据丢包调整拥塞窗口。" />
+			<entry name="cc.reno" text="Quinn 使用 New Reno，Quiche 使用 Reno。" />
 			<entry name="ui.title" text="服务端配置文件编辑器" />
-			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.5.0" />
 			<entry name="section.security" text="安全" />
 			<entry name="section.experimental" text="实验选项" />
 			<entry name="idle.hint" text="设为 0 可取消本端上限，对端仍可超时。" />
@@ -43,7 +51,6 @@
 			<entry name="tls.pq.hint" text="Quiche 优先使用 X25519MLKEM768，仍接受传统组。Quinn 按客户端顺序协商。" />
 			<entry name="notice.quicheTuning" text="LoongArch64 只支持 Quinn。Quiche 的初始拥塞窗口和发包跟踪上限需手动配置。" />
 			<entry name="notice.outboundRefs" text="ACL 和路由规则中引用的具名出站必须已定义。" />
-			<entry name="notice.backend" text="Quiche 选择 bbr3 时会记录警告并回退到 BBR。" />
 			<entry name="notice.management" text="关闭管理 API 时，可在配置文件中手动设置 maximum_clients_per_user，限制每用户已认证的并发 TUIC 连接数。0 表示不限。" />
 			<entry name="notice.zeroRtt" text="0-RTT 早期数据可能被重放。" />
 		</locale>
@@ -56,9 +63,17 @@
 			<entry name="backend.label" text="Server QUIC backend" />
 			<entry name="backend.quinn" text="Quinn (default)" />
 			<entry name="backend.quiche" text="Quiche (experimental)" />
-			<entry name="backend.warning" text="LoongArch64 supports Quinn only. Quiche falls back to BBR for BBRv3." />
+			<entry name="backend.warning" text="LoongArch64 supports Quinn only. For bbr3, bbr3-lfn, vivace-loss or vivace-latency, Quiche logs a warning and falls back to BBR (bbr2_gcongestion)." />
+			<entry name="cc.label" text="Server congestion control" />
+			<entry name="cc.bbr" text="BBR adjusts the sending rate based on bandwidth and round-trip time." />
+			<entry name="cc.bbr3" text="Quinn uses BBRv3. Quiche falls back to BBR." />
+			<entry name="cc.lfn" text="Quinn’s BBRv3 LFN targets high-bandwidth, high-latency paths. Quiche falls back to BBR." />
+			<entry name="cc.loss" text="Quinn uses loss-based PCC Vivace. Quiche falls back to BBR." />
+			<entry name="cc.latency" text="Quinn uses latency-sensitive PCC Vivace. Quiche falls back to BBR." />
+			<entry name="cc.cubic" text="CUBIC adjusts the congestion window in response to loss." />
+			<entry name="cc.reno" text="Quinn uses New Reno. Quiche uses Reno." />
 			<entry name="ui.title" text="Server configuration editor" />
-			<entry name="ui.eyebrow" text="TUIC 2.4.0" />
+			<entry name="ui.eyebrow" text="TUIC 2.5.0" />
 			<entry name="section.security" text="Security" />
 			<entry name="section.experimental" text="Experimental options" />
 			<entry name="idle.hint" text="Zero removes the local limit. The peer can still time out." />
@@ -90,7 +105,6 @@
 			<entry name="tls.pq.hint" text="Quiche prefers X25519MLKEM768 and accepts classical groups. Quinn follows the client's order." />
 			<entry name="notice.quicheTuning" text="LoongArch64 supports only Quinn. Configure the Quiche initial congestion window and sent-packet limit manually." />
 			<entry name="notice.outboundRefs" text="Named outbounds referenced in ACL and routing rules must be defined." />
-			<entry name="notice.backend" text="Quiche logs a warning and falls back to BBR when bbr3 is selected." />
 			<entry name="notice.management" text="With the management API disabled, set maximum_clients_per_user manually in the configuration file to limit concurrent authenticated TUIC connections per user. Set it to 0 for unlimited connections." />
 			<entry name="notice.zeroRtt" text="0-RTT early data may be replayed." />
 		</locale>
@@ -110,7 +124,7 @@
 		<section name="transport" label="@string/section.transport" />
 		<section name="experimental" label="@string/section.experimental" when="quinnRtt" />
 		<section name="backend" label="@string/section.backend" collapsed="true">
-			<notice when="backendQuiche" text="@string/notice.backend" />
+			<notice when="backendQuiche" text="@string/backend.warning" />
 			<notice text="@string/notice.quicheTuning" />
 		</section>
 		<section name="outbounds" label="@string/section.outbounds">
@@ -212,11 +226,14 @@
 		</field>
 		<field name="sendWindow" type="integer" default="20971520" section="backend" label="@string/send.label" hint="@string/send.hint" rule="nonnegative" />
 		<field name="receiveWindow" type="integer" default="8388608" section="backend" label="@string/receive.label" hint="@string/receive.hint" rule="receive-window" />
-		<field name="controller" type="enum" default="bbr" section="backend" label="服务端拥塞控制">
-			<option value="bbr" label="BBR" description="BBR 以带宽和往返时延建模，适合多数代理链路。" />
-			<option value="bbr3" label="BBRv3" description="Quinn 使用 BBRv3。Quiche 会记录警告并使用 BBR。" />
-			<option value="cubic" label="CUBIC" description="CUBIC 是常见的基于丢包的拥塞控制，在传统网络环境中兼容性较好。" />
-			<option value="newreno" label="New Reno" description="New Reno 是较保守的基于丢包算法，适合用于兼容性比较和诊断。" />
+		<field name="controller" type="enum" default="bbr" section="backend" label="@string/cc.label">
+			<option value="bbr" label="BBR" description="@string/cc.bbr" />
+			<option value="bbr3" label="BBRv3" description="@string/cc.bbr3" />
+			<option value="bbr3-lfn" label="BBRv3 LFN" description="@string/cc.lfn" />
+			<option value="vivace-loss" label="PCC Vivace (loss)" description="@string/cc.loss" />
+			<option value="vivace-latency" label="PCC Vivace (latency)" description="@string/cc.latency" />
+			<option value="cubic" label="CUBIC" description="@string/cc.cubic" />
+			<option value="newreno" label="New Reno" description="@string/cc.reno" />
 		</field>
 		<field name="quinnInitialWindow" type="integer" default="1048576" section="backend" label="初始拥塞窗口（字节）" when="backendQuinn" />
 		<field name="quinnInitialMtu" type="integer" default="1200" section="backend" label="初始 MTU" hint="Quinn 后端的初始 UDP 载荷大小。" when="backendQuinn" />
@@ -398,7 +415,7 @@
 			</coalesce>
 		</value>
 	</values>
-	<!-- Output fields follow the TUIC v2.4.0 server configuration. -->
+	<!-- Output fields follow the TUIC v2.5.0 server configuration. -->
 	<outputs>
 		<object name="server" label="服务端" filename="server" command="tuic-server -c {filename}">
 			<string name="server" from="/listen" transform="trim" description="TUIC 服务端监听的 UDP 地址。IPv6 监听地址需要方括号；防火墙也必须放行对应 UDP 端口。" />
