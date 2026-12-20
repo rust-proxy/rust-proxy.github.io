@@ -48,7 +48,7 @@ Quinn 和 Quiche 都会在重拨前重新解析服务端域名。显式指定 `i
 
 从 v2.4.0 起，可以直接在 `[backend]` 下设置 `send_window` 和 `receive_window`。这两项分别优先于后端子表和旧 `[relay]` 中的同名字段。示例及两个后端的具体行为见[收发窗口](flow-control.md)。
 
-客户端的拥塞控制影响上传方向，默认使用 `bbr`。在 `[backend.quinn.congestion_control]` 中设置 `controller = "bbr3-lfn"` 可启用 v2.5.0 新增的 BBRv3 LFN。Quiche 会记录警告并回退到 BBR。完整选项和两端共用的示例见[拥塞控制](server.md#congestion-control)。
+客户端的拥塞控制影响上传方向，默认使用 `bbr`。在 `[backend.quinn.congestion_control]` 中设置 `controller = "bbr3-lfn"` 可启用 v2.5.0 新增的 BBRv3 LFN。Quiche 会记录警告并回退到 BBR。完整选项和两端共用的示例见[拥塞控制](congestion-control.md)。
 
 顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
 

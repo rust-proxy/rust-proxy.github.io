@@ -66,26 +66,7 @@ Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_cop
 
 #### 拥塞控制 {#congestion-control}
 
-客户端和服务端分别控制本端的发送速率，默认算法为 `bbr`。要调整下载方向，在服务端配置。要调整上传方向，在客户端配置。两端无需选择相同的算法。
-
-v2.5.0 新增的 `bbr3-lfn` 面向高带宽、长时延链路，在排队时延较低时提高对丢包的容忍度。使用默认的 Quinn 后端时，将以下片段合并到需要调整的一端。
-
-```toml
-[backend.quinn.congestion_control]
-controller = "bbr3-lfn"
-```
-
-使用 Quiche 时，表名改为 `[backend.quiche.congestion_control]`。Config Studio 会在切换后端时保留所选的 `controller`，下表列出运行时实际使用的算法。
-
-| `controller` | Quinn | Quiche |
-| --- | --- | --- |
-| `bbr` | BBR | BBR（`bbr2_gcongestion`） |
-| `bbr3`、`bbr3-lfn` | BBRv3、BBRv3 LFN | 记录警告并回退到 BBR |
-| `vivace-loss`、`vivace-latency` | PCC Vivace 丢包模式、时延敏感模式 | 记录警告并回退到 BBR |
-| `cubic` | CUBIC | CUBIC |
-| `newreno` | New Reno | Reno |
-
-Quinn 服务端的 `initial_window` 默认是 1 MiB，单位为字节。两种 Vivace 模式不使用这个参数。
+服务端的拥塞控制影响下载方向，默认使用 `bbr`。算法对照、配置示例和服务端初始窗口设置见[拥塞控制](congestion-control.md)。
 
 #### 收发窗口 {#transport-windows}
 

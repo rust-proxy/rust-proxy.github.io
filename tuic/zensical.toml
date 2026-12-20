@@ -15,6 +15,7 @@ nav = [
   { "客户端配置" = "client.md" },
   { "进阶指南" = [
     { "QUIC 流控" = "flow-control.md" },
+    { "拥塞控制" = "congestion-control.md" },
     { "ECH 配置" = "ech.md" },
     { "安全设置" = "security.md" },
     { "实验选项" = "experimental.md" },

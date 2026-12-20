@@ -10,12 +10,12 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 - **生成配置文件**　[服务端配置工作室](/config-studio/?schema=tuic-server) · [客户端配置工作室](/config-studio/?schema=tuic-client)
 - **配置服务端**　[服务端手册](server.md) · [TLS 与证书](server.md#tls) · [出站与 ACL](server.md#出站与-acl) · [管理 API 与连接上限](server.md#management)
 - **配置客户端**　[客户端手册](client.md) · [证书与 SNI](client.md#tls) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发)
-- **调整连接参数**　[拥塞控制](server.md#congestion-control) · [重连与域名解析](client.md#reconnect)
+- **调整连接参数**　[拥塞控制](congestion-control.md) · [重连与域名解析](client.md#reconnect)
 - **进阶指南**　[QUIC 流控](flow-control.md) · [安全设置](security.md) · [实验选项](experimental.md) · [ECH 配置](ech.md) · [后量子密钥交换](client.md#post-quantum)
 
 ## 从 2.4.x 升级
 
-原有配置可继续使用。v2.5.0 新增 [`bbr3-lfn` 拥塞控制](server.md#congestion-control)，供 Quinn 客户端和服务端按需选择。两端默认仍使用 `bbr`。如果对端仍在使用旧版，只在已升级的一端配置新算法即可。
+原有配置可继续使用。v2.5.0 新增 [`bbr3-lfn` 拥塞控制](congestion-control.md)，供 Quinn 客户端和服务端按需选择。两端默认仍使用 `bbr`。如果对端仍在使用旧版，只在已升级的一端配置新算法即可。
 
 ## 从 2.3.x 升级
 
