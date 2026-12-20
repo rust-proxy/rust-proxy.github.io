@@ -10,6 +10,16 @@ TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.5.0 �
 
 v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client.md#post-quantum)，同时兼容只支持传统密钥交换的对端。[TLS 嗅探](server.md#tls-sniffer)默认关闭，客户端和服务端均可按需开启。
 
+## 手册导航
+
+| 目录 | 文档与常用章节 |
+| --- | --- |
+| 入门与部署 | [快速开始](getting-started.md) · [Docker 部署](docker.md) · [容器排错](docker.md#排错) |
+| 服务端配置 | [安装与启动](server.md) · [TLS 与证书](server.md#tls) · [QUIC 后端](server.md#quic-backends) · [管理 API 与连接上限](server.md#management) |
+| 客户端配置 | [安装与启动](client.md) · [重连与域名解析](client.md#reconnect) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发) |
+| 安全与实验选项 | [安全设置与连接行为](experimental.md) · [ECH 配置](ech.md) |
+| 配置工作室 | [生成服务端配置](/config-studio/?schema=tuic-server) · [生成客户端配置](/config-studio/?schema=tuic-client) |
+
 ## 从 2.4.x 升级
 
 原有配置可继续使用。v2.5.0 新增 [`bbr3-lfn` 拥塞控制](server.md#congestion-control)，供 Quinn 客户端和服务端按需选择。两端默认仍使用 `bbr`。如果对端仍在使用旧版，只在已升级的一端配置新算法即可。
@@ -19,16 +29,6 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 客户端和服务端现在都能在 `[backend]` 中[设置收发窗口](server.md#transport-windows)。连接发送窗口的默认值从 16 MiB 调为 20 MiB，默认接收窗口为每条流 8 MiB、每条连接 20 MiB。已有的后端子表仍可使用。
 
 客户端按需连接时，首次连接暂时失败后，新请求可触发[重试](client.md#reconnect)。客户端或服务端的运行任务异常退出时，命令行程序会报告原因并返回非零退出码。
-
-## 手册导航
-
-- 获取程序、生成最小配置并验证代理链路。[快速开始](getting-started.md)
-- 配置服务端的 TLS、路由和管理 API。[服务端](server.md)
-- 配置客户端的 SOCKS5 上游和端口转发。[客户端](client.md)
-- 生成 ECH 密钥与配置，并在两端启用。[ECH 配置](ech.md)
-- 使用官方镜像运行服务端。[Docker 部署](docker.md)
-- 配置[安全与实验选项](experimental.md)，了解提前认证的重放风险和关闭心跳后的重连行为。
-- 在浏览器中生成两端配置，并逐行查看字段说明。[配置工作室](/config-studio/)
 
 ## 其他链接
 

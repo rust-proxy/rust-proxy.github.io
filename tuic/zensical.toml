@@ -9,12 +9,18 @@ repo_name = "Itsusinn/tuic"
 edit_uri = "https://github.com/rust-proxy/rust-proxy.github.io/edit/main/tuic/docs/"
 nav = [
   { "首页" = "index.md" },
-  { "快速开始" = "getting-started.md" },
-  { "服务端" = "server.md" },
-  { "客户端" = "client.md" },
-  { "安全与实验选项" = "experimental.md" },
-  { "ECH" = "ech.md" },
-  { "Docker" = "docker.md" },
+  { "入门与部署" = [
+    { "快速开始" = "getting-started.md" },
+    { "Docker 部署" = "docker.md" },
+  ] },
+  { "配置参考" = [
+    { "服务端配置" = "server.md" },
+    { "客户端配置" = "client.md" },
+  ] },
+  { "安全与实验选项" = [
+    { "安全设置与连接行为" = "experimental.md" },
+    { "ECH 配置" = "ech.md" },
+  ] },
   { "配置工作室" = "/config-studio/" },
 ]
 
