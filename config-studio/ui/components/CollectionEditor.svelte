@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
   import { tick } from 'svelte';
   import { m } from '../paraglide/messages';
   import CollectionRow from './CollectionRow.svelte';
@@ -47,7 +48,7 @@
   {#each collection.rows as row (row.id)}
     <CollectionRow {collection} {row} onremove={remove} />
   {/each}
-  {#if collection.editable}<button class="collection__add" type="button" onclick={add}>{collection.add_label}</button>{/if}
+  {#if collection.editable}<Button class="collection__add" onclick={add}>{collection.add_label}</Button>{/if}
   {#if collection.selector}<FieldControl field={collection.selector} />{/if}
   {#if collection.hint}<p class="field-hint">{collection.hint}</p>{/if}
 </div>
@@ -57,7 +58,7 @@
   .collection__heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .collection__heading h3 { margin: 0; font-size: 13px; }
   .collection__heading > span { font-size: 11px; color: var(--color-text-muted); }
-  .collection__add {
+  .collection :global(.collection__add) {
     width: 100%;
     border-style: dashed;
     font-size: 12px;

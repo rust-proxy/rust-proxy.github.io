@@ -369,3 +369,24 @@ test('TUIC controls omit inactive settings from exports', async ({ page }) => {
   await field(page, 'zeroRtt').uncheck();
   expect((await output(page)).experimental).toBeUndefined();
 });
+
+test('inactive pane buttons stay visible in every theme', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await waitReady(page);
+  const picker = page.locator('#editor-theme');
+  const inactive = page.locator('.pane-switch button[aria-pressed="false"]');
+  for (const theme of await picker.locator('option').evaluateAll(items => items.map(item => (item as HTMLOptionElement).value))) {
+    await picker.selectOption(theme);
+    for (let i = 0; i < 2; i++) {
+      await expect(inactive).toBeVisible();
+      await expect.poll(() => inactive.evaluate(button => {
+        const style = getComputedStyle(button);
+        const background = getComputedStyle(button.closest('.shell')!).backgroundColor;
+        return style.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          style.backgroundColor !== background && style.borderColor !== background;
+      })).toBe(true);
+      await inactive.click();
+    }
+  }
+});

@@ -10,12 +10,53 @@
 .field-error { color: var(--color-danger); font-size: 12px; }
 [aria-invalid="true"] { border-color: var(--color-danger) !important; }
 
-button[aria-pressed="true"], .button--primary {
+/* shadcn-svelte slots share the active Catppuccin palette. */
+[data-slot="button"], [data-slot="native-select"], input[data-slot="input"] {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 14px;
+  box-shadow: 0 1px 2px rgb(var(--shadow-tint) / 6%);
+}
+[data-slot="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 500;
+}
+[data-slot="button"] svg { flex: none; }
+[data-variant="ghost"] { background: transparent; border-color: transparent; box-shadow: none; }
+[data-variant="destructive"] { color: var(--color-danger); }
+button[data-variant="destructive"]:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+button[data-variant="outline"][aria-pressed="false"] {
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 70%, var(--color-surface));
+  color: var(--color-text);
+}
+button[data-variant="outline"][aria-pressed="false"]:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 23%, var(--color-surface));
+}
+button[aria-pressed="true"], button[data-variant="default"] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
 }
-button[aria-pressed="true"]:hover:not(:disabled), .button--primary:hover:not(:disabled) {
+button:is([aria-pressed="true"], [data-variant="default"]):hover:not(:disabled) {
   background: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
+}
+[data-slot]:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+[data-slot][aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-danger-soft);
+}
+@media (pointer: coarse) {
+  [data-slot] { min-height: 44px; }
 }

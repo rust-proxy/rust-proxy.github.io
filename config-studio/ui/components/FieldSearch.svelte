@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Input from './ui/Input.svelte';
   import { m } from '../paraglide/messages';
   import { useSession, useWorkbench } from '../state/context';
 
@@ -20,7 +21,7 @@
 
 <div class="field-search" role="search" aria-label={m.search_label()}>
   <label for="editor-search">{m.search_label()}</label>
-  <div class="field-search__input"><input id="editor-search" type="search" onkeydown={escape} bind:value={query} placeholder={m.search_placeholder()} autocomplete="off" />
+  <div class="field-search__input"><Input id="editor-search" type="search" onkeydown={escape} bind:value={query} placeholder={m.search_placeholder()} autocomplete="off" />
     {#if query}<button type="button" onclick={() => { query = ''; document.getElementById('editor-search')?.focus(); }}>{m.search_clear()}</button>{/if}
   </div>
   {#if query.trim()}
@@ -37,7 +38,7 @@
   .field-search { position: relative; margin-bottom: 20px; }
   .field-search > label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
   .field-search__input { display: flex; gap: 8px; }
-  .field-search__input input { min-width: 0; width: 100%; }
+  .field-search__input :global(input) { min-width: 0; width: 100%; }
   .field-search__results {
     position: absolute;
     top: 100%;

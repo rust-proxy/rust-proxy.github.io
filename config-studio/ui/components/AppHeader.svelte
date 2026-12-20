@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NativeSelect from './ui/NativeSelect.svelte';
   import { schemaLabel } from '../bridge/engine';
   import { m } from '../paraglide/messages';
   import { locales } from '../paraglide/runtime';
@@ -32,20 +33,20 @@
   <div class="app-header__controls">
     {#if session.schemas.length}
       <label class="app-header__schema" for="editor-schema"><span>{m.header_schema()}</span>
-        <select id="editor-schema" value={session.schema} onchange={(event) => selectSchema(event.currentTarget)}>
+        <NativeSelect id="editor-schema" value={session.schema} onchange={(event) => selectSchema(event.currentTarget)}>
           {#each session.schemas as item (item.name)}<option value={item.name}>{schemaLabel(item, locale.current)}</option>{/each}
-        </select>
+        </NativeSelect>
       </label>
     {/if}
     <label class="app-header__language" for="editor-language"><span>{m.header_language()}</span>
-      <select id="editor-language" value={locale.current} onchange={(event) => locale.select(event.currentTarget.value)}>
+      <NativeSelect id="editor-language" value={locale.current} onchange={(event) => locale.select(event.currentTarget.value)}>
         {#each locales as code (code)}<option value={code}>{localeName(code)}</option>{/each}
-      </select>
+      </NativeSelect>
     </label>
     <label class="app-header__theme" for="editor-theme"><span>{m.header_theme()}</span>
-      <select id="editor-theme" value={theme.current} onchange={(event) => theme.select(event.currentTarget.value)}>
+      <NativeSelect id="editor-theme" value={theme.current} onchange={(event) => theme.select(event.currentTarget.value)}>
         {#each THEMES as option (option.id)}<option value={option.id}>{THEME_LABELS[option.id]()}</option>{/each}
-      </select>
+      </NativeSelect>
     </label>
   </div>
 </header>
@@ -83,14 +84,14 @@
   .app-header__controls, .app-header__schema { display: flex; align-items: center; gap: 12px; }
   .app-header__schema { font-size: 12px; color: var(--color-text-muted); }
   .app-header__theme, .app-header__language { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-muted); }
-  .app-header__theme select { max-width: 150px; }
-  .app-header__language select { max-width: 130px; }
+  .app-header__theme :global(select) { max-width: 150px; }
+  .app-header__language :global(select) { max-width: 130px; }
   @media (max-width: 480px) {
     .app-header { padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
     .app-header__brand { font-size: 16px; gap: 8px; }
     .app-header__mark { width: 34px; height: 34px; }
     .app-header__controls { gap: 8px; flex-wrap: wrap; }
     .app-header__schema { gap: 8px; }
-    .app-header__schema select { max-width: 170px; }
+    .app-header__schema :global(select) { max-width: 170px; }
   }
 </style>

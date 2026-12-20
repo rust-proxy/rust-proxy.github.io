@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Button from './components/ui/Button.svelte';
   import AppHeader from './components/AppHeader.svelte';
   import FieldSearch from './components/FieldSearch.svelte';
   import FormSection from './components/FormSection.svelte';
@@ -40,14 +41,14 @@
       {@const mode = view.mode}
       <div class="schema-modes" role="group" aria-label={mode.label}>
         {#each mode.options as [value, label] (value)}
-          <button type="button" data-mode={value} aria-pressed={mode.value === value}
-            onclick={() => session.dispatch({ type: 'set', field: mode.key, value })}>{label}</button>
+          <Button variant="ghost" data-mode={value} aria-pressed={mode.value === value}
+            onclick={() => session.dispatch({ type: 'set', field: mode.key, value })}>{label}</Button>
         {/each}
       </div>
     {/if}
     <div class="pane-switch" role="group" aria-label={m.pane_group_label()}>
-      <button type="button" aria-pressed={workbench.pane === 'editor'} onclick={() => workbench.switchPane('editor')}>{m.pane_editor()}</button>
-      <button type="button" aria-pressed={workbench.pane === 'preview'} onclick={() => workbench.switchPane('preview')}>{m.pane_preview()}{session.errors.length ? ` · ${session.errors.length}` : ''}</button>
+      <Button aria-pressed={workbench.pane === 'editor'} onclick={() => workbench.switchPane('editor')}>{m.pane_editor()}</Button>
+      <Button aria-pressed={workbench.pane === 'preview'} onclick={() => workbench.switchPane('preview')}>{m.pane_preview()}{session.errors.length ? ` · ${session.errors.length}` : ''}</Button>
     </div>
     <div class="workspace" data-pane={workbench.pane}>
       <SectionNav />
@@ -123,7 +124,7 @@
     color: var(--color-text-muted);
   }
   .schema-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-  .schema-modes button { font-size: 12px; padding-inline: 16px; }
+  .schema-modes :global(button) { font-size: 12px; padding-inline: 16px; }
   .pane-switch { display: none; }
   .workspace {
     display: grid;
@@ -167,8 +168,7 @@
       margin-bottom: 16px;
       background: var(--color-bg);
     }
-    .pane-switch button { flex: 1; }
-    .pane-switch button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+    .pane-switch :global(button) { flex: 1; }
     [data-pane="editor"] > :global(.preview),
     [data-pane="preview"] > .editor-form,
     [data-pane="preview"] > :global(.section-nav) { display: none; }
@@ -177,5 +177,5 @@
     #editor { padding: 18px 16px; }
     .page-heading { margin-bottom: 12px; }
   }
-  .pane-switch button { transition: none; }
+  .pane-switch :global(button) { transition: none; }
 </style>

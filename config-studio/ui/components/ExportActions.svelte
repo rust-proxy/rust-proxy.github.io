@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+  import Copy from '@lucide/svelte/icons/copy';
+  import Download from '@lucide/svelte/icons/download';
   import { m } from '../paraglide/messages';
   import { download } from '../lib/dom';
   import { useSession } from '../state/context';
@@ -14,11 +17,11 @@
 </script>
 
 <div class="export-actions">
-  <button type="button" disabled={!session.valid || session.copying} aria-busy={session.copying} onclick={() => session.copy(text => navigator.clipboard.writeText(text))}>{m.export_copy()}</button>
-  <button type="button" class="button--primary" disabled={!session.valid} onclick={save}>{m.export_download()}</button>
+  <Button disabled={!session.valid || session.copying} aria-busy={session.copying} onclick={() => session.copy(text => navigator.clipboard.writeText(text))}><Copy size={15} aria-hidden="true" />{m.export_copy()}</Button>
+  <Button variant="default" disabled={!session.valid} onclick={save}><Download size={15} aria-hidden="true" />{m.export_download()}</Button>
 </div>
 
 <style>
   .export-actions { display: flex; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--color-border); }
-  .export-actions button { flex: 1; font-size: 12px; }
+  .export-actions :global(button) { flex: 1; font-size: 12px; }
 </style>

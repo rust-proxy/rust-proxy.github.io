@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NativeSelect from './ui/NativeSelect.svelte';
   import { m } from '../paraglide/messages';
   import { useSession, useWorkbench } from '../state/context';
 
@@ -35,9 +36,9 @@
 <nav class="section-nav" aria-label={m.nav_sections()}>
   <p>{m.nav_directory()}</p>
   <label class="section-nav__picker" for="editor-section-picker">{m.nav_sections()}
-    <select id="editor-section-picker" value={active} onchange={(event) => workbench.navigateToSection(event.currentTarget.value)}>
+    <NativeSelect id="editor-section-picker" value={active} onchange={(event) => workbench.navigateToSection(event.currentTarget.value)}>
       {#each session.visibleSections as section (section.name)}<option value={section.name}>{section.label}{session.errorCount(section) ? m.nav_option_error({ count: session.errorCount(section) }) : ''}</option>{/each}
-    </select>
+    </NativeSelect>
   </label>
   {#each session.visibleSections as section (section.name)}
     <button type="button" data-testid="section-nav-item" aria-current={active === section.name ? 'location' : undefined} onclick={() => workbench.navigateToSection(section.name)}>
@@ -67,7 +68,20 @@
     font-size: 12px;
     padding: 10px;
   }
-  .section-nav a { margin: 18px 10px; font-size: 12px; text-decoration: none; }
+  .section-nav a {
+    display: inline-flex;
+    justify-content: center;
+    margin: 18px 0;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .section-nav a:hover { background: var(--color-accent-strong); }
   .section-nav button[aria-current] {
     background: var(--color-accent-soft);
     color: var(--color-accent);
@@ -101,11 +115,11 @@
     .section-nav > button, .section-nav > p { display: none; }
     .section-nav a { margin: 0; }
     .section-nav__picker { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 12px; }
-    .section-nav__picker select { min-width: 0; max-width: 100%; }
+    .section-nav__picker :global(select) { min-width: 0; max-width: 100%; }
   }
   @media (max-width: 959px) {
     .section-nav > a { display: none; }
     .section-nav__picker { width: 100%; }
-    .section-nav__picker select { flex: 1; }
+    .section-nav__picker :global(select) { flex: 1; }
   }
 </style>

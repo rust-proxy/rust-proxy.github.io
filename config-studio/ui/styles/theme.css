@@ -4,9 +4,9 @@
    adding one [data-theme] palette block plus a ThemeStore registry entry. */
 
 :root {
-  --radius-sm: 8px;
+  --radius-sm: 6px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 12px;
   --font-sans: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
 }
@@ -161,7 +161,13 @@
   --syntax-section: var(--ctp-lavender);
   --syntax-punctuation: var(--ctp-overlay1);
   --syntax-comment: var(--ctp-overlay0);
-  --shadow-card: 0 1px 2px rgb(var(--shadow-tint) / 5%), 0 8px 24px -18px rgb(var(--shadow-tint) / 45%);
+  --shadow-card: 0 1px 3px rgb(var(--shadow-tint) / 8%);
   --shadow-float: 0 18px 40px -20px rgb(var(--shadow-tint) / 45%);
   --shadow-pop: 0 12px 30px -12px rgb(var(--shadow-tint) / 35%);
+}
+
+.shell[data-theme="latte"] {
+  --color-surface: color-mix(in srgb, var(--ctp-base) 20%, white);
+  --color-surface-raised: var(--ctp-base);
+  --color-border: var(--ctp-surface0);
 }

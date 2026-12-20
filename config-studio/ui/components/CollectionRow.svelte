@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+  import Trash from '@lucide/svelte/icons/trash';
+  import Dices from '@lucide/svelte/icons/dices';
   import { m } from '../paraglide/messages';
   import FieldControl from './FieldControl.svelte';
   import { useSession } from '../state/context';
@@ -12,8 +15,8 @@
   <div class="collection-row__title">
     <strong>{collection.label} {row.number}</strong>
     <div class="collection-row__actions">
-      {#if collection.generated}<button type="button" onclick={() => session.dispatch({ type: 'generate-row', collection: collection.name, id: row.id })}>{collection.generate_label}</button>{/if}
-      {#if collection.removable}<button class="collection-row__remove" type="button" aria-label={m.row_remove_aria({ label: collection.label, number: row.number })} onclick={() => onremove(row.id)}>{m.row_remove()}</button>{/if}
+      {#if collection.generated}<Button onclick={() => session.dispatch({ type: 'generate-row', collection: collection.name, id: row.id })}><Dices size={15} aria-hidden="true" />{collection.generate_label}</Button>{/if}
+      {#if collection.removable}<Button variant="destructive" aria-label={m.row_remove_aria({ label: collection.label, number: row.number })} onclick={() => onremove(row.id)}><Trash size={15} aria-hidden="true" />{m.row_remove()}</Button>{/if}
     </div>
   </div>
   <div class="field-list">
@@ -41,9 +44,7 @@
   }
   .collection-row__title strong { font-size: 12px; }
   .collection-row__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-  .collection-row__actions button { font-size: 11px; min-height: 32px; padding: 5px 10px; }
-  .collection-row__remove { color: var(--color-danger); }
-  .collection-row__remove:hover:not(:disabled) { border-color: var(--color-danger); background: var(--color-danger-soft); }
+  .collection-row__actions :global(button) { font-size: 11px; min-height: 32px; padding: 5px 10px; }
   @media (max-width: 480px) {
     .collection-row { padding: 12px; }
   }

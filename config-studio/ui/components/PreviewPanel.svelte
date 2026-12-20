@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from './ui/Button.svelte';
+  import NativeSelect from './ui/NativeSelect.svelte';
   import { m } from '../paraglide/messages';
   import ExportActions from './ExportActions.svelte';
   import Notices from './Notices.svelte';
@@ -25,19 +27,19 @@
       {#if visibleOutputs.length > 1}
         <div class="preview__tabs" role="group" aria-label={m.preview_type()}>
           {#each visibleOutputs as output (output.name)}
-            <button type="button" aria-pressed={view.selected === output.name}
-              onclick={() => session.selectOutput(output.name)}>{output.label}</button>
+            <Button aria-pressed={view.selected === output.name}
+              onclick={() => session.selectOutput(output.name)}>{output.label}</Button>
           {/each}
         </div>
       {/if}
       {#if view.format}
         {@const field = view.format}
-        <select id={`field-${field.key}`} data-testid={`field-${field.key}`} aria-label={field.label} value={field.value}
+        <NativeSelect id={`field-${field.key}`} data-testid={`field-${field.key}`} aria-label={field.label} value={field.value}
           onchange={(event) => session.dispatch({ type: 'set', field: field.key, value: event.currentTarget.value })}>
           {#each field.options as [value, label] (value)}
             <option {value}>{label}</option>
           {/each}
-        </select>
+        </NativeSelect>
       {/if}
     </div>
   {/if}
@@ -52,7 +54,7 @@
     <summary>{m.preview_errors_summary({ count: errors.length })}</summary>
     <p>{m.preview_errors_intro()}</p>
     <ul>{#each errors as [key, message] (key)}
-      <li><button type="button" data-testid="error-link" onclick={() => workbench.navigateToField(key)}>{message}</button></li>
+      <li><Button data-testid="error-link" onclick={() => workbench.navigateToField(key)}>{message}</Button></li>
     {/each}</ul>
   </details>
   {#if view.preview_lines.length}
@@ -92,8 +94,8 @@
   .preview__validity { font-size: 11px; color: var(--color-danger); }
   .preview__validity[data-valid="true"] { color: var(--color-success); }
   .preview__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-  .preview__toolbar select { margin-inline-start: auto; }
-  .preview__tabs button, .preview__toolbar select { font-size: 11px; min-height: 34px; padding: 6px 10px; }
+  .preview__toolbar :global(select) { margin-inline-start: auto; }
+  .preview__tabs :global(button), .preview__toolbar :global(select) { font-size: 11px; min-height: 34px; padding: 6px 10px; }
 
   .preview__filebar {
     background: var(--color-surface-raised);
@@ -116,7 +118,7 @@
   }
   .preview__errors p { margin: 0 0 6px; color: var(--color-danger); }
   .preview__errors ul { padding-left: 16px; margin: 0; }
-  .preview__errors button {
+  .preview__errors :global(button) {
     background: transparent;
     padding: 4px 0;
     border: 0;
