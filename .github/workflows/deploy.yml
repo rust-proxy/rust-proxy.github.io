@@ -135,7 +135,7 @@ jobs:
           cache-dependency-path: |
             config-studio/package-lock.json
             tests/config-studio/package-lock.json
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: browser-inputs
       - uses: dtolnay/rust-toolchain@stable

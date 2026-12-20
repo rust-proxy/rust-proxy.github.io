@@ -22,8 +22,10 @@ describe('PreviewDocument', () => {
   test('keeps the keyboard description after the pointer leaves the focused line', async () => {
     const screen = await render(PreviewDocument, { lines, format: 'yaml' });
     const described = screen.getByRole('button', { name: /清单所属项目的名称/ });
-    await described.click();
-    await screen.getByRole('button', { name: 'items:' }).hover();
+    await described.hover();
+    (described.element() as HTMLButtonElement).focus();
+    await expect.element(described).toHaveFocus();
+    await screen.getByRole('button', { name: '2 items:' }).hover();
     await expect.element(described).toHaveFocus();
     await expect.element(screen.getByRole('tooltip')).toHaveTextContent('清单所属项目的名称。');
   });
