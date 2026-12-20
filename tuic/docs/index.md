@@ -1,24 +1,17 @@
----
-hide:
-  - toc
-  - navigation
----
-
 # TUIC
 
 TUIC 通过 QUIC 中继 TCP 和 UDP 流量。本手册以 Itsusinn/tuic v2.5.0 正式版为基准。该版本实现 TUIC v5 协议，默认关闭 0-RTT。[发布说明](https://github.com/Itsusinn/tuic/releases/tag/v2.5.0) · [协议规范](/wind/zh/protocols/tuic/)
 
 v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client.md#post-quantum)，同时兼容只支持传统密钥交换的对端。[TLS 嗅探](server.md#tls-sniffer)默认关闭，客户端和服务端均可按需开启。
 
-## 手册导航
+## 文档导览
 
-| 目录 | 文档与常用章节 |
-| --- | --- |
-| 入门与部署 | [快速开始](getting-started.md) · [Docker 部署](docker.md) · [容器排错](docker.md#排错) |
-| 服务端配置 | [安装与启动](server.md) · [TLS 与证书](server.md#tls) · [QUIC 后端](server.md#quic-backends) · [管理 API 与连接上限](server.md#management) |
-| 客户端配置 | [安装与启动](client.md) · [重连与域名解析](client.md#reconnect) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发) |
-| 安全与实验选项 | [安全设置与连接行为](experimental.md) · [ECH 配置](ech.md) |
-| 配置工作室 | [生成服务端配置](/config-studio/?schema=tuic-server) · [生成客户端配置](/config-studio/?schema=tuic-client) |
+- **初次上手**　[快速开始](getting-started.md) · [Docker 部署](docker.md) · [容器排错](docker.md#排错)
+- **生成配置文件**　[服务端配置工作室](/config-studio/?schema=tuic-server) · [客户端配置工作室](/config-studio/?schema=tuic-client)
+- **配置服务端**　[服务端手册](server.md) · [TLS 与证书](server.md#tls) · [出站与 ACL](server.md#出站与-acl) · [管理 API 与连接上限](server.md#management)
+- **配置客户端**　[客户端手册](client.md) · [证书与 SNI](client.md#tls) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发)
+- **调整连接参数**　[拥塞控制](server.md#congestion-control) · [收发窗口](server.md#transport-windows) · [重连与域名解析](client.md#reconnect)
+- **进阶指南**　[安全与实验选项](experimental.md) · [ECH 配置](ech.md) · [后量子密钥交换](client.md#post-quantum)
 
 ## 从 2.4.x 升级
 
@@ -30,7 +23,7 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 
 客户端按需连接时，首次连接暂时失败后，新请求可触发[重试](client.md#reconnect)。客户端或服务端的运行任务异常退出时，命令行程序会报告原因并返回非零退出码。
 
-## 其他链接
+## 相关链接
 
 [全部版本](https://github.com/Itsusinn/tuic/releases) · [项目源码](https://github.com/Itsusinn/tuic)
 
