@@ -55,7 +55,7 @@ jobs:
           cargo +nightly -Zscript tests/config-studio/roundtrip.rs .cache/config-studio-fixtures/roundtrip.json
 
   build:
-    name: Build and test standalone SPA
+    name: Build and validate Pages
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -98,35 +98,13 @@ jobs:
           just build
           cargo +nightly -Zscript tests/config-studio/check-site.rs
 
-      - name: Install browser test dependencies
-        run: npm ci --prefix tests/config-studio
-
-      - name: Install Chromium and Firefox
-        working-directory: tests/config-studio
-        run: npx --no-install playwright install --with-deps chromium firefox
-
-      - name: Test the assembled WASM application
-        run: npm run test:site --prefix tests/config-studio
-
-      - name: Test Svelte components in real browsers
-        run: npm run test:browser --prefix config-studio
-
-      - name: Verify application reuse with a different XML description
-        env:
-          CONFIG_SCHEMA: schema/example.xml
-        run: |
-          npm run build --prefix config-studio -- --outDir "$PWD/.cache/generic-site"
-          npm run test:generic --prefix tests/config-studio
-
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v6
         with:
-          name: playwright-report
+          name: browser-inputs
           path: |
-            tests/config-studio/playwright-report/
-            tests/config-studio/test-results/
-          retention-days: 7
+            site/
+            config-studio/pkg/
+          retention-days: 1
 
       - name: Assemble Pages artifact
         run: |
@@ -139,10 +117,80 @@ jobs:
           path: ${{ runner.temp }}/pages
           include-hidden-files: true
 
+  browser:
+    name: Browser / ${{ matrix.suite }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [chromium, firefox, components, stories, accessibility, visual, generic]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            config-studio/package-lock.json
+            tests/config-studio/package-lock.json
+      - uses: actions/download-artifact@v5
+        with:
+          name: browser-inputs
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.suite == 'generic'
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.suite == 'generic'
+        with:
+          key: generic-wasm
+      - name: Install editor dependencies
+        if: contains(fromJSON('["components","stories","generic"]'), matrix.suite)
+        run: npm ci --prefix config-studio
+      - name: Install test dependencies
+        working-directory: tests/config-studio
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium firefox
+      - name: Run browser suite
+        env:
+          SUITE: ${{ matrix.suite }}
+          STORYBOOK_DISABLE_TELEMETRY: '1'
+        working-directory: tests/config-studio
+        run: |
+          case "$SUITE" in
+            chromium|firefox)
+              npm run test:site -- --project "$SUITE" --grep-invert '@visual|@accessibility' ;;
+            accessibility)
+              npm run test:site -- --grep "@accessibility" ;;
+            visual)
+              npm run test:site -- --project chromium --grep "@$SUITE" ;;
+            components)
+              npm run test:browser --prefix ../../config-studio ;;
+            stories)
+              npm run build:storybook --prefix ../../config-studio
+              npm run test:stories ;;
+            generic)
+              CONFIG_SCHEMA=schema/example.xml npm run build --prefix ../../config-studio -- --outDir ../.cache/generic-site
+              npm run test:generic ;;
+          esac
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-${{ matrix.suite }}
+          path: |
+            tests/config-studio/playwright-report/
+            tests/config-studio/test-results/
+            config-studio/ui/**/__screenshots__/
+          retention-days: 7
+
   deploy:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [check, build]
+    needs: [check, build, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

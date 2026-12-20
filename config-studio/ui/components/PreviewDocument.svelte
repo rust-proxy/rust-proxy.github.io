@@ -26,7 +26,7 @@
 
 <div class="preview-doc" aria-label={m.preview_doc_label()}>
   {#each lines as line, index (index)}
-    <button type="button" class="preview-doc__line" aria-label={line.description ? m.preview_line_aria({ text: line.text, description: line.description }) : line.text}
+    <button type="button" class="preview-doc__line" aria-label={index + 1 + " " + (line.description ? m.preview_line_aria({ text: line.text, description: line.description }) : line.text)}
       onmouseenter={(event) => { hovered = place(event, line.description); }}
       onmouseleave={() => { hovered = null; }}
       onfocus={(event) => { focused = place(event, line.description); }}

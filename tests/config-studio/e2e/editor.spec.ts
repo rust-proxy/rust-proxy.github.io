@@ -372,7 +372,7 @@ test('TUIC controls omit inactive settings from exports', async ({ page }) => {
 
 test('inactive pane buttons stay visible in every theme', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('?schema=tuic-server');
   await waitReady(page);
   const picker = page.locator('#editor-theme');
   const inactive = page.locator('.pane-switch button[aria-pressed="false"]');

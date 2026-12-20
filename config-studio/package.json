@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "wasm": "wasm-pack build --target web --out-dir pkg --out-name engine --release --locked",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./ui/paraglide --emit-ts-declarations",
@@ -11,12 +13,15 @@
     "check": "npm run i18n && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "npm run i18n && vitest run --project unit",
     "test:browser": "npm run i18n && vitest run --project browser",
-    "build": "npm run wasm && npm run check && npm run test && vite build"
+    "build": "npm run wasm && npm run check && npm run test && vite build",
+    "storybook": "npm run wasm && npm run i18n && storybook dev -p 6006 --no-open",
+    "build:storybook": "npm run i18n && storybook build -o ../.cache/storybook"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "2.25.4",
     "@inlang/plugin-message-format": "4.4.4",
     "@lucide/svelte": "^1.94.0",
+    "@storybook/svelte-vite": "11.0.7",
     "@sveltejs/vite-plugin-svelte": "7.3.0",
     "@types/prismjs": "1.26.6",
     "@vitest/browser": "5.0.1",
@@ -24,6 +29,7 @@
     "jsdom": "30.1.1",
     "playwright": "1.62.1",
     "prismjs": "1.30.0",
+    "storybook": "11.0.7",
     "svelte": "5.57.0",
     "svelte-check": "^4.0.0",
     "typescript": "^5.9.0",

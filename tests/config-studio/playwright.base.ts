@@ -25,7 +25,7 @@ export function target({ directory, prefix, port, testMatch }: Target): Playwrig
     outputDir: './test-results',
     snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}',
     expect: {
-      toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' },
+      toHaveScreenshot: { maxDiffPixelRatio: 0, animations: 'disabled' },
     },
     use: {
       baseURL,

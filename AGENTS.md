@@ -121,11 +121,18 @@ npm run test:site --prefix tests/config-studio
 CONFIG_SCHEMA=schema/example.xml npm run build --prefix config-studio -- --outDir .cache/generic-site
 npm run test:generic --prefix tests/config-studio
 
-# Refresh visual baselines (Linux only)
+# Interactive examples and their browser smoke tests
+npm run storybook --prefix config-studio
+# For the static build, generate the default WASM first.
+npm run wasm --prefix config-studio
+npm run build:storybook --prefix config-studio
+npm run test:stories --prefix tests/config-studio
+
+# Refresh visual baselines after reviewing diffs (Ubuntu 24.04, Chromium only)
 npm run test:update --prefix tests/config-studio
 ```
 
-Specs live in `tests/config-studio/e2e/`: `editor.spec.ts` (client and server schemas, TLS, routing, URL state, export, injection safety), `generic.spec.ts` (alternate XML description and Crypto-failure handling), and `visual.spec.ts` (Catppuccin flavors at desktop and mobile sizes). Chromium and Firefox projects run in parallel; traces, screenshots, and video are kept on failure and the HTML report is uploaded by CI. Visual baselines live under `e2e/__screenshots__/linux/` and are compared only on Linux so fonts stay deterministic; other platforms skip them. Coverage still includes WASM loading, user removal, input validation, forwarding edits, copy/download, escaping, mobile, theming, no external requests, and no input persistence.
+Specs live in `tests/config-studio/e2e/`: `editor.spec.ts` (client and server schemas, TLS, routing, URL state, export, injection safety), `generic.spec.ts` (alternate XML description and Crypto-failure handling), and `visual.spec.ts` (Latte and Mocha page layouts, plus both pane states in all four themes). Chromium and Firefox projects run in parallel; traces, screenshots, and video are kept on failure and the HTML report is uploaded by CI. Visual baselines live under `e2e/__screenshots__/linux/` and are compared only with Linux Chromium so fonts stay deterministic; other platforms skip them. Coverage still includes WASM loading, user removal, input validation, forwarding edits, copy/download, escaping, mobile, theming, no external requests, and no input persistence.
 
 ## DSL and maintenance conventions
 
@@ -169,8 +176,9 @@ TUIC documentation is maintained in Simplified Chinese. Wind documentation is ma
 The [CI and Pages workflow](.github/workflows/deploy.yml) runs on pull requests, pushes to `main`, and manual triggers:
 
 - `check`: nightly rustfmt, stable native and WASM Clippy, Rust/XML DSL tests, and independent TOML/JSON/YAML parsing round trips through nightly cargo scripts. Zensical still runs on demand with `uvx`, with Python pinned to 3.13 via `UV_PYTHON`.
-- `build`: builds the standalone SPA with wasm-pack, the Svelte checker, and Vite, assembles all documentation sites, checks site links and assets with the `check-site.rs` cargo script, and then runs the TUIC and no-TUIC-field XML reuse browser regressions through Playwright against Chromium and Firefox. Rust, uv, and npm use dependency caching.
-- `deploy`: depends on `check` and `build` succeeding, and publishes only on pushes to `main` or manual runs; Pages write and OIDC permissions are granted only to this job, while pull requests only validate and build.
+- `build`: builds the standalone SPA with wasm-pack, the Svelte checker, and Vite, assembles all documentation sites, checks site links and assets with the `check-site.rs` cargo script, and shares the site and default WASM package with the browser jobs.
+- `browser`: independent Chromium and Firefox functional suites, Vitest components, Storybook examples, generic XML, axe-core accessibility scans and Linux visual comparisons. Use the failed suite’s Playwright artifact for review. Keep new baselines out of the deployment until reviewed.
+- `deploy`: depends on `check`, `build` and all `browser` suites succeeding, and publishes only on pushes to `main` or manual runs; Pages write and OIDC permissions are granted only to this job, while pull requests only validate and build.
 
 The published artifact is assembled in a temporary directory whose root is `https://rust-proxy.github.io/`: the portal page is at `/`, TUIC documentation at `/tuic/`, the standalone editor at `/config-studio/`, the Wind language redirect at `/wind/`, Wind Chinese documentation at `/wind/zh/`, and Wind English documentation at `/wind/en/`. No custom domain or `CNAME` is used, and the Pages source should be set to GitHub Actions. Real TUIC parsing and loopback tests still run in an environment with the neighboring repositories as described above.
 

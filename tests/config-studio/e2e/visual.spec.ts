@@ -1,29 +1,48 @@
 import { expect, field, test, waitReady } from './fixtures';
 import type { Page } from '@playwright/test';
 
-const themes = ['latte', 'frappe', 'macchiato', 'mocha'] as const;
+test.describe.configure({ retries: 0 });
 
-// Wait for webfonts and drop the caret so screenshots are deterministic.
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+async function editor(page: Page, theme: string, mobile: boolean) {
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+  await page.goto('?schema=tuic-client');
+  await waitReady(page);
+  await field(page, 'users.0.uuid').fill('00000000-0000-4000-8000-000000000000');
+  await field(page, 'users.0.password').fill('snapshot-password');
+  await field(page, 'host').fill('tuic.example.com');
+  await page.locator('#editor-theme').selectOption(theme);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+  });
 }
 
-// Visual baselines are generated and compared on Linux so fonts stay stable.
-for (const theme of themes) {
-  test(`renders the ${theme} theme on desktop and mobile`, async ({ page }) => {
-    test.skip(process.platform !== 'linux', 'visual baselines are generated on Linux');
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto('?schema=tuic-client');
-    await waitReady(page);
-    await field(page, 'users.0.uuid').fill('00000000-0000-4000-8000-000000000000');
-    await field(page, 'users.0.password').fill('snapshot-password');
-    await field(page, 'host').fill('tuic.example.com');
-    await page.getByRole('combobox', { name: '主题' }).selectOption(theme);
-    await settle(page);
-    await expect(page).toHaveScreenshot(`editor-${theme}.png`);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await settle(page);
-    await expect(page).toHaveScreenshot(`editor-${theme}-mobile.png`);
-  });
+test.beforeEach(({ browserName }) => {
+  test.skip(process.platform !== 'linux' || browserName !== 'chromium', 'Linux Chromium baselines');
+});
+
+for (const theme of ['latte', 'mocha']) {
+  for (const mobile of [false, true]) {
+    const name = `editor-${theme}${mobile ? '-mobile' : ''}`;
+    test(name, { tag: '@visual' }, async ({ page }) => {
+      await editor(page, theme, mobile);
+      await expect(page).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.002 });
+    });
+  }
+}
+
+for (const theme of ['latte', 'frappe', 'macchiato', 'mocha']) {
+  for (const pane of ['editor', 'preview']) {
+    test(`pane switch in ${theme} / ${pane}`, { tag: '@visual' }, async ({ page }) => {
+      await editor(page, theme, true);
+      const panes = page.locator('.pane-switch');
+      if (pane === 'preview') {
+        await panes.locator('[aria-pressed="false"]').click();
+        await page.mouse.move(0, 0);
+        await expect(page.locator('#editor-preview')).toBeVisible();
+      }
+      await expect(panes).toHaveScreenshot(`panes-${pane}-${theme}.png`);
+    });
+  }
 }

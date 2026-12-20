@@ -146,12 +146,12 @@
   --color-border: var(--ctp-surface1);
   --color-border-strong: var(--ctp-surface2);
   --color-text: var(--ctp-text);
-  --color-text-muted: var(--ctp-subtext0);
+  --color-text-muted: var(--ctp-subtext1);
   --color-accent: var(--ctp-blue);
   --color-accent-strong: color-mix(in srgb, var(--ctp-blue) 82%, var(--ctp-text));
   --color-accent-soft: color-mix(in srgb, var(--ctp-blue) 14%, var(--ctp-mantle));
   --color-on-accent: var(--ctp-on-accent);
-  --color-danger: var(--ctp-red);
+  --color-danger: color-mix(in srgb, var(--ctp-red) 75%, var(--ctp-text));
   --color-danger-soft: color-mix(in srgb, var(--ctp-red) 14%, var(--ctp-mantle));
   --color-success: var(--ctp-green);
   --syntax-key: var(--ctp-blue);
@@ -159,8 +159,8 @@
   --syntax-number: var(--ctp-peach);
   --syntax-literal: var(--ctp-mauve);
   --syntax-section: var(--ctp-lavender);
-  --syntax-punctuation: var(--ctp-overlay1);
-  --syntax-comment: var(--ctp-overlay0);
+  --syntax-punctuation: var(--color-text-muted);
+  --syntax-comment: var(--color-text-muted);
   --shadow-card: 0 1px 3px rgb(var(--shadow-tint) / 8%);
   --shadow-float: 0 18px 40px -20px rgb(var(--shadow-tint) / 45%);
   --shadow-pop: 0 12px 30px -12px rgb(var(--shadow-tint) / 35%);
@@ -170,4 +170,19 @@
   --color-surface: color-mix(in srgb, var(--ctp-base) 20%, white);
   --color-surface-raised: var(--ctp-base);
   --color-border: var(--ctp-surface0);
+  --color-accent: #174db8;
+  --color-accent-strong: #143e91;
+  --color-danger: #a3183c;
+  --color-success: #23672b;
+  --syntax-key: var(--color-accent);
+  --syntax-string: var(--color-success);
+  --syntax-section: #59449f;
+  --syntax-number: #91400a;
+  --syntax-literal: #7733a1;
+}
+
+.shell[data-theme="frappe"] {
+  --syntax-number: color-mix(in srgb, var(--ctp-peach) 65%, var(--ctp-text));
+  --syntax-literal: color-mix(in srgb, var(--ctp-mauve) 65%, var(--ctp-text));
+  --syntax-key: color-mix(in srgb, var(--ctp-blue) 65%, var(--ctp-text));
 }

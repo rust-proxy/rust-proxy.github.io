@@ -8,10 +8,12 @@
     "test": "playwright test",
     "test:site": "playwright test -c playwright.site.config.ts",
     "test:generic": "playwright test -c playwright.generic.config.ts",
-    "test:update": "playwright test --update-snapshots",
+    "test:update": "playwright test visual.spec.ts --project chromium --update-snapshots",
+    "test:stories": "playwright test -c playwright.stories.config.ts",
     "report": "playwright show-report"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.62.1"
   },
   "engines": {

@@ -7,6 +7,6 @@ export default defineConfig(
     directory: 'config-studio/dist',
     prefix: '/',
     port: 4173,
-    testMatch: ['editor.spec.ts', 'visual.spec.ts'],
+    testMatch: ['editor.spec.ts', 'visual.spec.ts', 'accessibility.spec.ts'],
   }),
 );

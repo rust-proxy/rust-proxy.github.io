@@ -27,7 +27,7 @@
 </script>
 
 <header class="app-header">
-  <a class="app-header__brand" href="./" aria-label={`${ui.title} ${m.header_home()}`}>
+  <a class="app-header__brand" href="./" title={`${ui.title} ${m.header_home()}`}>
     <span class="app-header__mark" aria-hidden="true">{ui.mark}</span><span>{ui.brand}</span>
   </a>
   <div class="app-header__controls">
