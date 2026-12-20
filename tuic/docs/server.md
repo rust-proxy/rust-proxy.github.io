@@ -62,7 +62,7 @@ tuic-server --init
 
 0-RTT 默认关闭，可通过顶层 `zero_rtt_handshake` 启用。Quiche 也接受 `backend.quiche.zero_rtt`。客户端仍需启用 0-RTT 且会话可恢复，早期数据可能被重放。
 
-Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_copy`，空闲上限仍由 `backend.quinn.max_idle_time` 指定。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[安全与实验选项](experimental.md)。
+Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_copy`，空闲上限仍由 `backend.quinn.max_idle_time` 指定。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[实验选项](experimental.md)。
 
 #### 拥塞控制 {#congestion-control}
 
@@ -89,25 +89,7 @@ Quinn 服务端的 `initial_window` 默认是 1 MiB，单位为字节。两种 V
 
 #### 收发窗口 {#transport-windows}
 
-从 v2.4.0 起，客户端和服务端都可以在各自的 `[backend]` 中设置窗口。以下为默认值，单位是字节。已有 `[backend]` 段时，将两行设置加入该段即可。
-
-```toml
-[backend]
-send_window = 20971520
-receive_window = 8388608
-```
-
-| 字段 | Quinn | Quiche |
-| --- | --- | --- |
-| `send_window`（默认 20 MiB） | 每条连接的所有可靠流共享额度，计入排队和在途的流数据，原生 DATAGRAM 不占用额度 | 与 Quinn 相同 |
-| `receive_window` 为 8 MiB（默认值，含显式填写） | 客户端和服务端均固定为单流 8 MiB、连接 20 MiB | 两端均为单流 8 MiB、连接 20 MiB，初始值与最大值相同 |
-| `receive_window` 为其他值 | 仅设置单流窗口，连接窗口沿用 Quinn 默认值 | 同时设置流和连接的初始窗口，保留后端自动调节 |
-
-将 `send_window` 设为 `0` 会阻塞流数据，无法正常传输。
-
-两项设置独立生效。`[backend]` 中明确填写的值优先，省略的字段沿用旧配置。共享的 `receive_window` 最大为 `4294967295`。需要为两个后端设置不同的值，或需要更大的 Quiche 接收窗口时，请删除相应的共享字段，改在 `[backend.quinn]` 或 `[backend.quiche]` 中单独设置。
-
-如果仍在使用 2.3.x，请将编辑器导出的两个窗口字段移到所用后端的子表中。旧版 Quiche 不执行连接级发送窗口限制。
+两端的窗口配置和后端差异见 [QUIC 流控](flow-control.md)。
 
 ### 出站与 ACL
 

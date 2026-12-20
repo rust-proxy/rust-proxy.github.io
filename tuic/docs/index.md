@@ -10,8 +10,8 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 - **生成配置文件**　[服务端配置工作室](/config-studio/?schema=tuic-server) · [客户端配置工作室](/config-studio/?schema=tuic-client)
 - **配置服务端**　[服务端手册](server.md) · [TLS 与证书](server.md#tls) · [出站与 ACL](server.md#出站与-acl) · [管理 API 与连接上限](server.md#management)
 - **配置客户端**　[客户端手册](client.md) · [证书与 SNI](client.md#tls) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发)
-- **调整连接参数**　[拥塞控制](server.md#congestion-control) · [收发窗口](server.md#transport-windows) · [重连与域名解析](client.md#reconnect)
-- **进阶指南**　[安全与实验选项](experimental.md) · [ECH 配置](ech.md) · [后量子密钥交换](client.md#post-quantum)
+- **调整连接参数**　[拥塞控制](server.md#congestion-control) · [重连与域名解析](client.md#reconnect)
+- **进阶指南**　[QUIC 流控](flow-control.md) · [安全设置](security.md) · [实验选项](experimental.md) · [ECH 配置](ech.md) · [后量子密钥交换](client.md#post-quantum)
 
 ## 从 2.4.x 升级
 
@@ -19,7 +19,7 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 
 ## 从 2.3.x 升级
 
-客户端和服务端现在都能在 `[backend]` 中[设置收发窗口](server.md#transport-windows)。连接发送窗口的默认值从 16 MiB 调为 20 MiB，默认接收窗口为每条流 8 MiB、每条连接 20 MiB。已有的后端子表仍可使用。
+客户端和服务端现在都能在 `[backend]` 中[设置收发窗口](flow-control.md)。连接发送窗口的默认值从 16 MiB 调为 20 MiB，默认接收窗口为每条流 8 MiB、每条连接 20 MiB。已有的后端子表仍可使用。
 
 客户端按需连接时，首次连接暂时失败后，新请求可触发[重试](client.md#reconnect)。客户端或服务端的运行任务异常退出时，命令行程序会报告原因并返回非零退出码。
 

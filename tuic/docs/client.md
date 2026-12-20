@@ -46,13 +46,13 @@ Quinn 和 Quiche 都会在重拨前重新解析服务端域名。显式指定 `i
 
 `[backend]` 的 `mode` 默认为 `"quinn"`。支持 Quiche 的平台可设为 `"quiche"`，并在 `[backend.quiche]` 中调优。Quinn 的传输参数置于 `[backend.quinn]`。两端可以使用不同的后端，只需使用兼容的 TLS 设置和 TUIC v5 协议。LoongArch64 的 v2.5.0 客户端仅支持 Quinn。
 
-从 v2.4.0 起，可以直接在 `[backend]` 下设置 `send_window` 和 `receive_window`。这两项分别优先于后端子表和旧 `[relay]` 中的同名字段。示例及两个后端的具体行为见[收发窗口](server.md#transport-windows)。
+从 v2.4.0 起，可以直接在 `[backend]` 下设置 `send_window` 和 `receive_window`。这两项分别优先于后端子表和旧 `[relay]` 中的同名字段。示例及两个后端的具体行为见[收发窗口](flow-control.md)。
 
 客户端的拥塞控制影响上传方向，默认使用 `bbr`。在 `[backend.quinn.congestion_control]` 中设置 `controller = "bbr3-lfn"` 可启用 v2.5.0 新增的 BBRv3 LFN。Quiche 会记录警告并回退到 BBR。完整选项和两端共用的示例见[拥塞控制](server.md#congestion-control)。
 
 顶层 `zero_rtt_handshake` 默认关闭。Quiche 也可通过 `backend.quiche.zero_rtt` 启用 0-RTT。0-RTT 需要对端允许并能恢复会话，早期数据可能被重放。
 
-客户端可在 `[experimental]` 中设置 `disable_heartbeat = true` 停止保活，用 `max_idle_time` 调整 Quinn 空闲上限。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[安全与实验选项](experimental.md)。
+客户端可在 `[experimental]` 中设置 `disable_heartbeat = true` 停止保活，用 `max_idle_time` 调整 Quinn 空闲上限。提前认证默认关闭，开启后可能在握手完成前转发可重放的业务数据。详见[实验选项](experimental.md)。
 
 ### TLS 证书与 SNI {#tls}
 

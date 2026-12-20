@@ -13,8 +13,12 @@ nav = [
   { "Docker 部署" = "docker.md" },
   { "服务端配置" = "server.md" },
   { "客户端配置" = "client.md" },
-  { "安全与实验选项" = "experimental.md" },
-  { "ECH 配置" = "ech.md" },
+  { "进阶指南" = [
+    { "QUIC 流控" = "flow-control.md" },
+    { "ECH 配置" = "ech.md" },
+    { "安全设置" = "security.md" },
+    { "实验选项" = "experimental.md" },
+  ] },
   { "配置工作室" = "/config-studio/" },
 ]
 
