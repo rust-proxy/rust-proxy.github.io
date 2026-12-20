@@ -74,10 +74,7 @@ Quinn 服务端可在 `[experimental]` 中设置 `early_auth` 和 `handshake_cop
 
 ### 出站与 ACL
 
-- `[outbound.default]` 是默认出站，省略时直连。`[outbound.<name>]` 定义 ACL 或 `rules` 可引用的具名出站。
-- `direct` 出站支持 `bind_ipv4`/`bind_ipv6`（单个或多个地址，多个时按轮询负载均衡）、`bind_device`、`tfo`、`routing_mark`。
-- `socks5` 出站通过 `addr` 指定上游，认证需要同时设置 `username` 和 `password`。默认拒绝 UDP。设置 `allow_udp = true` 后，UDP 通过上游 SOCKS5 的 UDP ASSOCIATE 转发。上游需要支持该命令。
-- 服务端先匹配旧式 `acl`，再匹配 `rules`，使用首条命中的规则。未匹配的流量使用默认出站。旧 ACL 的 `hijack` 字段会被忽略，原规则的匹配条件和出站仍然生效。使用 `GEOIP` 或 `GEOSITE` 时，需要同时提供 `[geodata]` 的 `geoip` 和 `geosite` 文件。
+服务端先匹配旧式 `acl`，再匹配 `rules`。未命中时使用默认出站，省略默认出站配置时直连。分流示例和排查步骤见[路由与 ACL](routing.md)。
 
 #### 目标地址限制 {#destination-restrictions}
 

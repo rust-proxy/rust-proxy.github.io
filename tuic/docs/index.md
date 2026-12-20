@@ -8,7 +8,7 @@ v2.5.0 官方构建默认优先使用 [X25519MLKEM768 混合密钥交换](client
 
 - **初次上手**　[快速开始](getting-started.md) · [Docker 部署](docker.md) · [容器排错](docker.md#排错)
 - **生成配置文件**　[服务端配置工作室](/config-studio/?schema=tuic-server) · [客户端配置工作室](/config-studio/?schema=tuic-client)
-- **配置服务端**　[服务端手册](server.md) · [TLS 与证书](server.md#tls) · [出站与 ACL](server.md#出站与-acl) · [管理 API 与连接上限](server.md#management)
+- **配置服务端**　[服务端手册](server.md) · [TLS 与证书](server.md#tls) · [路由与 ACL](routing.md) · [管理 API 与连接上限](server.md#management)
 - **配置客户端**　[客户端手册](client.md) · [证书与 SNI](client.md#tls) · [SOCKS5 上游代理](client.md#socks5-upstream) · [端口转发](client.md#端口转发)
 - **调整连接参数**　[拥塞控制](congestion-control.md) · [重连与域名解析](client.md#reconnect)
 - **进阶指南**　[QUIC 流控](flow-control.md) · [安全设置](security.md) · [实验选项](experimental.md) · [ECH 配置](ech.md) · [后量子密钥交换](client.md#post-quantum)

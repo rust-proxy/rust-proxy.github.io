@@ -16,6 +16,7 @@ nav = [
   { "进阶指南" = [
     { "QUIC 流控" = "flow-control.md" },
     { "拥塞控制" = "congestion-control.md" },
+    { "路由与 ACL" = "routing.md" },
     { "ECH 配置" = "ech.md" },
     { "安全设置" = "security.md" },
     { "实验选项" = "experimental.md" },
