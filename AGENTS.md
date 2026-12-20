@@ -86,7 +86,7 @@ cargo +nightly -Zscript tests/config-studio/check-site.rs
 node tests/config-studio/serve.mjs --dir site --port 8765
 ```
 
-Preview: `http://127.0.0.1:8765/`, `http://127.0.0.1:8765/tuic/`, `http://127.0.0.1:8765/config-studio/`, `http://127.0.0.1:8765/wind/`. Run `npm ci --prefix config-studio` first to install the frontend dependencies; the combined build clean-builds each documentation site, places the standalone editor under `site/config-studio/`, and copies `portal/index.html` to `site/index.html`. Stop the documentation development servers before a clean build to avoid cache conflicts.
+Preview: `http://127.0.0.1:8765/`, `http://127.0.0.1:8765/tuic/`, `http://127.0.0.1:8765/config-studio/`, `http://127.0.0.1:8765/wind/`. Run `just setup` first to install the frontend dependencies; the combined build clean-builds each documentation site, places the standalone editor under `site/config-studio/`, and copies the prerendered Vite build from `portal/dist/` into `site/`. Stop the documentation development servers before a clean build to avoid cache conflicts.
 
 ### Standalone format parsing and real TUIC checks
 
@@ -157,7 +157,7 @@ Configuration state is modified only by the Rust `Session`. Svelte submits gener
 | `wind/zensical.toml` / `wind/docs/zh/` | Wind Simplified Chinese documentation (`guide/`, `architecture/`, `protocols/`, `design/`), published under `/wind/zh/` |
 | `wind/zensical.en.toml` / `wind/docs/en/` | Wind English mirror documentation (`guide/`, `architecture/`, `protocols/`, `design/`), published under `/wind/en/` and kept in sync with `docs/zh/` |
 | `wind/overrides/partials/alternate.html` | Header language switcher override linking each page to its mirror URL across `/wind/zh/` and `/wind/en/` |
-| `portal/index.html` | Site root portal page |
+| `portal/` | Vite + Svelte portal with shadcn-svelte components. Run `npm run dev --prefix portal` for development and `just build-portal` for static HTML. |
 | `justfile` | Build, check, and preview recipes; the `build` recipe assembles all documentation sites and the editor into `site/` without publishing |
 | `tests/config-studio/` | Nightly cargo-script checks (`roundtrip.rs`, `check-rust.rs`, `check-site.rs`), the dependency-free `serve.mjs`, and the Playwright Test specs and configs under `e2e/` |
 | `.github/workflows/deploy.yml` | GitHub Pages build and publish workflow |

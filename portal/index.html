@@ -1,57 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rust-proxy 文档</title>
-<link rel="stylesheet" href="portal.css">
-</head>
-<body>
-  <header>
-    <h1 lang="zh-CN">rust-proxy 文档</h1>
-    <h1 lang="en">rust-proxy Docs</h1>
-    <p lang="zh-CN">各项目的独立文档站点。</p>
-    <p lang="en">Documentation for each project.</p>
-  </header>
-  <main class="projects">
-    <a class="card" href="/tuic/">
-      <strong>TUIC</strong>
-      <span lang="zh-CN">用户手册</span>
-      <span lang="en">User Guide (Simplified Chinese only)</span>
-    </a>
-    <a class="card" href="/config-studio/">
-      <strong lang="zh-CN">配置工作室</strong>
-      <strong lang="en">Config Studio</strong>
-      <span lang="zh-CN">浏览器本地生成配置文件</span>
-      <span lang="en">Generate config files locally in your browser</span>
-    </a>
-    <a class="card" lang="zh-CN" href="/wind/zh/">
-      <strong>Wind</strong>
-      <span>代理框架使用指南、架构文档与协议规范</span>
-    </a>
-    <a class="card" lang="en" href="/wind/en/">
-      <strong>Wind</strong>
-      <span>Usage guides, architecture docs, and protocol specs for the proxy framework</span>
-    </a>
-    <a class="card" href="/blog/">
-      <strong lang="zh-CN">开发博客</strong>
-      <strong lang="en">Engineering Blog</strong>
-      <span lang="zh-CN">实验记录、性能测量与实现取舍</span>
-      <span lang="en">Experiments and engineering notes (in Simplified Chinese)</span>
-    </a>
-  </main>
-  <footer>
-    <a href="https://github.com/rust-proxy">github.com/rust-proxy</a>
-  </footer>
-  <script>
-    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const preferred = languages
-      .map(language => language?.split("-")[0].toLowerCase())
-      .find(language => language === "zh" || language === "en");
-    if (preferred === "en") {
-      document.documentElement.lang = "en";
-      document.title = document.querySelector('h1[lang="en"]').textContent;
-    }
-  </script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rust-proxy 文档</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/main.js"></script>
+  </body>
 </html>

@@ -12,6 +12,7 @@ default:
 
 # Install Node.js dependencies.
 setup:
+    npm ci --prefix portal
     npm ci --prefix config-studio
     npm ci --prefix tests/config-studio
 
@@ -41,6 +42,7 @@ docs-wind-en:
 
 # Run formatting, native/WASM Rust checks, tests, and Svelte checks.
 check:
+    npm run check --prefix portal
     cargo +nightly fmt --all --check
     cargo test --workspace --locked
     cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -67,8 +69,12 @@ build-docs-wind:
 build-editor:
     npm run build --prefix config-studio -- --base /config-studio/
 
+# Build the static landing page.
+build-portal:
+    npm run build --prefix portal
+
 # Build every documentation site and the standalone editor under site/.
-build: build-blog build-docs-tuic build-docs-wind build-editor
+build: build-portal build-blog build-docs-tuic build-docs-wind build-editor
     rm -rf site
     mkdir -p site
     cp -r blog/site site/blog
@@ -77,7 +83,7 @@ build: build-blog build-docs-tuic build-docs-wind build-editor
     cp -r config-studio/dist site/config-studio
     mkdir -p site/config-editor
     cp portal/config-editor.html site/config-editor/index.html
-    cp portal/index.html portal/portal.css site/
+    cp -r portal/dist/. site/
 
 # Build and validate the assembled site.
 site-check: build

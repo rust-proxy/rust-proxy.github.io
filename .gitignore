@@ -3,6 +3,7 @@ build/
 .venv/
 .cache/
 /target/
+/portal/dist/
 /config-studio/dist/
 /config-studio/.tools/
 /config-studio/pkg/

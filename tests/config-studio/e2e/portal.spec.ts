@@ -28,6 +28,21 @@ for (const [languages, expected] of [
   });
 }
 
+test('mobile language toggle updates the title and Wind destination', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { value: ['zh-CN'] }));
+  await page.goto('/');
+  for (const [label, title, path] of [
+    ['English', 'rust-proxy Docs', '/wind/en/'],
+    ['中文', 'rust-proxy 文档', '/wind/zh/'],
+  ]) {
+    await page.getByRole('button', { name: label }).click();
+    await expect(page).toHaveTitle(title);
+    await expect(page.getByRole('link', { name: /Wind/ })).toHaveAttribute('href', path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+
 test('legacy Config Editor links open the same schema and language in Config Studio', async ({ page }) => {
   await page.goto('/config-editor/?schema=tuic-client&lang=en#editor-preview');
   await expect(page).toHaveURL(/\/config-studio\/\?schema=tuic-client&lang=en#editor-preview$/);
@@ -41,6 +56,7 @@ test.describe('without JavaScript', () => {
   test('portal keeps its Chinese title and links', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('rust-proxy 文档');
+    await expect(page.getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('heading')).toHaveCount(1);
     await expect(page.getByRole('main').getByRole('link')).toHaveCount(4);
     await expect(page.getByRole('link', { name: /开发博客/ })).toHaveAttribute('href', '/blog/');

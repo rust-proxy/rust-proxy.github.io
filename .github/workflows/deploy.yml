@@ -82,13 +82,16 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: |
+            portal/package-lock.json
             config-studio/package-lock.json
             tests/config-studio/package-lock.json
 
       - uses: extractions/setup-just@v4
 
       - name: Install frontend dependencies
-        run: npm ci --prefix config-studio
+        run: |
+          npm ci --prefix portal
+          npm ci --prefix config-studio
 
       - name: Build documentation and standalone editor
         run: |
