@@ -146,10 +146,10 @@ Establishes client identity and authorization.
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
 
-- **UUID (16B)**: Client identifier encoded as a UUID [RFC4122].
-- **TOKEN (32B)**: Authentication token derived via a TLS Keying Material Exporter [RFC5705] with:
-  - **Label**: the client's UUID value;
-  - **Context**: the raw password bytes;
+- **UUID (16B)**: Client identifier encoded as 16 raw big-endian UUID bytes [RFC4122].
+- **TOKEN (32B)**: Authentication token derived via the TLS 1.3 Keying Material Exporter [RFC8446] (Section 7.5, extending [RFC5705]) with:
+  - **Label**: the client's 16 raw UUID bytes (MUST NOT use the 36-character hyphenated ASCII representation);
+  - **Context**: the raw password byte sequence (MUST be supplied as an explicit zero-length context even when the password is empty);
   - **Length**: 32 bytes.
 
 **Procedure**:
