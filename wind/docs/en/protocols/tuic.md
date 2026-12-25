@@ -554,7 +554,11 @@ All TUIC commands and payloads are protected by the underlying QUIC (TLS 1.3) la
 
 ### 9.3. Denial of Service (DoS) Mitigation
 
-- **Resource exhaustion**: Bound concurrent UDP associations per connection, expire incomplete fragment groups, and cap total reassembly table size.
+- **Resource exhaustion**:
+  - Bound concurrent UDP associations per connection (e.g., 1024) and incomplete fragment groups per association (e.g., 1000), and enforce both idle and creation-age expiration on incomplete groups;
+  - Enforce dual-tier reassembly memory budgets per association (e.g., 2 MiB) and per connection (e.g., 16 MiB), charging slot metadata overhead as well as payload bytes so an attacker cannot exhaust memory with empty or tiny fragments;
+  - Cap concurrent QUIC DATAGRAM handler tasks per connection (e.g., 256) and drop excess unreliable datagrams under overload instead of letting queues grow unbounded.
+- **Slow-association backpressure isolation**: On the QUIC DATAGRAM receive path, when an individual UDP association's delivery queue is full, implementations SHOULD drop incoming packets rather than blocking the shared connection receive loop, preventing one slow association from stalling other associations, heartbeats, or shutdown. Unidirectional-stream `Packet` handlers MAY wait on per-association capacity under QUIC flow control.
 - **Amplification abuse**: Servers SHOULD rate-limit UDP forwarding and MAY restrict reachable target addresses (such as blocking loopback and private networks via ACLs).
 
 ### 9.4. Privacy Considerations
