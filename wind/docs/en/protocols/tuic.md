@@ -162,12 +162,12 @@ Establishes client identity and authorization.
 
 **Procedure**:
 
-1. The client MUST send `Authenticate` on a unidirectional stream before any other command.
-2. The server MUST verify that `TOKEN` matches the expected credential for `UUID`.
-3. If verification fails, the server MUST terminate the connection.
-4. If verification succeeds, the server enables processing of subsequent relay commands.
+1. The client normally MUST send `Authenticate` on a unidirectional stream before any other relay command (see Section 9.1.1 for 0-RTT resumption behavior).
+2. The server MUST enforce an authentication deadline (`auth_timeout`, RECOMMENDED default: 3 seconds) on every new connection: if the connection neither authenticates nor transitions to HTTP/3 masquerading (Section 7.6) before the deadline expires, the server MUST close the connection.
+3. The server MUST verify that `TOKEN` matches the expected credential for `UUID`. A server MAY either terminate the connection on the first failed verification or permit a bounded number of attempts within the original authentication deadline (for example, at most 3 attempts serialized in admission order, discarding excess attempts and terminating the connection once attempts are exhausted).
+4. If verification succeeds, the server publishes a single authenticated identity and enables processing of subsequent relay commands. Receiving another `Authenticate` command on an already-authenticated connection is a protocol error and MUST immediately close the connection.
 
-*Note: A server MAY accept headers of other commands before authentication completes and suspend processing until verification succeeds.*
+*Note: A server MAY accept other commands before authentication completes and suspend processing for at most the authentication deadline; if authentication fails or times out, all suspended commands MUST be discarded without forwarding. For QUIC DATAGRAM frames arriving pre-authentication, servers SHOULD bound concurrency or handle them inline so unauthenticated peers cannot spawn unbounded waiting tasks.*
 
 ### 5.2. Connect (`0x01`)
 
@@ -370,8 +370,8 @@ Target addresses use a Type-Length-Value (TLV) encoding.
 
 1. The client completes a QUIC handshake with the server.
 2. The client sends `Authenticate` on a new unidirectional stream.
-3. The server validates the authentication token.
-4. Once authenticated, the connection is ready to relay TCP and UDP traffic.
+3. The server validates the authentication token within the initial authentication deadline (Sections 5.1 and 9.1).
+4. Once authenticated, the connection is bound to a single user identity and is ready to relay TCP and UDP traffic; on timeout, exhausted attempts, duplicate `Authenticate`, or admission rejection, the server MUST close the connection without publishing an identity.
 
 ### 7.2. TCP Relay
 
@@ -527,11 +527,12 @@ In the multi-fragment branch, senders MUST require `first_payload > 0` and `subs
 
 ### 9.1. Authentication
 
-Authentication relies on TLS Keying Material Exporters [RFC5705]:
+Authentication relies on the TLS 1.3 Keying Material Exporter [RFC8446] (also [RFC5705]):
 
 - Binds tokens to the active TLS session, preventing cross-session replay;
 - Requires high-entropy passwords and secure credential storage;
-- Implementations MUST enforce rate or attempt limits on authentication and terminate connections upon failure.
+- Implementations MUST enforce a per-connection authentication deadline and attempt limit (closing on first failure, or serializing a bounded number of attempts within the original deadline and terminating once exhausted) and MUST reject duplicate `Authenticate` commands after authentication succeeds;
+- **Anti-enumeration and constant-time verification**: Servers MUST NOT short-circuit on an unknown `UUID`. Servers MUST still run the TLS exporter with a fixed dummy password and perform a constant-time comparison across all 32 token bytes, returning indistinguishable errors and close reasons for unknown users and invalid tokens.
 
 #### 9.1.1. 0-RTT and Authentication
 
