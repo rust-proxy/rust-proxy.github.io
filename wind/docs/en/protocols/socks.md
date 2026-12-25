@@ -46,8 +46,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 - **Byte order**: All multi-byte integer fields (such as port numbers) use network byte order (big-endian).
 - **String encoding**:
-  - SOCKS5 uses **1-byte length-prefixed** octet strings (`1..=255` bytes, no trailing `NUL`).
-  - SOCKS4 and SOCKS4a use **NUL-terminated** (`0x00`) strings.
+    - SOCKS5 uses **1-byte length-prefixed** octet strings (`1..=255` bytes, no trailing `NUL`).
+    - SOCKS4 and SOCKS4a use **NUL-terminated** (`0x00`) strings.
 - **Field size abbreviations**: `1B` = 1 byte, `2B` = 2 bytes, `4B` = 4 bytes, `16B` = 16 bytes.
 
 ## 3. SOCKS5 Method Negotiation and Authentication (RFC 1928 / RFC 1929)
@@ -160,9 +160,9 @@ After authentication completes, the client sends a command request:
 
 - **`VER` (1B)**: `0x05`.
 - **`CMD` (1B)**: Command code:
-  - `0x01`: `CONNECT` (establish bidirectional TCP relay to target);
-  - `0x02`: `BIND` (listen for an inbound TCP connection on the server; rarely enabled in modern proxies);
-  - `0x03`: `UDP ASSOCIATE` (establish a UDP relay association).
+    - `0x01`: `CONNECT` (establish bidirectional TCP relay to target);
+    - `0x02`: `BIND` (listen for an inbound TCP connection on the server; rarely enabled in modern proxies);
+    - `0x03`: `UDP ASSOCIATE` (establish a UDP relay association).
 - **`RSV` (1B)**: Reserved, MUST be `0x00`.
 
 ### 4.3. Reply Format
@@ -202,7 +202,7 @@ After authentication completes, the client sends a command request:
 
 1. On an authenticated TCP connection, the client sends `CMD = 0x03` with its expected UDP source in `DST.ADDR` and `DST.PORT` (or `0.0.0.0:0` / `[::]:0` if unknown in advance).
 2. The server binds a UDP relay socket and replies with `REP = 0x00`, setting `BND.ADDR` and a non-zero `BND.PORT` reachable by the client.
-   - *Interoperability rule*: If the server returns an unspecified IP (`0.0.0.0` or `::`) in `BND.ADDR`, the client SHOULD substitute the peer IP of the TCP control connection while keeping `BND.PORT`.
+    - *Interoperability rule*: If the server returns an unspecified IP (`0.0.0.0` or `::`) in `BND.ADDR`, the client SHOULD substitute the peer IP of the TCP control connection while keeping `BND.PORT`.
 3. **Control-connection lifetime**: The original TCP control connection MUST remain open for the lifetime of the UDP association; if the TCP control connection closes or yields unexpected data, the server MUST immediately tear down the UDP relay socket and end the association.
 
 ### 5.2. UDP Datagram Encapsulation Format
@@ -224,8 +224,8 @@ Every UDP datagram exchanged between client and server over the UDP relay socket
 - **`RSV` (2B)**: Reserved, MUST be `0x0000`; non-zero values MUST be treated as malformed and dropped.
 - **`FRAG` (1B)**: Fragment number. `0x00` denotes a standalone unfragmented datagram; non-zero values indicate RFC 1928 fragmentation. **Implementations that do not support reassembly MUST drop all datagrams with `FRAG != 0x00`** rather than forwarding truncated payloads.
 - **`ATYP` / `DST.ADDR` / `DST.PORT`**:
-  - Client → Server: destination host and port to transmit to;
-  - Server → Client: MUST identify the **remote source** host and port that originated the reply datagram (not the client address).
+    - Client → Server: destination host and port to transmit to;
+    - Server → Client: MUST identify the **remote source** host and port that originated the reply datagram (not the client address).
 - **`DATA` (var)**: Raw UDP application payload.
 
 ### 5.3. Client Source Restriction and Reply Validation
@@ -255,7 +255,7 @@ Every UDP datagram exchanged between client and server over the UDP relay socket
 - **`CD` (1B)**: Command code: `0x01` = `CONNECT`, `0x02` = `BIND`.
 - **`DSTPORT` (2B)**: Big-endian destination port.
 - **`DSTIP` (4B)**: Destination IPv4 address.
-  - **SOCKS4a detection rule**: When `DSTIP` matches `0.0.0.x` with `x != 0` (first three octets `0x00`, fourth octet non-zero), the request is SOCKS4a and MUST append a non-empty NUL-terminated UTF-8/ASCII hostname `DOMAIN` immediately after the NUL byte terminating `USERID`, to be resolved by the server.
+    - **SOCKS4a detection rule**: When `DSTIP` matches `0.0.0.x` with `x != 0` (first three octets `0x00`, fourth octet non-zero), the request is SOCKS4a and MUST append a non-empty NUL-terminated UTF-8/ASCII hostname `DOMAIN` immediately after the NUL byte terminating `USERID`, to be resolved by the server.
 - **`USERID`**: NUL-terminated user identifier string (may be empty, i.e., a single `0x00` byte). SOCKS4/4a has no password authentication mechanism.
 
 ### 6.2. Reply Format
@@ -290,15 +290,15 @@ Wind's `wind-socks` crate implements both SOCKS inbounds and outbounds:
 
 - **Formally verified wire codecs (`crates/wind-socks/src/socks.vest`, `wire.rs`)**: All SOCKS4/4a/5 handshake, authentication, command, and UDP header frames are specified in Vest DSL and compiled into bounds-safe parsers/serializers; `parse_udp` surfaces the raw `FRAG` byte so fragmented datagrams are dropped cleanly rather than silently truncated.
 - **Multi-protocol inbound dispatch (`inbound.rs`)**:
-  - The `socks` inbound dispatches by first TCP byte: `0x04` → SOCKS4/4a, `0x05` → SOCKS5; `mixed` routes any other leading byte to the HTTP/1.1 proxy handler.
-  - When password auth is configured, SOCKS4/4a requests are automatically rejected with status `91`, and SOCKS5 negotiates method `0x02` (`0x00` when unauthenticated).
-  - SOCKS4/4a accepts `CONNECT` (`0x01`) only, capping NUL-terminated `USERID` and `DOMAIN` strings at `255` bytes; SOCKS5 replies `REP = 0x07` for unsupported commands and `REP = 0x08` for unsupported address types.
+    - The `socks` inbound dispatches by first TCP byte: `0x04` → SOCKS4/4a, `0x05` → SOCKS5; `mixed` routes any other leading byte to the HTTP/1.1 proxy handler.
+    - When password auth is configured, SOCKS4/4a requests are automatically rejected with status `91`, and SOCKS5 negotiates method `0x02` (`0x00` when unauthenticated).
+    - SOCKS4/4a accepts `CONNECT` (`0x01`) only, capping NUL-terminated `USERID` and `DOMAIN` strings at `255` bytes; SOCKS5 replies `REP = 0x07` for unsupported commands and `REP = 0x08` for unsupported address types.
 - **Inbound UDP relay (`udp.rs`)**:
-  - Uses configured `public_addr` for `BND.ADDR`, falling back to the local TCP listen IP with a warning log when unset.
-  - Enforces client source IP matching against the TCP control connection, drops all `FRAG != 0` datagrams, and drops payloads exceeding `max_packet_size` (default `65535`, valid range `1..=65535`).
+    - Uses configured `public_addr` for `BND.ADDR`, falling back to the local TCP listen IP with a warning log when unset.
+    - Enforces client source IP matching against the TCP control connection, drops all `FRAG != 0` datagrams, and drops payloads exceeding `max_packet_size` (default `65535`, valid range `1..=65535`).
 - **Outbound client (`action.rs`, `udp_outbound.rs`)**:
-  - Supports SOCKS5 TCP `CONNECT` (`0x01`) and `UDP ASSOCIATE` (`0x03`) with optional `1..=255`-byte username/password authentication.
-  - Substitutes the TCP control peer IP when `BND.ADDR` is unspecified (`0.0.0.0` / `::`), rejects `BND.PORT == 0`, supports exponential-backoff reconnects (`initial_backoff` / `max_backoff`), bounds tracked targets to `4096`, and drops outbound UDP datagrams exceeding `65507` bytes after encapsulation.
+    - Supports SOCKS5 TCP `CONNECT` (`0x01`) and `UDP ASSOCIATE` (`0x03`) with optional `1..=255`-byte username/password authentication.
+    - Substitutes the TCP control peer IP when `BND.ADDR` is unspecified (`0.0.0.0` / `::`), rejects `BND.PORT == 0`, supports exponential-backoff reconnects (`initial_backoff` / `max_backoff`), bounds tracked targets to `4096`, and drops outbound UDP datagrams exceeding `65507` bytes after encapsulation.
 
 ## 8. Security Considerations
 

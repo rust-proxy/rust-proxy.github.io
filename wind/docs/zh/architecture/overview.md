@@ -21,9 +21,9 @@ Wind 将代理运行时拆分为一组职责单一、边界清晰的 Rust crate�
 
 1. **入站（`AbstractInbound`）**接受客户端连接，完成协议握手与认证（可接入 `InboundHooks`），构造包含目标地址、网络类型、来源与用户身份的 `FlowContext`。
 2. **调度器（`Dispatcher<R, O>`）**接管流：
-   - 若入站绑定了固定出站（`with_outbound`），直接转发至该出站并跳过路由器；
-   - 否则，`Router::route` 接收 `RouteRequest::Flow` 或 `RouteRequest::Sniffed`，返回 `RouteDecision`。`action` 可拒绝、选择首个注册的出站或按名称精确转发。未知标签会报错。`checked_target` 可携带策略校验过的地址。
-   - UDP 首包确定会话出站。后续数据报通过 `RouteRequest::UdpPacket` 单独检查目的地址，保持原出站。
+    - 若入站绑定了固定出站（`with_outbound`），直接转发至该出站并跳过路由器；
+    - 否则，`Router::route` 接收 `RouteRequest::Flow` 或 `RouteRequest::Sniffed`，返回 `RouteDecision`。`action` 可拒绝、选择首个注册的出站或按名称精确转发。未知标签会报错。`checked_target` 可携带策略校验过的地址。
+    - UDP 首包确定会话出站。后续数据报通过 `RouteRequest::UdpPacket` 单独检查目的地址，保持原出站。
 3. **出站（`Outbound`）**建立到目标或上游代理的连接，并通过双向中继（`copy_bidirectional` 或 `UdpStream` 通道）转发数据。
 
 ## Workspace Crate 总览

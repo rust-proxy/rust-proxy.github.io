@@ -21,14 +21,14 @@ Beyond core proxy protocols, Wind separates rule evaluation, ACL compilation, Ge
 
 - **Multi-dialect precedence**: `AclEngineBuilder` merges three rule sources in fixed order: **`apernet` (Hysteria 2 function-call syntax) → `rules` (raw `wind_rule::Rule`) → `clash` (Clash/Mihomo)**.
 - **Verus-verified optimization**: Two order-preserving passes run on the entry chain:
-  1. Adjacent side-effect-free typed `Domain`/`Ip`/`Port` leaves sharing the same `(stmts, terminal_verdict)` (`Forward`/`Reject`/`Drop`/`Return`) fold into `NamedSet`s.
-  2. Adjacent same-side `Port` rules with empty `stmts` and pairwise-disjoint ranges fold into a `VerdictMap`.
+    1. Adjacent side-effect-free typed `Domain`/`Ip`/`Port` leaves sharing the same `(stmts, terminal_verdict)` (`Forward`/`Reject`/`Drop`/`Return`) fold into `NamedSet`s.
+    2. Adjacent same-side `Port` rules with empty `stmts` and pairwise-disjoint ranges fold into a `VerdictMap`.
 - `AclEngine` obtains addresses, ports, network protocol, inbound name and type, and UTF-8 user identity from `FlowContext`. `AclEngineBuilder::geodata` binds GeoIP, GeoSite and ASN data. Callers must supply metadata such as `PROCESS-*`, `UID` and `DSCP` separately.
 - **Loopback and private guards (`GuardConfig`)**:
-  - Run **before** IR evaluation and require a `Resolver` at build time when enabled;
-  - `drop_loopback` canonicalizes IPv4-mapped IPv6 addresses and blocks `127.0.0.0/8`, `::1`, and unspecified `0.0.0.0`/`::`;
-  - `drop_private` calls Verus-verified `wind_core::is_private_ip` covering RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, `fe80::/10`), CGNAT (`100.64/10`), and IPv6 unique-local (`fc00::/7`) plus IPv4-mapped forms;
-  - `AclEngine` puts the validated address in `RouteDecision::checked_target` to avoid a second DNS lookup. The dispatcher checks later datagrams with `RouteRequest::UdpPacket` while retaining the session outbound.
+    - Run **before** IR evaluation and require a `Resolver` at build time when enabled;
+    - `drop_loopback` canonicalizes IPv4-mapped IPv6 addresses and blocks `127.0.0.0/8`, `::1`, and unspecified `0.0.0.0`/`::`;
+    - `drop_private` calls Verus-verified `wind_core::is_private_ip` covering RFC 1918 (`10/8`, `172.16/12`, `192.168/16`), link-local (`169.254/16`, `fe80::/10`), CGNAT (`100.64/10`), and IPv6 unique-local (`fc00::/7`) plus IPv4-mapped forms;
+    - `AclEngine` puts the validated address in `RouteDecision::checked_target` to avoid a second DNS lookup. The dispatcher checks later datagrams with `RouteRequest::UdpPacket` while retaining the session outbound.
 
 ---
 

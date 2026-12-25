@@ -25,8 +25,8 @@ This page documents command-line flags, configuration discovery and merge preced
 `wind` loads configuration via [Figment](https://docs.rs/figment/), merging layers in order (later layers override earlier ones):
 
 1. **Directory defaults**:
-   - With `--config-dir <DIR>`, merges `<DIR>/config.toml` then `<DIR>/config.yaml` if present.
-   - Without `--config-dir`, merges `./config.toml` then `./config.yaml` if present.
+    - With `--config-dir <DIR>`, merges `<DIR>/config.toml` then `<DIR>/config.yaml` if present.
+    - Without `--config-dir`, merges `./config.toml` then `./config.yaml` if present.
 2. **Explicit config file**: With `--config <PATH>`, merges the file according to its extension (`.toml`, `.yaml`, or `.yml`). Unknown extensions (such as `.json`) fail fast instead of falling back to TOML.
 3. **Environment variables**: Merges variables prefixed with `WIND_`.
 

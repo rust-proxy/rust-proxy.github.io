@@ -81,9 +81,9 @@ A TUIC session runs over a single QUIC connection. Multiple TCP connections and 
 - **Bidirectional streams**: Used for TCP relaying via `Connect`.
 - **QUIC datagrams**: MAY be used for `Packet` and `Heartbeat` commands to reduce latency and head-of-line blocking [RFC9221].
 - **Transport selection and decoupling**:
-  - A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter [RFC9221]. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
-  - Outgoing relay mode selection (QUIC DATAGRAM vs. unidirectional stream) is decoupled from reception: both endpoints MUST accept incoming `Packet` commands on both QUIC DATAGRAM frames and unidirectional streams.
-  - `Packet` commands sent over unidirectional streams are not fragmented (`Frag Total = 1`, `Frag ID = 0`) because streams are flow-controlled rather than MTU-bounded; however, each payload MUST NOT exceed the `Payload Size` field limit (`65535` bytes), giving a maximum single `Packet` frame length of `2 + 8 + 259 + 65535 = 65804` bytes.
+    - A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter [RFC9221]. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
+    - Outgoing relay mode selection (QUIC DATAGRAM vs. unidirectional stream) is decoupled from reception: both endpoints MUST accept incoming `Packet` commands on both QUIC DATAGRAM frames and unidirectional streams.
+    - `Packet` commands sent over unidirectional streams are not fragmented (`Frag Total = 1`, `Frag ID = 0`) because streams are flow-controlled rather than MTU-bounded; however, each payload MUST NOT exceed the `Payload Size` field limit (`65535` bytes), giving a maximum single `Packet` frame length of `2 + 8 + 259 + 65535 = 65804` bytes.
 
 ### 3.4. TLS 1.3 and ALPN Conventions
 
@@ -156,9 +156,9 @@ Establishes client identity and authorization.
 
 - **UUID (16B)**: Client identifier encoded as 16 raw big-endian UUID bytes [RFC4122].
 - **TOKEN (32B)**: Authentication token derived via the TLS 1.3 Keying Material Exporter [RFC8446] (Section 7.5, extending [RFC5705]) with:
-  - **Label**: the client's 16 raw UUID bytes (MUST NOT use the 36-character hyphenated ASCII representation);
-  - **Context**: the raw password byte sequence (MUST be supplied as an explicit zero-length context even when the password is empty);
-  - **Length**: 32 bytes.
+    - **Label**: the client's 16 raw UUID bytes (MUST NOT use the 36-character hyphenated ASCII representation);
+    - **Context**: the raw password byte sequence (MUST be supplied as an explicit zero-length context even when the password is empty);
+    - **Length**: 32 bytes.
 
 **Procedure**:
 
@@ -385,8 +385,8 @@ Target addresses use a Type-Length-Value (TLV) encoding.
 - **Connection scope**: `Assoc ID` values are scoped strictly to a single QUIC connection and MUST NOT migrate across reconnects. When the underlying QUIC connection closes, is replaced, or fails a send, the client MUST tear down the local association bridge so callers can recreate it on the live connection.
 - **Association setup and ID allocation**: The client scans and atomically reserves an unused 16-bit `Assoc ID` (skipping both active associations and IDs whose `Dissociate` cleanup is still pending) and sends the first `Packet` command; the server binds a UDP socket for that `Assoc ID`, and both sides track the mapping. If all 65536 IDs are occupied, the client MUST fail new association creation rather than overwriting a live slot.
 - **Datagram forwarding**:
-  - Client to server: the server extracts the destination address from `Packet` and sends the UDP datagram;
-  - Server to client: when a datagram arrives on the associated UDP socket, the server sends a `Packet` command carrying the remote source address.
+    - Client to server: the server extracts the destination address from `Packet` and sends the UDP datagram;
+    - Server to client: when a datagram arrives on the associated UDP socket, the server sends a `Packet` command carrying the remote source address.
 - **Full Cone NAT semantics**: Once associated, the UDP socket accepts datagrams from any remote source and relays them back to the client with their encoded source addresses.
 - **Association teardown and capacity eviction**: When the client sends `Dissociate`, the server closes the UDP socket, cancels that generation's relay tasks, and removes the mapping. When the server evicts an association due to a per-connection association cap (e.g., 1024 concurrent associations), it MUST immediately cancel the evicted generation without affecting any subsequent generation created under the same `Assoc ID`.
 
@@ -405,23 +405,23 @@ Fragmentation is REQUIRED whenever a UDP payload exceeds `max_datagram_size - he
 
 1. Validate `Frag Total >= 1` and `Frag ID < Frag Total`, and consume exactly `Payload Size` bytes (rejecting truncated frames).
 2. Look up or open a reassembly group keyed by `(Assoc ID, Packet ID)`:
-   - If an open group exists with a different `Frag Total`, drop the incoming fragment;
-   - Support out-of-order delivery: continuation fragments (`Frag ID > 0` with `None` address) MAY arrive before fragment `0` and be buffered; when fragment `0` arrives, update the group's destination with its real address, and MUST NOT allow continuation fragments or placeholder addresses to overwrite an established destination;
-   - Handle duplicates safely: a duplicate `Frag ID` replaces its slot payload and adjusts the memory budget by the length delta, and MUST NOT decrement the missing-fragment count again;
-   - Drop any fragment that would cause the group's total reassembled payload to exceed `65535` bytes.
+    - If an open group exists with a different `Frag Total`, drop the incoming fragment;
+    - Support out-of-order delivery: continuation fragments (`Frag ID > 0` with `None` address) MAY arrive before fragment `0` and be buffered; when fragment `0` arrives, update the group's destination with its real address, and MUST NOT allow continuation fragments or placeholder addresses to overwrite an established destination;
+    - Handle duplicates safely: a duplicate `Frag ID` replaces its slot payload and adjusts the memory budget by the length delta, and MUST NOT decrement the missing-fragment count again;
+    - Drop any fragment that would cause the group's total reassembled payload to exceed `65535` bytes.
 3. Once fragments `0..Frag Total - 1` have all arrived, atomically remove the group from the table, concatenate payloads in ascending `Frag ID` order, and forward the datagram to the destination carried by fragment `0`.
 4. **Expiration and eviction**:
-   - Incomplete groups MUST expire once their idle time since the last fragment reaches `lifetime` (RECOMMENDED: 30 seconds) OR their total age since creation reaches `2 * lifetime` (RECOMMENDED: 60 seconds), preventing periodic duplicate fragments from pinning a group indefinitely;
-   - When the table reaches capacity, evict the least-recently-updated incomplete group;
-   - After completion, expiration, or eviction, subsequent reuse of the same `(Assoc ID, Packet ID)` MUST start from fresh empty slots with no stale fragments or addresses retained.
+    - Incomplete groups MUST expire once their idle time since the last fragment reaches `lifetime` (RECOMMENDED: 30 seconds) OR their total age since creation reaches `2 * lifetime` (RECOMMENDED: 60 seconds), preventing periodic duplicate fragments from pinning a group indefinitely;
+    - When the table reaches capacity, evict the least-recently-updated incomplete group;
+    - After completion, expiration, or eviction, subsequent reuse of the same `(Assoc ID, Packet ID)` MUST start from fresh empty slots with no stale fragments or addresses retained.
 
 ### 7.5. Error Handling
 
 TUIC follows a fail-silent error model:
 
 - **Invalid commands and version mismatches**:
-  - On QUIC DATAGRAM frames, receivers SHOULD silently ignore frames with an unknown `Version` or `Type`;
-  - On unidirectional or bidirectional streams, when HTTP/3 masquerading (Section 7.6) is disabled, receivers MAY abort the stream or terminate the connection upon encountering an unknown `Version`, unknown `Type`, or malformed command.
+    - On QUIC DATAGRAM frames, receivers SHOULD silently ignore frames with an unknown `Version` or `Type`;
+    - On unidirectional or bidirectional streams, when HTTP/3 masquerading (Section 7.6) is disabled, receivers MAY abort the stream or terminate the connection upon encountering an unknown `Version`, unknown `Type`, or malformed command.
 - **Channel mismatches**: When a `Connect` arrives on a unidirectional stream, a non-`Connect` command arrives on a bidirectional stream, a non-`Packet`/non-`Heartbeat` arrives in a QUIC DATAGRAM, or a client receives a server-initiated bidirectional stream, the receiver SHOULD log and ignore or close only that stream without affecting other multiplexed streams.
 - **Authentication failure and close reasons**: On authentication timeout, exhausted attempts, duplicate `Authenticate`, or admission rejection, the server MUST immediately terminate the connection and SHOULD send a QUIC `CONNECTION_CLOSE` frame (for example, application error code `0` with a generic reason phrase); close reasons MUST NOT leak sensitive details such as whether a UUID exists.
 - **Network errors**: Stream errors close only the affected stream without explicit signaling; connection errors terminate the QUIC connection.
@@ -552,14 +552,14 @@ Authentication relies on the TLS 1.3 Keying Material Exporter [RFC8446] (also [R
 During session resumption, a client may send early (0-RTT) data alongside its initial handshake flight. Because the standard TLS 1.3 Keying Material Exporter (`exporter_master_secret`) is only available after the TLS 1.3 handshake completes [RFC8446], implementations distinguish two 0-RTT modes:
 
 1. **Standard 0-RTT resumption (default interoperable mode)**:
-   - During 0-RTT resumption, a client MAY open a bidirectional stream and send a `Connect` header early, but MUST NOT invoke the standard exporter before handshake completion and MUST wait for TLS handshake completion before sending a standard-exporter `Authenticate` command;
-   - A server accepting a connection at 0.5-RTT MAY classify an early `Connect` stream by its 2-byte prefix and suspend it, MUST NOT read the target address or initiate outbound connections before authentication succeeds, and MUST wait for TLS handshake completion before verifying standard tokens;
-   - If the server rejects 0-RTT, the client MUST reopen the `Connect` stream on the 1-RTT connection and send standard `Authenticate`.
+    - During 0-RTT resumption, a client MAY open a bidirectional stream and send a `Connect` header early, but MUST NOT invoke the standard exporter before handshake completion and MUST wait for TLS handshake completion before sending a standard-exporter `Authenticate` command;
+    - A server accepting a connection at 0.5-RTT MAY classify an early `Connect` stream by its 2-byte prefix and suspend it, MUST NOT read the target address or initiate outbound connections before authentication succeeds, and MUST wait for TLS handshake completion before verifying standard tokens;
+    - If the server rejects 0-RTT, the client MUST reopen the `Connect` stream on the 1-RTT connection and send standard `Authenticate`.
 2. **Optional extension: Early-Auth (TLS 1.3 Early Exporter)**:
-   - MUST be disabled by default and used only when **both** client and server explicitly opt in;
-   - The client derives a 32-byte early token via the TLS 1.3 early keying material exporter (`early_exporter_master_secret`, [RFC8446] Section 7.5) with the same `Label` (16 raw UUID bytes) and `Context` (raw password bytes), sending `Authenticate` and bounded replayable early data in 0-RTT (for example, retrying at most 16 KiB of TCP payload only on explicit `ZeroRttRejected`, while never requeuing early UDP packets or retrying ambiguous writes);
-   - An opted-in server MAY first test the early exporter against known users (MUST NOT admit an unknown user via the dummy credential), and MUST fall back to waiting for handshake completion and verifying with the standard exporter on mismatch so standard 0-RTT clients remain interoperable;
-   - **Interoperability and replay warning**: A server that only supports the standard exporter cannot verify early tokens. Implementations enabling 0-RTT or Early-Auth MUST NOT rely on 0-RTT for replay protection, as early data (including early `Connect`/`Packet` side effects) is inherently replayable.
+    - MUST be disabled by default and used only when **both** client and server explicitly opt in;
+    - The client derives a 32-byte early token via the TLS 1.3 early keying material exporter (`early_exporter_master_secret`, [RFC8446] Section 7.5) with the same `Label` (16 raw UUID bytes) and `Context` (raw password bytes), sending `Authenticate` and bounded replayable early data in 0-RTT (for example, retrying at most 16 KiB of TCP payload only on explicit `ZeroRttRejected`, while never requeuing early UDP packets or retrying ambiguous writes);
+    - An opted-in server MAY first test the early exporter against known users (MUST NOT admit an unknown user via the dummy credential), and MUST fall back to waiting for handshake completion and verifying with the standard exporter on mismatch so standard 0-RTT clients remain interoperable;
+    - **Interoperability and replay warning**: A server that only supports the standard exporter cannot verify early tokens. Implementations enabling 0-RTT or Early-Auth MUST NOT rely on 0-RTT for replay protection, as early data (including early `Connect`/`Packet` side effects) is inherently replayable.
 
 ### 9.2. Encryption
 
@@ -568,9 +568,9 @@ All TUIC commands and payloads are protected by the underlying QUIC (TLS 1.3) la
 ### 9.3. Denial of Service (DoS) Mitigation
 
 - **Resource exhaustion**:
-  - Bound concurrent UDP associations per connection (e.g., 1024) and incomplete fragment groups per association (e.g., 1000), and enforce both idle and creation-age expiration on incomplete groups;
-  - Enforce dual-tier reassembly memory budgets per association (e.g., 2 MiB) and per connection (e.g., 16 MiB), charging slot metadata overhead as well as payload bytes so an attacker cannot exhaust memory with empty or tiny fragments;
-  - Cap concurrent QUIC DATAGRAM handler tasks per connection (e.g., 256) and drop excess unreliable datagrams under overload instead of letting queues grow unbounded.
+    - Bound concurrent UDP associations per connection (e.g., 1024) and incomplete fragment groups per association (e.g., 1000), and enforce both idle and creation-age expiration on incomplete groups;
+    - Enforce dual-tier reassembly memory budgets per association (e.g., 2 MiB) and per connection (e.g., 16 MiB), charging slot metadata overhead as well as payload bytes so an attacker cannot exhaust memory with empty or tiny fragments;
+    - Cap concurrent QUIC DATAGRAM handler tasks per connection (e.g., 256) and drop excess unreliable datagrams under overload instead of letting queues grow unbounded.
 - **Slow-association backpressure isolation**: On the QUIC DATAGRAM receive path, when an individual UDP association's delivery queue is full, implementations SHOULD drop incoming packets rather than blocking the shared connection receive loop, preventing one slow association from stalling other associations, heartbeats, or shutdown. Unidirectional-stream `Packet` handlers MAY wait on per-association capacity under QUIC flow control.
 - **Amplification abuse**: Servers SHOULD rate-limit UDP forwarding and MAY restrict reachable target addresses (such as blocking loopback and private networks via ACLs).
 

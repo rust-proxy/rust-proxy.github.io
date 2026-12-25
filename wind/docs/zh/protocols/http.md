@@ -118,15 +118,15 @@ Proxy-Authorization: Basic dXNlcjpwYXNz
 
 1. 解析 `Connection` 标头（以及历史客户端可能发送的 `Proxy-Connection` 标头）中以逗号分隔列出的所有标头名称，并将其全部移除；
 2. 固定移除以下标准与常见逐跳标头：
-   - `Connection`
-   - `Proxy-Connection`
-   - `Keep-Alive`
-   - `Proxy-Authorization`
-   - `Proxy-Authenticate`
-   - `TE`
-   - `Trailer`
-   - `Transfer-Encoding`
-   - `Upgrade`
+    - `Connection`
+    - `Proxy-Connection`
+    - `Keep-Alive`
+    - `Proxy-Authorization`
+    - `Proxy-Authenticate`
+    - `TE`
+    - `Trailer`
+    - `Transfer-Encoding`
+    - `Upgrade`
 
 代理在客户端侧与源站侧分别独立维护 HTTP 消息成帧（例如 `Content-Length` 与 `chunked` 传输编码），不得将一侧的逐跳传输编码状态未经解析地直接拼接至另一侧。
 
@@ -176,8 +176,8 @@ HTTP/1.1 200 Connection Established
 ### 6.3. 连接升级、半关闭与错误处理
 
 - **建连时机**：
-  - 标准代理可以在返回 `200` 之前先完成目标域名解析与上游 TCP 握手，从而在失败时向客户端返回精确的 `502` / `504` 状态码；
-  - 也可在校验完认证与目标格式后立即返回 `200` 并升级连接（快速打开 / 延迟派发），若后续上游建连失败则立即关闭或重置隧道。
+    - 标准代理可以在返回 `200` 之前先完成目标域名解析与上游 TCP 握手，从而在失败时向客户端返回精确的 `502` / `504` 状态码；
+    - 也可在校验完认证与目标格式后立即返回 `200` 并升级连接（快速打开 / 延迟派发），若后续上游建连失败则立即关闭或重置隧道。
 - **半关闭传播**：在 HTTP/2 与 HTTP/3 隧道中，任一端在流上收到 `END_STREAM`（或 QUIC `FIN`）时，应该向对应的目标 TCP 连接执行写方向半关闭，同时保持反方向数据继续传输直至对端关闭。
 - **常见响应状态码**：
 
@@ -197,10 +197,10 @@ HTTP/1.1 200 Connection Established
 Wind 工作区中的 HTTP 代理能力分布如下：
 
 - **HTTP/1.1 代理入站（`wind-socks`，`crates/wind-socks/src/http.rs`）**：
-  - 基于 `hyper` HTTP/1.1 服务端实现，通过 `http` 与 `mixed` 入站对外提供服务，单连接 HTTP/1.1 头部缓冲上限为 `32 KiB`（`max_buf_size`）。
-  - 启用密码认证时与 SOCKS5 共用同一组凭据，认证失败返回 `407 Proxy Authentication Required` 与 `Proxy-Authenticate: Basic realm="Wind"`。
-  - `CONNECT` 请求严格要求无 scheme、无 path/query、无 `@` userinfo 且显式提供端口，校验通过后返回 `200 OK` 并升级连接交由路由与出站派发 TCP 中继。
-  - 明文转发仅接受 `http://` 方案且拒绝 `@` userinfo，未指定端口时默认 `80`；转发前将 URI 重写为 `origin-form`、剥离全部逐跳标头并设置 `Host` 与上游 `Connection: close`，请求失败时返回 `502 Bad Gateway`。
+    - 基于 `hyper` HTTP/1.1 服务端实现，通过 `http` 与 `mixed` 入站对外提供服务，单连接 HTTP/1.1 头部缓冲上限为 `32 KiB`（`max_buf_size`）。
+    - 启用密码认证时与 SOCKS5 共用同一组凭据，认证失败返回 `407 Proxy Authentication Required` 与 `Proxy-Authenticate: Basic realm="Wind"`。
+    - `CONNECT` 请求严格要求无 scheme、无 path/query、无 `@` userinfo 且显式提供端口，校验通过后返回 `200 OK` 并升级连接交由路由与出站派发 TCP 中继。
+    - 明文转发仅接受 `http://` 方案且拒绝 `@` userinfo，未指定端口时默认 `80`；转发前将 URI 重写为 `origin-form`、剥离全部逐跳标头并设置 `Host` 与上游 `Connection: close`，请求失败时返回 `502 Bad Gateway`。
 - **HTTP/2 与 HTTP/3 `CONNECT` 出站（`wind-naive`）**：通过 Cronet 网络栈提供加密的 HTTP/2 与 HTTP/3 `CONNECT` 隧道出站，详见 [NaïveProxy 协议规范](naive.md)。
 
 ## 8. 安全考量

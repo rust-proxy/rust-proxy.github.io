@@ -25,8 +25,8 @@
 `wind` 使用 [Figment](https://docs.rs/figment/) 加载配置，按以下顺序逐层合并（后加载的层覆盖先前层）：
 
 1. **目录默认文件**：
-   - 若指定了 `--config-dir <DIR>`，依次检查并加载 `<DIR>/config.toml`、`<DIR>/config.yaml`（存在即合并）。
-   - 若未指定 `--config-dir`，依次检查并加载当前工作目录下的 `config.toml`、`config.yaml`。
+    - 若指定了 `--config-dir <DIR>`，依次检查并加载 `<DIR>/config.toml`、`<DIR>/config.yaml`（存在即合并）。
+    - 若未指定 `--config-dir`，依次检查并加载当前工作目录下的 `config.toml`、`config.yaml`。
 2. **显式配置文件**：若指定了 `--config <PATH>`，按扩展名加载 `.toml`、`.yaml` 或 `.yml`。传入不支持的扩展名（例如 `.json`）会立即报错退出，不会静默按 TOML 解析。
 3. **环境变量**：合并带有 `WIND_` 前缀的环境变量。
 

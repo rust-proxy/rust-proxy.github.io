@@ -324,9 +324,9 @@ Any capsule violating ordering, overlapping ranges, or containing truncated fiel
 - **Oversized datagrams**: When an outgoing IP packet exceeds the available QUIC DATAGRAM payload budget (`max_datagram_payload - len(Quarter Stream ID) - len(Context ID)`), the sender SHOULD drop it and synthesize an ICMPv4 Type 3 Code 4 (Fragmentation Needed) or ICMPv6 Type 2 Code 0 (Packet Too Big) error carrying the effective MTU, or fall back to a `DATAGRAM` Capsule if policy permits.
 - **TTL / Hop Limit decrement**: Before forwarding, endpoints MUST decrement IPv4 TTL (recomputing the IPv4 header checksum) or IPv6 Hop Limit; if the value is `<= 1`, the packet MUST be dropped and an ICMP Time Exceeded error returned.
 - **Source and destination validation**:
-  - If the source address is outside both the peer's assigned prefixes and its advertised routes, drop the packet and return an ICMP Source Address Failed Ingress/Egress Policy error;
-  - If the destination address is outside locally advertised routes, drop the packet and return an ICMP Destination Unreachable (No Route) error;
-  - Endpoints MUST NOT forward link-local unicast/multicast or interface-local multicast packets.
+    - If the source address is outside both the peer's assigned prefixes and its advertised routes, drop the packet and return an ICMP Source Address Failed Ingress/Egress Policy error;
+    - If the destination address is outside locally advertised routes, drop the packet and return an ICMP Destination Unreachable (No Route) error;
+    - Endpoints MUST NOT forward link-local unicast/multicast or interface-local multicast packets.
 
 ## 7. Proxy Ecosystem Interoperability Notes
 

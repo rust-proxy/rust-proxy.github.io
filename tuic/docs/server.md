@@ -123,9 +123,9 @@ acme_email = "admin@your.domain.com"
 
 - 服务器必须能从公网访问 **TCP 80** 端口以完成 HTTP-01 验证。
 - 在 Linux 上以非 root 用户运行时，可能需要允许绑定特权端口：
-  ```sh
-  setcap CAP_NET_BIND_SERVICE=+eip <tuic-server 可执行文件路径>
-  ```
+    ```sh
+    setcap CAP_NET_BIND_SERVICE=+eip <tuic-server 可执行文件路径>
+    ```
 - `data_dir` 用于持久化 ACME 状态，需可写。缺省时使用工作目录。可用 `tls.acme_staging = true` 测试签发流程，测试证书通常不受客户端信任。
 - 签发失败时请检查日志、域名解析和 80/TCP 连通性。若同时启用 `self_sign`，服务端会直接选择自签证书，跳过 ACME。
 

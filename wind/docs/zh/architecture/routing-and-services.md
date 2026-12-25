@@ -21,14 +21,14 @@
 
 - **多前端优先级**：`AclEngineBuilder` 按固定优先级合并三种来源：**`apernet`（Hysteria 2 函数调用语法）→ `rules`（直接传入的 `wind_rule::Rule`）→ `clash`（Clash/Mihomo 规则）**。
 - **保序优化**：编译器在入口链执行两趟经 Verus 形式化证明保序的优化：
-  1. 连续同终结 verdict（`Forward`/`Reject`/`Drop`/`Return`）的强类型 `Domain`/`Ip`/`Port` 叶子折叠为 `NamedSet`；
-  2. 连续、同侧、无语句且范围两两不相交的 `Port` 规则折叠为 `VerdictMap`。
+    1. 连续同终结 verdict（`Forward`/`Reject`/`Drop`/`Return`）的强类型 `Domain`/`Ip`/`Port` 叶子折叠为 `NamedSet`；
+    2. 连续、同侧、无语句且范围两两不相交的 `Port` 规则折叠为 `VerdictMap`。
 - `AclEngine` 从 `FlowContext` 取得目标与源地址、端口、网络协议、入站名称和类型及 UTF-8 用户标识。`AclEngineBuilder::geodata` 可绑定 GeoIP、GeoSite 与 ASN 数据。调用方需另行提供 `PROCESS-*`、`UID` 和 `DSCP` 等元数据。
 - **环回与私网防护（`GuardConfig`）**：
-  - 在 IR 规则求值**之前**执行；开启 `drop_loopback` 或 `drop_private` 时必须在构建阶段提供 `Resolver`，否则 `build()` 报错；
-  - `drop_loopback` 规范化 IPv4-mapped IPv6 后拒绝 `127.0.0.0/8`、`::1` 及未指定地址 `0.0.0.0`/`::`；
-  - `drop_private` 调用经 Verus 验证的 `wind_core::is_private_ip`，覆盖 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）、链路本地（`169.254/16`、`fe80::/10`）、CGNAT（`100.64/10`）与 IPv6 唯一本地地址（`fc00::/7`）及其 IPv4-mapped 形式；
-  - `AclEngine` 将校验过的地址放入 `RouteDecision::checked_target`，避免出站重新解析域名。调度器以 `RouteRequest::UdpPacket` 检查后续数据报，保持会话出站不变。
+    - 在 IR 规则求值**之前**执行；开启 `drop_loopback` 或 `drop_private` 时必须在构建阶段提供 `Resolver`，否则 `build()` 报错；
+    - `drop_loopback` 规范化 IPv4-mapped IPv6 后拒绝 `127.0.0.0/8`、`::1` 及未指定地址 `0.0.0.0`/`::`；
+    - `drop_private` 调用经 Verus 验证的 `wind_core::is_private_ip`，覆盖 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）、链路本地（`169.254/16`、`fe80::/10`）、CGNAT（`100.64/10`）与 IPv6 唯一本地地址（`fc00::/7`）及其 IPv4-mapped 形式；
+    - `AclEngine` 将校验过的地址放入 `RouteDecision::checked_target`，避免出站重新解析域名。调度器以 `RouteRequest::UdpPacket` 检查后续数据报，保持会话出站不变。
 
 ---
 

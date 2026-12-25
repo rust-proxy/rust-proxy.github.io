@@ -21,9 +21,9 @@ A typical flow traverses three stages:
 
 1. **Inbound (`AbstractInbound`)** accepts a client connection, performs protocol handshake and authentication (optionally via `InboundHooks`), and builds a `FlowContext` carrying target address, network type, source address, and user identity.
 2. **Dispatcher (`Dispatcher<R, O>`)** routes the flow:
-   - If the inbound is pinned to an outbound (`with_outbound`), it forwards directly without consulting the router.
-   - Otherwise, `Router::route` accepts `RouteRequest::Flow` or `RouteRequest::Sniffed` and returns a `RouteDecision`. Its `action` rejects, selects the first registered outbound or forwards by exact name. Unknown names fail. The optional `checked_target` carries the validated address.
-   - The first UDP packet selects the session outbound. Subsequent datagrams use `RouteRequest::UdpPacket` to check each destination while retaining the same outbound.
+    - If the inbound is pinned to an outbound (`with_outbound`), it forwards directly without consulting the router.
+    - Otherwise, `Router::route` accepts `RouteRequest::Flow` or `RouteRequest::Sniffed` and returns a `RouteDecision`. Its `action` rejects, selects the first registered outbound or forwards by exact name. Unknown names fail. The optional `checked_target` carries the validated address.
+    - The first UDP packet selects the session outbound. Subsequent datagrams use `RouteRequest::UdpPacket` to check each destination while retaining the same outbound.
 3. **Outbound (`Outbound`)** dials the target or upstream relay and transfers bytes via `copy_bidirectional` or `UdpStream`.
 
 ## Workspace Crates

@@ -118,15 +118,15 @@ Before forwarding in either the request or response direction, the proxy MUST re
 
 1. Remove every header name listed (comma-separated) in `Connection` as well as legacy `Proxy-Connection` headers.
 2. Unconditionally remove the standard and legacy hop-by-hop headers:
-   - `Connection`
-   - `Proxy-Connection`
-   - `Keep-Alive`
-   - `Proxy-Authorization`
-   - `Proxy-Authenticate`
-   - `TE`
-   - `Trailer`
-   - `Transfer-Encoding`
-   - `Upgrade`
+    - `Connection`
+    - `Proxy-Connection`
+    - `Keep-Alive`
+    - `Proxy-Authorization`
+    - `Proxy-Authenticate`
+    - `TE`
+    - `Trailer`
+    - `Transfer-Encoding`
+    - `Upgrade`
 
 The proxy independently owns HTTP message framing (such as `Content-Length` and `chunked` transfer coding) on its client-facing and origin-facing connections.
 
@@ -176,8 +176,8 @@ Once response headers are sent, both peers relay raw TCP payload bytes over `DAT
 ### 6.3. Connection Upgrade, Half-Close, and Error Handling
 
 - **Upstream dial timing**:
-  - A proxy MAY complete DNS resolution and upstream TCP connection establishment before sending `200`, allowing accurate `502` / `504` status responses on failure;
-  - Alternatively, a proxy MAY send `200` immediately after validating authentication and target syntax (fast-open / upgrade-then-dispatch) and close or reset the tunnel if upstream dialing subsequently fails.
+    - A proxy MAY complete DNS resolution and upstream TCP connection establishment before sending `200`, allowing accurate `502` / `504` status responses on failure;
+    - Alternatively, a proxy MAY send `200` immediately after validating authentication and target syntax (fast-open / upgrade-then-dispatch) and close or reset the tunnel if upstream dialing subsequently fails.
 - **Half-close propagation**: Over HTTP/2 and HTTP/3, receiving `END_STREAM` (or QUIC `FIN`) on a `CONNECT` stream SHOULD shut down the write half of the paired TCP socket while keeping the reverse direction open until the peer finishes.
 - **Common status codes**:
 
@@ -197,10 +197,10 @@ Servers MAY additionally emit the `Proxy-Status` header [RFC9209] (e.g., `dns_er
 HTTP proxy support in the Wind workspace is organized as follows:
 
 - **HTTP/1.1 proxy inbound (`wind-socks`, `crates/wind-socks/src/http.rs`)**:
-  - Built on `hyper`'s HTTP/1.1 server and exposed through the `http` and `mixed` inbounds, with a `32 KiB` HTTP/1.1 header buffer limit (`max_buf_size`).
-  - Shares the same credential store as SOCKS5 when password auth is enabled, challenging unauthenticated requests with `407 Proxy Authentication Required` and `Proxy-Authenticate: Basic realm="Wind"`.
-  - Validates `CONNECT` targets strictly (no scheme, no path/query, no `@` userinfo, explicit port required), replies `200 OK`, upgrades the connection, and dispatches TCP relay through the router/outbound.
-  - Accepts only `http://` targets without `@` userinfo for plain forwarding (defaulting omitted port to `80`), rewrites the URI to `origin-form`, strips all nominated and standard hop-by-hop headers on both request and response, sets `Host` and upstream `Connection: close`, and returns `502 Bad Gateway` on upstream failure.
+    - Built on `hyper`'s HTTP/1.1 server and exposed through the `http` and `mixed` inbounds, with a `32 KiB` HTTP/1.1 header buffer limit (`max_buf_size`).
+    - Shares the same credential store as SOCKS5 when password auth is enabled, challenging unauthenticated requests with `407 Proxy Authentication Required` and `Proxy-Authenticate: Basic realm="Wind"`.
+    - Validates `CONNECT` targets strictly (no scheme, no path/query, no `@` userinfo, explicit port required), replies `200 OK`, upgrades the connection, and dispatches TCP relay through the router/outbound.
+    - Accepts only `http://` targets without `@` userinfo for plain forwarding (defaulting omitted port to `80`), rewrites the URI to `origin-form`, strips all nominated and standard hop-by-hop headers on both request and response, sets `Host` and upstream `Connection: close`, and returns `502 Bad Gateway` on upstream failure.
 - **HTTP/2 and HTTP/3 `CONNECT` outbound (`wind-naive`)**: Provided via the Cronet network stack; see the [NaïveProxy Protocol Specification](naive.md).
 
 ## 8. Security Considerations
