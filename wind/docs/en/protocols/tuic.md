@@ -226,8 +226,11 @@ Relays UDP datagrams with optional fragmentation and reassembly.
 - Fragments sharing `(Assoc ID, Packet ID)` belong to the same UDP datagram;
 - All fragments of a datagram MUST carry the same `Frag Total`;
 - `Frag ID` MUST span `0` through `Frag Total - 1`;
-- Receivers MUST reassemble fragments in `Frag ID` order before forwarding;
-- Incomplete fragment groups SHOULD be discarded after a timeout (RECOMMENDED: 30 seconds).
+- Receivers MUST validate fragment headers up front and drop any fragment with `Frag Total == 0`, `Frag ID >= Frag Total`, or a `Frag Total` that disagrees with an already-open reassembly group for `(Assoc ID, Packet ID)`, without creating an empty group or mutating the existing group;
+- Receivers SHOULD reject or discard any fragment with `Frag ID == 0` carrying `None (0xFF)` as its target address;
+- Receivers MUST consume exactly `Payload Size` payload bytes and reject truncated frames containing fewer than `Payload Size` remaining bytes;
+- Receivers MUST reassemble fragments in `Frag ID` order before forwarding and reject any fragment that would push the reassembled payload beyond `65535` bytes;
+- Incomplete fragment groups SHOULD be bounded by both an idle timeout since the last received fragment (RECOMMENDED: 30 seconds) and a hard maximum lifetime since group creation (RECOMMENDED: `2 * lifetime`, i.e., 60 seconds), after which they are discarded and their resources reclaimed.
 
 ### 5.4. Dissociate (`0x03`)
 
@@ -398,9 +401,17 @@ Fragmentation is REQUIRED whenever a UDP payload exceeds `max_datagram_size - he
 
 **Reassembly**:
 
-1. Collect incoming fragments keyed by `(Assoc ID, Packet ID)`.
-2. Once fragments `0..Frag Total - 1` have all arrived, concatenate their payloads in `Frag ID` order and forward the datagram to the destination carried by fragment `0`.
-3. If an incomplete group exceeds the timeout (RECOMMENDED: 30 seconds), discard it and release its resources.
+1. Validate `Frag Total >= 1` and `Frag ID < Frag Total`, and consume exactly `Payload Size` bytes (rejecting truncated frames).
+2. Look up or open a reassembly group keyed by `(Assoc ID, Packet ID)`:
+   - If an open group exists with a different `Frag Total`, drop the incoming fragment;
+   - Support out-of-order delivery: continuation fragments (`Frag ID > 0` with `None` address) MAY arrive before fragment `0` and be buffered; when fragment `0` arrives, update the group's destination with its real address, and MUST NOT allow continuation fragments or placeholder addresses to overwrite an established destination;
+   - Handle duplicates safely: a duplicate `Frag ID` replaces its slot payload and adjusts the memory budget by the length delta, and MUST NOT decrement the missing-fragment count again;
+   - Drop any fragment that would cause the group's total reassembled payload to exceed `65535` bytes.
+3. Once fragments `0..Frag Total - 1` have all arrived, atomically remove the group from the table, concatenate payloads in ascending `Frag ID` order, and forward the datagram to the destination carried by fragment `0`.
+4. **Expiration and eviction**:
+   - Incomplete groups MUST expire once their idle time since the last fragment reaches `lifetime` (RECOMMENDED: 30 seconds) OR their total age since creation reaches `2 * lifetime` (RECOMMENDED: 60 seconds), preventing periodic duplicate fragments from pinning a group indefinitely;
+   - When the table reaches capacity, evict the least-recently-updated incomplete group;
+   - After completion, expiration, or eviction, subsequent reuse of the same `(Assoc ID, Packet ID)` MUST start from fresh empty slots with no stale fragments or addresses retained.
 
 ### 7.5. Error Handling
 
