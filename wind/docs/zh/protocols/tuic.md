@@ -77,10 +77,13 @@ TUIC 以 QUIC [RFC9000] 作为主要传输层，并可与 HTTP/3 [RFC9114] 共�
 
 ### 3.3. 流与数据报使用
 
-- **单向流（Unidirectional streams）**：承载无需流内应答的命令（`Authenticate`、`Packet`、`Dissociate`）。
+- **单向流（Unidirectional streams）**：承载无需流内应答的命令（`Authenticate`、`Packet`、`Dissociate`，以及无法通过数据报发送时的 `Heartbeat`）。每条单向流必须仅承载单条命令：发送端写入完整命令帧后应该立即以 `FIN` 结束该流，接收端消费完该命令声明的字节后即完成该流处理。
 - **双向流（Bidirectional streams）**：承载 `Connect` 命令及其对应的双向 TCP 载荷。
 - **QUIC 数据报（QUIC datagrams）**：可用于承载 `Packet` 与 `Heartbeat` 命令以降低队头阻塞与延迟 [RFC9221]。
-- **传输选择**：除非已收到对端通告的 `max_datagram_frame_size` 传输参数 [RFC9221]，否则禁止使用 QUIC DATAGRAM 帧中继 `Packet` 命令。对端未通告 DATAGRAM 支持时，必须改用单向流发送 `Packet` 命令，确保不支持数据报的对端仍能接收回包。
+- **传输选择与通道解耦**：
+  - 除非已收到对端通告的 `max_datagram_frame_size` 传输参数 [RFC9221]，否则禁止使用 QUIC DATAGRAM 帧中继 `Packet` 命令。对端未通告 DATAGRAM 支持时，必须改用单向流发送 `Packet` 命令，确保不支持数据报的对端仍能接收回包。
+  - 发送端的中继模式选择（QUIC DATAGRAM 或单向流）与接收端解耦：两端必须同时支持从 QUIC DATAGRAM 与单向流接收 `Packet` 命令。
+  - 通过单向流发送 `Packet` 命令时无需分片（应设置 `Frag Total = 1`、`Frag ID = 0`），因为流受 QUIC 流控约束而非路径 MTU 限制；但单包载荷仍禁止超过 `Payload Size` 字段可表示的最大值（`65535` 字节），单条 `Packet` 帧总长度上限为 `2 + 8 + 259 + 65535 = 65804` 字节。
 
 ### 3.4. TLS 1.3 与 ALPN 约定
 
@@ -261,7 +264,8 @@ TUIC 以 QUIC [RFC9000] 作为主要传输层，并可与 HTTP/3 [RFC9114] 共�
 `Heartbeat` 除 2 字节基础标头外不含任何载荷。
 
 - 任意一端都可以定期发送 `Heartbeat`；
-- 应该通过 QUIC 数据报发送以降低开销；
+- 应该优先通过 QUIC 数据报发送以降低开销；当对端未通告 DATAGRAM 支持或当前最大数据报上限小于 `2` 字节时，应该回退至单向流发送；
+- 接收端必须同时在 QUIC 数据报与单向流上接受 `Heartbeat`；
 - 建议在活跃中继期间每 30–60 秒发送一次；
 - 不要求也不期望对端回复任何响应。
 

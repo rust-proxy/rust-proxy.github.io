@@ -77,10 +77,13 @@ A TUIC session runs over a single QUIC connection. Multiple TCP connections and 
 
 ### 3.3. Stream and Datagram Usage
 
-- **Unidirectional streams**: Used for commands that do not require an in-stream response (`Authenticate`, `Packet`, `Dissociate`).
+- **Unidirectional streams**: Used for commands that do not require an in-stream response (`Authenticate`, `Packet`, `Dissociate`, and `Heartbeat` when datagrams are unavailable). Each unidirectional stream MUST carry exactly one command: the sender SHOULD finish the stream with `FIN` immediately after writing the command frame, and the receiver finishes handling the stream once the command's declared bytes have been consumed.
 - **Bidirectional streams**: Used for TCP relaying via `Connect`.
 - **QUIC datagrams**: MAY be used for `Packet` and `Heartbeat` commands to reduce latency and head-of-line blocking [RFC9221].
-- **Transport selection**: A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter [RFC9221]. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
+- **Transport selection and decoupling**:
+  - A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter [RFC9221]. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
+  - Outgoing relay mode selection (QUIC DATAGRAM vs. unidirectional stream) is decoupled from reception: both endpoints MUST accept incoming `Packet` commands on both QUIC DATAGRAM frames and unidirectional streams.
+  - `Packet` commands sent over unidirectional streams are not fragmented (`Frag Total = 1`, `Frag ID = 0`) because streams are flow-controlled rather than MTU-bounded; however, each payload MUST NOT exceed the `Payload Size` field limit (`65535` bytes), giving a maximum single `Packet` frame length of `2 + 8 + 259 + 65535 = 65804` bytes.
 
 ### 3.4. TLS 1.3 and ALPN Conventions
 
@@ -261,7 +264,8 @@ Keeps the connection alive and detects liveness loss.
 `Heartbeat` carries no payload beyond the 2-byte base header.
 
 - Either endpoint MAY send `Heartbeat` periodically;
-- `Heartbeat` SHOULD be sent over QUIC datagrams to minimize overhead;
+- `Heartbeat` SHOULD be sent over QUIC datagrams to minimize overhead; when the peer does not advertise DATAGRAM support or the current maximum datagram payload size is less than `2` bytes, the sender SHOULD fall back to a unidirectional stream;
+- Receivers MUST accept `Heartbeat` on both QUIC datagrams and unidirectional streams;
 - RECOMMENDED interval during active relaying: 30–60 seconds;
 - No response is required or expected.
 
