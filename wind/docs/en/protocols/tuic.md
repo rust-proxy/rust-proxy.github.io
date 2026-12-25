@@ -536,14 +536,17 @@ Authentication relies on the TLS 1.3 Keying Material Exporter [RFC8446] (also [R
 
 #### 9.1.1. 0-RTT and Authentication
 
-During session resumption, a client may send early (0-RTT) data alongside its initial handshake flight. Because `Authenticate` derives its `TOKEN` from a TLS Keying Material Exporter that is only available after the TLS 1.3 handshake completes [RFC8446], a client cannot compute a valid token before handshake completion and cannot send `Authenticate` in 0-RTT data.
+During session resumption, a client may send early (0-RTT) data alongside its initial handshake flight. Because the standard TLS 1.3 Keying Material Exporter (`exporter_master_secret`) is only available after the TLS 1.3 handshake completes [RFC8446], implementations distinguish two 0-RTT modes:
 
-Implementations enabling 0-RTT (`zero_rtt_handshake` / `reduce-rtt`):
-
-- MAY establish connections via 0-RTT resumption, but MUST wait for TLS handshake completion before sending `Authenticate`;
-- MUST NOT attempt to export keying material before handshake completion (backends such as rustls reject the call, and sending a premature token causes authentication failure);
-- Servers accepting connections at 0.5-RTT MUST wait for handshake completion before verifying tokens;
-- MUST NOT rely on 0-RTT for replay protection, as early data is inherently replayable.
+1. **Standard 0-RTT resumption (default interoperable mode)**:
+   - During 0-RTT resumption, a client MAY open a bidirectional stream and send a `Connect` header early, but MUST NOT invoke the standard exporter before handshake completion and MUST wait for TLS handshake completion before sending a standard-exporter `Authenticate` command;
+   - A server accepting a connection at 0.5-RTT MAY classify an early `Connect` stream by its 2-byte prefix and suspend it, MUST NOT read the target address or initiate outbound connections before authentication succeeds, and MUST wait for TLS handshake completion before verifying standard tokens;
+   - If the server rejects 0-RTT, the client MUST reopen the `Connect` stream on the 1-RTT connection and send standard `Authenticate`.
+2. **Optional extension: Early-Auth (TLS 1.3 Early Exporter)**:
+   - MUST be disabled by default and used only when **both** client and server explicitly opt in;
+   - The client derives a 32-byte early token via the TLS 1.3 early keying material exporter (`early_exporter_master_secret`, [RFC8446] Section 7.5) with the same `Label` (16 raw UUID bytes) and `Context` (raw password bytes), sending `Authenticate` and bounded replayable early data in 0-RTT (for example, retrying at most 16 KiB of TCP payload only on explicit `ZeroRttRejected`, while never requeuing early UDP packets or retrying ambiguous writes);
+   - An opted-in server MAY first test the early exporter against known users (MUST NOT admit an unknown user via the dummy credential), and MUST fall back to waiting for handshake completion and verifying with the standard exporter on mismatch so standard 0-RTT clients remain interoperable;
+   - **Interoperability and replay warning**: A server that only supports the standard exporter cannot verify early tokens. Implementations enabling 0-RTT or Early-Auth MUST NOT rely on 0-RTT for replay protection, as early data (including early `Connect`/`Packet` side effects) is inherently replayable.
 
 ### 9.2. Encryption
 
