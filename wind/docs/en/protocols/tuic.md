@@ -269,7 +269,8 @@ Keeps the connection alive and detects liveness loss.
 - Either endpoint MAY send `Heartbeat` periodically;
 - `Heartbeat` SHOULD be sent over QUIC datagrams to minimize overhead; when the peer does not advertise DATAGRAM support or the current maximum datagram payload size is less than `2` bytes, the sender SHOULD fall back to a unidirectional stream;
 - Receivers MUST accept `Heartbeat` on both QUIC datagrams and unidirectional streams;
-- RECOMMENDED interval during active relaying: 30–60 seconds;
+- RECOMMENDED interval during active relaying: 30–60 seconds; clients operating in on-demand reconnect mode MAY disable periodic heartbeats and dial only when new traffic arrives after a disconnect;
+- Clients MAY detect liveness loss after consecutive heartbeat send failures (for example, 3 consecutive failures triggering reconnect, resetting the counter on any success);
 - No response is required or expected.
 
 ## 6. Address Encoding
@@ -377,7 +378,7 @@ Target addresses use a Type-Length-Value (TLV) encoding.
 
 - **Client to server**: The client opens a bidirectional QUIC stream, sends `Connect` with the target address, and writes application bytes; the server connects to the target and forwards data.
 - **Server to client**: The server reads from the target TCP socket and writes directly to the bidirectional QUIC stream.
-- **Termination**: Either side MAY close the stream to signal termination; when the QUIC stream closes, the server MUST close the target TCP connection.
+- **Half-close and termination**: Either side MAY independently close its send half (`FIN`) to propagate TCP half-close semantics: upon observing EOF and draining buffered bytes in one direction, an implementation SHOULD shut down the peer write half while keeping the reverse direction open, optionally applying a half-close idle timeout once both directions stop making progress. When the bidirectional QUIC stream closes or resets completely, the server MUST close the target TCP connection.
 
 ### 7.3. UDP Relay
 
@@ -418,8 +419,11 @@ Fragmentation is REQUIRED whenever a UDP payload exceeds `max_datagram_size - he
 
 TUIC follows a fail-silent error model:
 
-- **Invalid commands**: Receivers SHOULD silently discard commands with unknown `Type` values and MAY terminate the connection on malformed commands.
-- **Authentication failure**: The server MUST immediately terminate the connection and SHOULD send a QUIC `CONNECTION_CLOSE` frame.
+- **Invalid commands and version mismatches**:
+  - On QUIC DATAGRAM frames, receivers SHOULD silently ignore frames with an unknown `Version` or `Type`;
+  - On unidirectional or bidirectional streams, when HTTP/3 masquerading (Section 7.6) is disabled, receivers MAY abort the stream or terminate the connection upon encountering an unknown `Version`, unknown `Type`, or malformed command.
+- **Channel mismatches**: When a `Connect` arrives on a unidirectional stream, a non-`Connect` command arrives on a bidirectional stream, a non-`Packet`/non-`Heartbeat` arrives in a QUIC DATAGRAM, or a client receives a server-initiated bidirectional stream, the receiver SHOULD log and ignore or close only that stream without affecting other multiplexed streams.
+- **Authentication failure and close reasons**: On authentication timeout, exhausted attempts, duplicate `Authenticate`, or admission rejection, the server MUST immediately terminate the connection and SHOULD send a QUIC `CONNECTION_CLOSE` frame (for example, application error code `0` with a generic reason phrase); close reasons MUST NOT leak sensitive details such as whether a UUID exists.
 - **Network errors**: Stream errors close only the affected stream without explicit signaling; connection errors terminate the QUIC connection.
 - **Implementation guidance**: Log errors for diagnostics, reset connections on fatal authentication failures, and isolate recoverable stream failures from other multiplexed streams.
 
@@ -658,13 +662,14 @@ Hex (header only, 11 bytes):
 
 Implementers SHOULD verify support for:
 
-- [ ] Protocol version `0x05` recognition and validation
-- [ ] All five commands (`Authenticate`, `Connect`, `Packet`, `Dissociate`, `Heartbeat`)
-- [ ] All four address types (`Domain`, `IPv4`, `IPv6`, `None`)
+- [ ] QUIC over TLS 1.3 with default `h3` or verbatim explicitly configured ALPN lists
+- [ ] Protocol version `0x05` and command tag `0x00..=0x04` validation, plus one-command-per-unidirectional-stream framing with `FIN`
+- [ ] All five commands (`Authenticate`, `Connect`, `Packet`, `Dissociate`, `Heartbeat`) with isolated channel-mismatch handling
+- [ ] All four address types (`Domain`, `IPv4`, `IPv6`, `None`), with UTF-8 byte-length checks, UTF-8 validation, and empty-domain rejection
 - [ ] Big-endian encoding for all multi-byte integers
-- [ ] Post-handshake TLS Keying Material Exporter authentication
-- [ ] Bidirectional QUIC stream TCP relaying
-- [ ] Full Cone UDP relaying with association management and uni-stream fallback when peer lacks DATAGRAM support
-- [ ] MTU-aware fragmentation and timeout-bounded reassembly
-- [ ] Fragment count limit (`<= 255`) and saturating arithmetic for header overhead calculations
-- [ ] Immediate connection termination on authentication failure and DoS resource bounds
+- [ ] TLS 1.3 Keying Material Exporter authentication (16 raw UUID bytes as label, raw password bytes as context), with authentication deadline, attempt bounds, duplicate-auth rejection, and constant-time anti-enumeration verification
+- [ ] Bidirectional QUIC stream TCP relaying with exact `Connect` header/address reads and bidirectional half-close propagation
+- [ ] Connection-scoped Full Cone UDP relaying with unidirectional-stream fallback for both `Packet` and `Heartbeat` when the peer lacks DATAGRAM support, and reception on both transports
+- [ ] Hard `65535`-byte payload ceiling, `<= 255` fragment limit, atomic rejection of invalid plans and empty-payload fragmentation edges, and saturating arithmetic for header overhead calculations
+- [ ] Deterministic reassembly rejecting invalid/conflicting fragment fields and truncated frames, handling out-of-order fragment-0 targets and duplicates safely, enforcing dual idle/creation lifetimes, and resetting state on key reuse after eviction
+- [ ] Per-association and per-connection reassembly memory budgets, DATAGRAM task caps, slow-association backpressure isolation, and (when HTTP/3 masquerading is enabled) 2-byte lazy prefix classification with independent masquerade budgets
