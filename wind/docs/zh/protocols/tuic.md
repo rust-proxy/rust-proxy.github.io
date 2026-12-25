@@ -79,8 +79,13 @@ TUIC 以 QUIC [RFC9000] 作为主要传输层，并可与 HTTP/3 [RFC9114] 共�
 
 - **单向流（Unidirectional streams）**：承载无需流内应答的命令（`Authenticate`、`Packet`、`Dissociate`）。
 - **双向流（Bidirectional streams）**：承载 `Connect` 命令及其对应的双向 TCP 载荷。
-- **QUIC 数据报（QUIC datagrams）**：可用于承载 `Packet` 与 `Heartbeat` 命令以降低队头阻塞与延迟。
-- **传输选择**：除非已收到对端通告的 `max_datagram_frame_size` 传输参数，否则禁止使用 QUIC DATAGRAM 帧中继 `Packet` 命令。对端未通告 DATAGRAM 支持时，必须改用单向流发送 `Packet` 命令，确保不支持数据报的对端仍能接收回包。
+- **QUIC 数据报（QUIC datagrams）**：可用于承载 `Packet` 与 `Heartbeat` 命令以降低队头阻塞与延迟 [RFC9221]。
+- **传输选择**：除非已收到对端通告的 `max_datagram_frame_size` 传输参数 [RFC9221]，否则禁止使用 QUIC DATAGRAM 帧中继 `Packet` 命令。对端未通告 DATAGRAM 支持时，必须改用单向流发送 `Packet` 命令，确保不支持数据报的对端仍能接收回包。
+
+### 3.4. TLS 1.3 与 ALPN 约定
+
+- TUIC 传输层必须使用基于 TLS 1.3 [RFC8446] 的 QUIC [RFC9000]。
+- **ALPN 协商**：默认与推荐的 ALPN 协议标识为 `h3`，便于与 HTTP/3 [RFC9114] 共存及伪装。部署双方可以协商自定义 ALPN 标识；当配置了显式非空 ALPN 列表时，实现应该按配置原样通告，不应该隐式注入未声明的 `h3`。客户端未显式配置 ALPN 时，可以回退至 `h3`。
 
 ## 4. 消息格式
 
@@ -529,6 +534,7 @@ frag_count        = 1 + extra_frags
 - **[RFC8174]** Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words", BCP 14, RFC 8174, May 2017.
 - **[RFC8446]** Rescorla, E., "The Transport Layer Security (TLS) Protocol Version 1.3", RFC 8446, August 2018.
 - **[RFC9000]** Iyengar, J., Ed., and M. Thomson, Ed., "QUIC: A UDP-Based Multiplexed and Secure Transport", RFC 9000, May 2021.
+- **[RFC9221]** Pauly, T., Kinnear, E., and D. Schinazi, "An Unreliable Datagram Extension to QUIC", RFC 9221, March 2022.
 
 ### 10.2. 资料性引用
 

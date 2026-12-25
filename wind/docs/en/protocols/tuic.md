@@ -79,8 +79,13 @@ A TUIC session runs over a single QUIC connection. Multiple TCP connections and 
 
 - **Unidirectional streams**: Used for commands that do not require an in-stream response (`Authenticate`, `Packet`, `Dissociate`).
 - **Bidirectional streams**: Used for TCP relaying via `Connect`.
-- **QUIC datagrams**: MAY be used for `Packet` and `Heartbeat` commands to reduce latency and head-of-line blocking.
-- **Transport selection**: A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
+- **QUIC datagrams**: MAY be used for `Packet` and `Heartbeat` commands to reduce latency and head-of-line blocking [RFC9221].
+- **Transport selection**: A sender MUST NOT use QUIC DATAGRAM frames to relay `Packet` commands unless the peer has advertised the `max_datagram_frame_size` transport parameter [RFC9221]. When the peer has not advertised DATAGRAM support, the sender MUST fall back to unidirectional streams for `Packet` commands so peers that cannot receive datagrams still receive replies.
+
+### 3.4. TLS 1.3 and ALPN Conventions
+
+- TUIC transport MUST run over QUIC [RFC9000] with TLS 1.3 [RFC8446].
+- **ALPN negotiation**: The default and RECOMMENDED ALPN protocol identifier is `h3` to support coexistence and masquerading with HTTP/3 [RFC9114]. Deployments MAY negotiate custom ALPN identifiers; when a non-empty ALPN list is explicitly configured, implementations SHOULD advertise it verbatim and SHOULD NOT implicitly inject an undeclared `h3` entry. A client with an empty ALPN configuration MAY fall back to `h3`.
 
 ## 4. Message Format
 
@@ -529,6 +534,7 @@ Target addresses are encrypted inside QUIC, but packet sizes and timing may stil
 - **[RFC8174]** Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words", BCP 14, RFC 8174, May 2017.
 - **[RFC8446]** Rescorla, E., "The Transport Layer Security (TLS) Protocol Version 1.3", RFC 8446, August 2018.
 - **[RFC9000]** Iyengar, J., Ed., and M. Thomson, Ed., "QUIC: A UDP-Based Multiplexed and Secure Transport", RFC 9000, May 2021.
+- **[RFC9221]** Pauly, T., Kinnear, E., and D. Schinazi, "An Unreliable Datagram Extension to QUIC", RFC 9221, March 2022.
 
 ### 10.2. Informative References
 
