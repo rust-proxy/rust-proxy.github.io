@@ -29,7 +29,7 @@ This document specifies TUIC protocol version `0x05`.
 
 ### 1.3. Relation to Other Protocols
 
-TUIC uses QUIC [RFC9000] as its primary transport and can coexist with HTTP/3 [RFC9114] on the same listener (for example, by classifying streams on their leading bytes for masquerading).
+TUIC uses QUIC [RFC9000] as its primary transport and can coexist with HTTP/3 [RFC9114] on the same listener (for example, via lazy masquerading based on 2-byte stream-prefix classification; see Section 7.6).
 
 ## 2. Conventions and Terminology
 
@@ -422,6 +422,15 @@ TUIC follows a fail-silent error model:
 - **Authentication failure**: The server MUST immediately terminate the connection and SHOULD send a QUIC `CONNECTION_CLOSE` frame.
 - **Network errors**: Stream errors close only the affected stream without explicit signaling; connection errors terminate the QUIC connection.
 - **Implementation guidance**: Log errors for diagnostics, reset connections on fatal authentication failures, and isolate recoverable stream failures from other multiplexed streams.
+
+### 7.6. HTTP/3 Coexistence and Masquerading Classification (Informative)
+
+When a server serves both TUIC and an HTTP/3 [RFC9114] reverse-proxy masquerade on the same QUIC listener (typically negotiating `h3` ALPN), implementations SHOULD follow these practices to preserve interoperability and bound unauthenticated resource usage:
+
+- **2-byte prefix classification**: Read the first 2 bytes of each newly accepted unidirectional or bidirectional stream; classify the stream as TUIC if and only if `byte[0] == 0x05` and `byte[1]` is a valid TUIC command type (`0x00..=0x04`), and route all other streams to the HTTP/3 masquerade (or close the connection when masquerading is disabled). The peeked 2 bytes MUST be replayed losslessly to the selected protocol handler.
+- **Lazy activation**: The server SHOULD initialize HTTP/3 server state (opening HTTP/3 control streams and sending `SETTINGS`) only when the first non-TUIC stream arrives, and suppress the TUIC `auth_timeout` guard once activated. Pure TUIC connections MUST NOT have HTTP/3 control streams opened on them.
+- **Non-TUIC datagrams**: The HTTP/3 reverse-proxy masquerade does not consume QUIC DATAGRAM frames; servers SHOULD silently ignore datagrams whose leading 2 bytes do not match a valid TUIC prefix.
+- **Masquerade resource isolation**: Because masquerading handles unauthenticated peers, servers MUST enforce independent process-wide and per-connection budgets (concurrent masquerade connections, per-connection and global in-flight requests, request/response body caps, retained body byte ceilings, and body/upstream timeouts), SHOULD NOT follow upstream redirects automatically, and MUST preserve the configured upstream origin when rewriting `:path`.
 
 ## 8. Header Size and Fragmentation Calculations
 
