@@ -189,7 +189,7 @@ Initiates bidirectional TCP relaying to a target address.
 
 1. The client opens a new bidirectional QUIC stream.
 2. The client sends `Connect` with the target address, immediately followed by application bytes if desired.
-3. The server establishes a TCP connection to the target.
+3. The server MUST read only the exact bytes belonging to the `Connect` base header and target address without over-consuming any trailing TCP application bytes, and then establish a TCP connection to the target.
 4. Bidirectional data relaying proceeds between the QUIC stream and the target TCP connection.
 5. Closing the stream in either direction ends relaying for that direction or connection.
 
@@ -308,8 +308,8 @@ Target addresses use a Type-Length-Value (TLV) encoding.
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 ```
 
-- **Length (1B)**: Number of bytes in the domain name (`1..=255`);
-- **Domain Name**: ASCII or UTF-8 encoded hostname;
+- **Length (1B)**: Byte length of the UTF-8 encoded domain name (`1..=255`, counted in UTF-8 bytes rather than Unicode scalar values); encoders MUST reject domains exceeding 255 bytes, and decoders SHOULD reject empty domains (`Length == 0`);
+- **Domain Name**: Valid UTF-8 (including ASCII) encoded hostname; decoders MUST validate UTF-8 and reject invalid byte sequences;
 - **Port (2B)**: Big-endian TCP or UDP port number.
 
 #### IPv4 (`0x01`)
