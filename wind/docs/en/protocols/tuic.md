@@ -248,9 +248,9 @@ Explicitly terminates a UDP association.
 
 **Procedure**:
 
-1. The client sends `Dissociate` on a unidirectional stream.
-2. The server closes the associated UDP socket and releases all resources bound to `Assoc ID`.
-3. Subsequent `Packet` commands referencing that `Assoc ID` SHOULD be ignored or rejected.
+1. The client sends `Dissociate` on a unidirectional stream and SHOULD keep that `Assoc ID` reserved until `Dissociate` has been queued or its cleanup grace period expires, preventing a new association on the same connection from colliding with teardown.
+2. The server closes the associated UDP socket, cancels that association generation's relay tasks, and releases all resources bound to `Assoc ID`.
+3. Because `Dissociate` travels on a reliable unidirectional stream while `Packet` MAY travel in unreliable QUIC DATAGRAM frames, they can arrive out of order; combined with 0-RTT implicit association creation, a late or reused `Packet` carrying the same `Assoc ID` may cause the server to open a new association. Clients SHOULD therefore rotate 16-bit `Assoc ID` values rather than immediately reusing a freshly released ID.
 
 ### 5.5. Heartbeat (`0x04`)
 
@@ -381,12 +381,13 @@ Target addresses use a Type-Length-Value (TLV) encoding.
 
 ### 7.3. UDP Relay
 
-- **Association setup**: The client allocates an unused 16-bit `Assoc ID` and sends the first `Packet` command; the server binds a UDP socket for that `Assoc ID`, and both sides track the mapping.
+- **Connection scope**: `Assoc ID` values are scoped strictly to a single QUIC connection and MUST NOT migrate across reconnects. When the underlying QUIC connection closes, is replaced, or fails a send, the client MUST tear down the local association bridge so callers can recreate it on the live connection.
+- **Association setup and ID allocation**: The client scans and atomically reserves an unused 16-bit `Assoc ID` (skipping both active associations and IDs whose `Dissociate` cleanup is still pending) and sends the first `Packet` command; the server binds a UDP socket for that `Assoc ID`, and both sides track the mapping. If all 65536 IDs are occupied, the client MUST fail new association creation rather than overwriting a live slot.
 - **Datagram forwarding**:
   - Client to server: the server extracts the destination address from `Packet` and sends the UDP datagram;
   - Server to client: when a datagram arrives on the associated UDP socket, the server sends a `Packet` command carrying the remote source address.
 - **Full Cone NAT semantics**: Once associated, the UDP socket accepts datagrams from any remote source and relays them back to the client with their encoded source addresses.
-- **Association teardown**: The client sends `Dissociate`; the server closes the UDP socket and removes the mapping.
+- **Association teardown and capacity eviction**: When the client sends `Dissociate`, the server closes the UDP socket, cancels that generation's relay tasks, and removes the mapping. When the server evicts an association due to a per-connection association cap (e.g., 1024 concurrent associations), it MUST immediately cancel the evicted generation without affecting any subsequent generation created under the same `Assoc ID`.
 
 ### 7.4. UDP Fragmentation and Reassembly
 
