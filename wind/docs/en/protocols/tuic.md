@@ -470,27 +470,44 @@ Example for `D = 1200`:
 
 ### 8.6. Fragment Size Formulas
 
-- **Uniform fragment sizing (simplified)**:
+Let `first_header = 10 + addr_size` and `later_header = 11`. Before planning, the sender MUST verify `D >= first_header`; otherwise no valid fragment can be emitted for that address and the send MUST be rejected.
+
+- **Single-packet branch (including empty payloads)**:
 
 ```text
-max_frag_payload = D - (10 + addr_size)
+first_payload = D - first_header
+if total_payload <= first_payload:
+    frag_count = 1 (Frag Total = 1, Frag ID = 0)
+```
+
+When `D == first_header` (`first_payload == 0`), an empty payload (`total_payload == 0`) is permitted as a single fragment with `Size = 0`; any non-empty payload MUST be rejected rather than emitting a payload-less initial fragment.
+
+- **Uniform fragment sizing (simplified, when `total_payload > first_payload` and `first_payload > 0`)**:
+
+```text
+max_frag_payload = D - first_header
 frag_count       = ceil(total_payload / max_frag_payload)
 ```
 
-- **Optimized fragment sizing (full address in fragment 0, `None` thereafter)**:
+- **Optimized fragment sizing (full address in fragment 0, `None` thereafter, when `total_payload > first_payload`, `first_payload > 0`, and `D > later_header`)**:
 
 ```text
-first_payload      = D - (10 + addr_size)
-subsequent_payload = D - 11
+first_payload      = D - first_header
+subsequent_payload = D - later_header
 remaining          = total_payload - first_payload
 extra_frags        = ceil(remaining / subsequent_payload)
 frag_count         = 1 + extra_frags
 ```
 
+In the multi-fragment branch, senders MUST require `first_payload > 0` and `subsequent_payload > 0` so every fragment of a non-empty UDP datagram carries at least 1 payload byte.
+
 ### 8.7. Implementation Limits
 
+- **65535-byte hard ceiling**: A single outgoing UDP payload (whether relayed over QUIC DATAGRAM frames or unidirectional streams) MUST NOT exceed `65535` bytes (`u16::MAX`). Senders MUST reject oversized payloads rather than silently truncating them.
 - Fragment count MUST NOT exceed `255` (`Frag Total` is a 1-byte unsigned integer).
-- Maximum fragmentable UDP payload (IPv4 example): `(D - 17) + 254 * (D - 11)`.
+- Combining the fragment count limit with the `65535`-byte ceiling, the maximum fragmentable UDP payload (IPv4 example) is `min(65535, (D - 17) + 254 * (D - 11))`.
+- **Atomic rejection**: If `D` cannot fit the header overhead, the payload exceeds `65535` bytes, or more than `255` fragments would be needed, planning MUST fail atomically without emitting any partial fragments onto the wire.
+- **Dynamic MTU sampling**: Senders SHOULD sample `D` once per packet plan and handle transport send errors gracefully if path MTU (PMTU) shrinks between planning and transmission.
 - Implementations SHOULD use saturating arithmetic to prevent underflow.
 - Implementations MUST account for underlying QUIC and TLS framing overhead when determining `D`.
 

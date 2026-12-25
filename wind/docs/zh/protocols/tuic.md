@@ -470,27 +470,44 @@ max_payload = D - 标头开销
 
 ### 8.6. 分片大小计算
 
-- **统一分片大小（简化实现）**：
+设首分片标头开销 `first_header = 10 + addr_size`，后续分片标头开销 `later_header = 11`。规划前必须先校验 `D >= first_header`，否则无法发出该地址对应的任何分片，必须拒绝发送。
+
+- **单包直发分支（含零长度载荷）**：
 
 ```text
-max_frag_payload = D - (10 + addr_size)
+first_payload = D - first_header
+若 total_payload <= first_payload：
+    frag_count = 1（Frag Total = 1, Frag ID = 0）
+```
+
+当 `D == first_header` 时，`first_payload == 0`：仅当 `total_payload == 0` 时允许发出 1 个 `Size = 0` 的报文；对任何非空载荷必须拒绝，禁止发出无载荷的首分片。
+
+- **统一分片大小（简化实现，`total_payload > first_payload` 且 `first_payload > 0`）**：
+
+```text
+max_frag_payload = D - first_header
 frag_count       = ceil(total_payload / max_frag_payload)
 ```
 
-- **优化分片大小（首片含地址、后续片用 `None`）**：
+- **优化分片大小（首片含地址、后续片用 `None`，`total_payload > first_payload` 且 `first_payload > 0`、`D > later_header`）**：
 
 ```text
-first_payload     = D - (10 + addr_size)
-subsequent_payload = D - 11
-remaining         = total_payload - first_payload
-extra_frags       = ceil(remaining / subsequent_payload)
-frag_count        = 1 + extra_frags
+first_payload      = D - first_header
+subsequent_payload = D - later_header
+remaining          = total_payload - first_payload
+extra_frags        = ceil(remaining / subsequent_payload)
+frag_count         = 1 + extra_frags
 ```
+
+在多片分支中，发送端必须要求 `first_payload > 0` 且 `subsequent_payload > 0`，确保非空 UDP 数据报的每个分片都至少携带 1 字节载荷。
 
 ### 8.7. 实现约束
 
+- **65535 字节硬上限**：单包原始 UDP 载荷（无论采用 QUIC DATAGRAM 还是单向流中继）禁止超过 `65535` 字节（`u16::MAX`），发送端必须显式拒绝超限载荷，禁止静默截断；
 - 分片总数禁止超过 `255`（`Frag Total` 为 1 字节无符号整数）；
-- 以 IPv4 为例，可分片 UDP 数据报的理论最大载荷为 `(D - 17) + 254 * (D - 11)`；
+- 结合分片计数上限与 `65535` 字节硬上限，以 IPv4 为例，单次可分片发送的最大 UDP 载荷为 `min(65535, (D - 17) + 254 * (D - 11))`；
+- **原子拒绝**：当 `D` 不足以容纳标头、载荷超过 `65535` 字节或所需分片数超过 `255` 时，规划必须原子失败，禁止向传输层发送任何部分分片；
+- **动态 MTU 采样**：发送端应该在为单个数据报规划分片前采样一次 `D`，并在发送阶段妥善处理路径 MTU（PMTU）动态缩小时底层 `send_datagram` 可能返回的错误；
 - 实现应该使用饱和算术（saturating arithmetic）防止减法下溢；
 - 计算 `D` 时必须计入底层 QUIC 与 TLS 帧开销。
 
