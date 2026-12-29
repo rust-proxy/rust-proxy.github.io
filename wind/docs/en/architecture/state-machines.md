@@ -37,7 +37,7 @@ See [Formal Verification](verification.md) for the properties formally proved ab
 | ACME resolver & file-backed HTTP-01 | `wind-acme/src/resolver.rs`<br>`wind-acme/src/http01.rs` | Both interfaces share HTTP-01 issuance. The resolver publishes certificates to rustls. `watch_acme_cert` delivers matched certificate and key pairs. The file watcher normally checks daily and retries after one hour on failure. |
 | Quiche certificate rotation | `wind-quic/src/quiche/tls.rs` | `CertStore::update` validates and parses the new cert/key pair before publishing atomically; parse failures keep serving the previous certificate. |
 | ACL evaluation & rules | `wind-acl/src/eval.rs`<br>`wind-rule/src/lib.rs` | `Resolution` distinguishes forward, reject, drop, chain return, and chain exhaustion; calling chains continue evaluation or emit the final route. |
-| DNS & GeoData snapshots | `wind-dns/src/resolver.rs`<br>`wind-geodata/src/cache.rs` | Hickory performs DNS queries. Wind handles IP literals and address-family filtering. Opening a v4 snapshot validates its header and directory. Each block is checked on first use. |
+| DNS & GeoData snapshots | `wind-dns/src/resolver.rs`<br>`wind-geodata/src/cache.rs` | Hickory performs DNS queries. Wind handles IP literals and address-family filtering. Opening a v5 snapshot validates its header and directory. Each block is checked on first use. |
 
 ## Tracing a Stalled Transition
 

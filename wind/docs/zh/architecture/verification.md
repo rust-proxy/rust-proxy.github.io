@@ -25,9 +25,10 @@ Wind 使用 **[Verus](https://github.com/verus-lang/verus)** 对核心协议状�
 | ACL 端口 Verdict Map 折叠 | `wind-acl/src/port_map.rs` | 将同侧、范围两两不相交的合规端口规则折叠为 `VerdictMap` 精确保持命中 verdict 与未命中 fallthrough；折叠失败时准确给出可安全跳过的候选起点 | 优化器消费跳过计数，其回归测试另行检查候选检查次数 |
 | ACL 命名集合折叠与匹配求值 | `wind-acl/src/bucket.rs`<br>`wind-acl/src/matches.rs` | 合并同 verdict 的域名、IP 与端口叶子精确等价于它们的逻辑析取；标量求值与集合求值完全一致；不透明谓词保持原有短路求值顺序 | 运行时求值器提供连接字段、叶子谓词结果及旧回调副作用 |
 | ACL 编译器、解释器与路由等价性 | `wind-acl/src/optimize.rs`<br>`wind-acl/src/routing.rs`<br>`wind-acl/src/route_equivalence.rs` | 编译优化后的 ruleset 与优化前产出完全一致的路由决策（含出站名或拒绝原因）以及相同的最终旧回调状态；覆盖跳转、尾调用、返回、链耗尽、入口默认策略与 64 层链深度上限 | 假设合法入口、有效集合引用与有限 map 查找；解释器另以 map 表长度限制跳转并拒绝非法索引和环 |
+| GeoData v5 | `wind-geodata/src/snapshot.vest` | Vest 生成的快照头、索引头和带长度字段的数据段编解码器通过 Verus 验证 | Wind 另行校验借用的记录、偏移和排序 |
 | GeoIP CIDR 区间转换 | `wind-geodata/src/ranges/intervals.rs` | 闭区间精确包含共享给定前缀的全部地址；前缀长度 0 覆盖整个地址族；前缀长度大于等于地址位宽仅选中输入地址本身 | 构建器提供解码后的 IPv4/IPv6 地址和原始前缀长度 |
 | GeoIP 区间合并与成员判定 | `wind-geodata/src/ranges/intervals.rs` | IPv4/IPv6 合并均保持集合成员不变，并产出有序、两两不相交且相邻已合并的闭区间；在已校验的国家切片上，二分查找与线性扫描完全等价（含端点） | 构建器负责合并区间；查询路径提供经校验的归档切片和解码端点 |
-| GeoSite 与 GeoIP 名称查找 | `wind-geodata/src/query/search.rs` | 二分查找在有序分类、国家或域名切片上精确判定存在性；后缀匹配精确覆盖整域名及 ASCII 点号边界的子域；切片校验严格区分偏移溢出与越界 | 归档适配器读取偏移、验证有序性并提供 Rust 字符串比较 |
+| GeoSite 与 GeoIP 名称查找 | `wind-geodata/src/query/search.rs` | 二分查找在有序分类、国家或域名切片上精确判定存在性；后缀匹配精确覆盖整域名及 ASCII 点号边界的子域；切片校验严格区分偏移溢出与越界 | 归档适配器读取偏移、验证有序性并按 UTF-8 字节序比较名称 |
 
 ## 传输层
 

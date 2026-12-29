@@ -34,9 +34,10 @@
 
 ## GeoData 零拷贝快照（`wind-geodata`） {#wind-geodata}
 
-`wind-geodata` 将 GeoSite、GeoIP、ASN 和命名规则集编译为可内存映射的 v4 快照。默认启用 `dat` 和 `mmdb`。按需启用 `mrs`、`srs`、`clash-yaml`、`clash-text`、`sing-box-json`，或用 `all-formats` 启用全部导入器。
+`wind-geodata` 将 GeoSite、GeoIP、ASN 和命名规则集编译为可内存映射的 v5 快照。默认启用 `dat` 和 `mmdb`。按需启用 `mrs`、`srs`、`clash-yaml`、`clash-text`、`sing-box-json`，或用 `all-formats` 启用全部导入器。
 
-- `GeoData::open` 打开快照时校验文件头和目录。首次使用各数据块时才校验 SHA-256、`rkyv` 归档、偏移和排序。规则程序还需校验跳转目标与行号。后续绑定共享校验结果。
+- `GeoData::open` 打开快照时校验文件头和目录。首次使用各数据块时才校验 SHA-256、Vest 分段边界、偏移和排序。规则程序还需校验跳转目标与行号。后续绑定共享校验结果。
+- 升级 v1–v4 快照时，用原始输入调用 `GeoDataBuilder::open_or_build` 重建。已有 v5 快照的内存缓冲区可交给 `GeoData::from_snapshot_vec`，无需复制。
 - `GEOSITE,media@ads@cn,REJECT` 要求同一条域名记录同时具有 `ads` 和 `cn` 属性。属性名忽略 ASCII 大小写。正则表达式匹配去掉一个末尾根点并转为 ASCII 小写的主机名。
 - 目标 IP 规则需要通过 DNS 获取地址时，应通过 `AclEngineBuilder::resolver` 提供解析器。`no-resolve` 可避免为该规则触发解析。
 

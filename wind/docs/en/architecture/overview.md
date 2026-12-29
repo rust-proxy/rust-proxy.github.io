@@ -43,7 +43,7 @@ Wind 0.5.0 has 15 workspace members. The `wind` binary uses `AGPL-3.0-or-later`.
 | `wind-naive` | `[]` | NaïveProxy outbound over `libcronet` (HTTP/2 & QUIC CONNECT + padding), UoT v2 UDP, and `SocketPolicy` | Verus + Vest |
 | `wind-acl` | None | nftables-inspired ACL IR (`Ruleset`/`Chain`/`NamedSet`/`VerdictMap`), Verus-verified optimizer, `apernet` & `metacubex` parsers, `AclEngine`, loopback/private guards | Verus |
 | `wind-rule` | None | Leaf crate with zero internal Wind dependencies: MetaCubeX/Clash rule parser and `MatchContext` evaluator | — |
-| `wind-geodata` | `["dat", "mmdb"]` | v4 snapshots of GeoSite, GeoIP, ASN and named rule sets with per-block validation | Verus |
+| `wind-geodata` | `["dat", "mmdb"]` | v5 snapshots of GeoSite, GeoIP, ASN and named rule sets with per-block validation | Verus, Vest |
 | `wind-dns` | None | `hickory-resolver` custom DNS (UDP/TCP/DoT/DoH) with `StackPrefer` filtering | — |
 | `wind-acme` | `["resolver"]` | ACME HTTP-01 provisioning and renewal (`resolver` in-memory for rustls/Quinn; `http01` file-backed for Quiche) plus ECDSA P-256 self-signed cert generation | — |
 | `wind-test` | `[]` | Cross-crate integration harnesses and benchmarks (`arc_bench`, `acl_routing`, `tcp_relay`) | — |

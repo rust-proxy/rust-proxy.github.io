@@ -75,7 +75,7 @@ sniffer:
 
 - `override_destination` 默认关闭，此时 SNI 仅用于规则匹配。独立 `wind` 的 `DefaultRouter` 不按域名选择出站，固定出站会跳过仅供匹配的嗅探。
 - `skip_src_address` 和 `skip_dst_address` 按 IP 或 CIDR 排除连接。`skip_domain` 忽略匹配的名称。遇到 ECH 时只能读取外层名称，可通过 `ech_public_names` 排除指定的公开名称。
-- `parse_pure_ip` 默认开启。若目标已是域名，可用 `rewrite_domain` 或 `force_domain` 选择要检查的连接。`dns_mapping` 仅提供本地映射，`force_dns_mapping` 控制是否检查命中映射的连接。`rule_sets` 可定义命名列表，`geodata` 可指定 [v4 快照](../architecture/routing-and-services.md#wind-geodata)。
+- `parse_pure_ip` 默认开启。若目标已是域名，可用 `rewrite_domain` 或 `force_domain` 选择要检查的连接。`dns_mapping` 仅提供本地映射，`force_dns_mapping` 控制是否检查命中映射的连接。`rule_sets` 可定义命名列表，`geodata` 可指定 [v5 快照](../architecture/routing-and-services.md#wind-geodata)。
 
 ## 默认路由与静态校验
 

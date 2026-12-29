@@ -34,9 +34,10 @@ Beyond core proxy protocols, Wind separates rule evaluation, ACL compilation, Ge
 
 ## Zero-Copy GeoData Snapshots (`wind-geodata`) {#wind-geodata}
 
-`wind-geodata` compiles GeoSite, GeoIP, ASN and named rule sets into a memory-mapped v4 snapshot. The default import features are `dat` and `mmdb`. Enable `mrs`, `srs`, `clash-yaml`, `clash-text` or `sing-box-json` as needed, or select `all-formats` for all importers.
+`wind-geodata` compiles GeoSite, GeoIP, ASN and named rule sets into a memory-mapped v5 snapshot. The default import features are `dat` and `mmdb`. Enable `mrs`, `srs`, `clash-yaml`, `clash-text` or `sing-box-json` as needed, or select `all-formats` for all importers.
 
-- `GeoData::open` validates the header and directory. First use of each block checks its SHA-256, `rkyv` archive, offsets and ordering. Rule programs also require valid jump targets and row IDs. Subsequent bindings share the result.
+- `GeoData::open` validates the header and directory. First use of each block checks its SHA-256, Vest section boundaries, offsets and ordering. Rule programs also require valid jump targets and row IDs. Subsequent bindings share the result.
+- Rebuild v1–v4 files from the original inputs with `GeoDataBuilder::open_or_build`. For an in-memory v5 snapshot, `GeoData::from_snapshot_vec` takes ownership of the buffer without copying it.
 - `GEOSITE,media@ads@cn,REJECT` requires both `ads` and `cn` on the same domain entry. Attribute names ignore ASCII case. Regular expressions match the ASCII-lowercased host after removing one trailing DNS root dot.
 - Supply `AclEngineBuilder::resolver` when destination IP rules require DNS. Use `no-resolve` to avoid triggering a lookup for that rule.
 

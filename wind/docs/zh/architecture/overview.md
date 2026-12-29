@@ -43,7 +43,7 @@ Wind 0.5.0 包含 15 个成员。`wind` 二进制使用 `AGPL-3.0-or-later`，�
 | `wind-naive` | `[]` | 基于 `libcronet` 的 NaïveProxy 出站（HTTP/2 & QUIC CONNECT + padding）、UoT v2 UDP 与 `SocketPolicy` | Verus + Vest |
 | `wind-acl` | 无 | nftables 风格 ACL 中间表示（`Ruleset`/`Chain`/`NamedSet`/`VerdictMap`）、保序优化器、`apernet` 与 `metacubex` 前端、`AclEngine` 与环回/私网防护 | Verus |
 | `wind-rule` | 无 | 零内部依赖的叶子 crate：MetaCubeX/Clash 规则模型、解析器与 `MatchContext` 匹配 | — |
-| `wind-geodata` | `["dat", "mmdb"]` | GeoSite、GeoIP、ASN 与命名规则集的 v4 快照，按块校验 | Verus |
+| `wind-geodata` | `["dat", "mmdb"]` | GeoSite、GeoIP、ASN 与命名规则集的 v5 快照，按块校验 | Verus, Vest |
 | `wind-dns` | 无 | 基于 `hickory-resolver` 的自定义 DNS（UDP/TCP/DoT/DoH）与地址栈偏好（`StackPrefer`） | — |
 | `wind-acme` | `["resolver"]` | ACME HTTP-01 自动签发与续期（`resolver` 内存热解析与 `http01` 文件落盘两种模式）及 ECDSA P-256 自签证书生成 | — |
 | `wind-test` | `[]` | 跨 crate 集成测试 harness 与基准测试（`arc_bench`、`acl_routing`、`tcp_relay`） | — |

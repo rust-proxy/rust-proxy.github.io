@@ -75,7 +75,7 @@ sniffer:
 
 - With the default `override_destination: false`, SNI is only available for rule matching. The CLI’s `DefaultRouter` does not select by domain. Fixed outbounds skip match-only inspection.
 - `skip_src_address` and `skip_dst_address` exclude IPs or CIDRs. `skip_domain` ignores matching names. With ECH only the outer name is visible. Use `ech_public_names` to ignore selected cover names.
-- `parse_pure_ip` defaults to true. For domain targets, use `rewrite_domain` or `force_domain` to select connections. `dns_mapping` supplies a local map and `force_dns_mapping` controls inspection of mapped connections. Define named lists in `rule_sets` or specify a [v4 snapshot](../architecture/routing-and-services.md#wind-geodata) in `geodata`.
+- `parse_pure_ip` defaults to true. For domain targets, use `rewrite_domain` or `force_domain` to select connections. `dns_mapping` supplies a local map and `force_dns_mapping` controls inspection of mapped connections. Define named lists in `rule_sets` or specify a [v5 snapshot](../architecture/routing-and-services.md#wind-geodata) in `geodata`.
 
 ## Default Routing and Static Validation
 

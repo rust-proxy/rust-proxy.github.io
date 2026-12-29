@@ -37,7 +37,7 @@
 | ACME 解析器与文件型 HTTP-01 | `wind-acme/src/resolver.rs`<br>`wind-acme/src/http01.rs` | 两种接口共用 HTTP-01 签发逻辑。`resolver` 向 rustls 发布证书，`watch_acme_cert` 推送配对的证书与私钥。文件监控器通常每天检查，失败后一小时重试。 |
 | Quiche 证书轮换 | `wind-quic/src/quiche/tls.rs` | `CertStore::update` 先完整解析新证书与私钥再原子发布；解析失败时后续握手继续沿用旧证书。 |
 | ACL 求值与规则 | `wind-acl/src/eval.rs`<br>`wind-rule/src/lib.rs` | `Resolution` 区分转发、拒绝、丢弃、链返回与链耗尽；调用链据此继续求值或产出最终路由决策。 |
-| DNS 与 GeoData 快照 | `wind-dns/src/resolver.rs`<br>`wind-geodata/src/cache.rs` | Hickory 执行 DNS 查询，Wind 处理字面 IP 与地址栈筛选。v4 快照在打开时校验文件头与目录，各数据块在首次使用时校验。 |
+| DNS 与 GeoData 快照 | `wind-dns/src/resolver.rs`<br>`wind-geodata/src/cache.rs` | Hickory 执行 DNS 查询，Wind 处理字面 IP 与地址栈筛选。v5 快照在打开时校验文件头与目录，各数据块在首次使用时校验。 |
 
 ## 排查停滞转换对照表
 
