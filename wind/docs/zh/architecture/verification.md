@@ -45,10 +45,7 @@ Wind 使用 **[Verus](https://github.com/verus-lang/verus)** 对核心协议状�
 在 `wind` 仓库根目录，使用 `.github/workflows/verus.yml` 中固定版本的 Rust 工具链与 Verus 发行版运行以下命令（CI 会分别在 `x86_64-unknown-linux-gnu` 与 `i686-unknown-linux-gnu` 两个 `CARGO_BUILD_TARGET` 下各执行一次）：
 
 ```console
-cargo verus verify --locked \
-  -p wind-tuic -p wind-hysteria2 -p wind-geodata -p wind-acl -p wind-naive \
-  -p wind-socks -p wind-core -p wind-base \
-  --no-default-features --fwd-verus-args-to roots -- --no-cheating
+cargo verify-wind
 ```
 
-当修改已验证组件的生产保证或其运行时假设，或新增开启 `package.metadata.verus.verify` 的 crate 时，请同步更新仓库根 `VERSU.md`、验证工作流及本文档。
+当修改已验证组件的生产保证或其运行时假设，或新增开启 `package.metadata.verus.verify` 的 crate 时，请同步更新仓库根 `VERSU.md`、`.cargo/config.toml` 中的验证别名及本文档。

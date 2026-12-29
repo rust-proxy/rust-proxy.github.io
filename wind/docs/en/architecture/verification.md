@@ -45,10 +45,7 @@ See [Runtime State Machines](state-machines.md) for how these verified component
 From the `wind` repository root, using the Rust toolchain and Verus release pinned in `.github/workflows/verus.yml` (CI runs once each for `x86_64-unknown-linux-gnu` and `i686-unknown-linux-gnu`):
 
 ```console
-cargo verus verify --locked \
-  -p wind-tuic -p wind-hysteria2 -p wind-geodata -p wind-acl -p wind-naive \
-  -p wind-socks -p wind-core -p wind-base \
-  --no-default-features --fwd-verus-args-to roots -- --no-cheating
+cargo verify-wind
 ```
 
-Update `VERSU.md`, the CI workflow, and this page whenever a verified crate or production invariant changes.
+Update `VERSU.md`, the verifier alias in `.cargo/config.toml`, and this page whenever a verified crate or production invariant changes.
